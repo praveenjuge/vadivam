@@ -212,7 +212,6 @@ const structuredData = site
           <span class="group-data-[state]:hidden">Copy prompt for AI agents</span>
           <span class="hidden group-data-[state=copied]:inline">Copied. Paste it into your agent</span>
           <span class="hidden group-data-[state=failed]:inline">Your browser blocked copying. Copy it from below</span>
-          <span class="flex transition-transform group-hover:translate-x-0.5 group-data-[state]:hidden"><VIcon name="arrow-right" size={13} /></span>
         </button>
         <span class="sr-only" id="agentPromptStatus" aria-live="polite"></span>
         {/* Shown, with its text selected, only when the browser refuses the clipboard. */}
@@ -273,7 +272,7 @@ const structuredData = site
             <Fragment set:html={solidStyleIcon} /><span class="hidden sm:inline">Solid</span>
           </span>
         </button>
-        <span class="relative flex w-[7.5rem] flex-none sm:w-auto">
+        <span class="relative flex w-[7.5rem] flex-none sm:w-44">
           <select
             class="w-full cursor-pointer appearance-none rounded-lg border border-border bg-background py-2 ps-3 pe-9 text-base text-foreground outline-none focus:border-accent md:text-sm"
             id="iconCategory"
