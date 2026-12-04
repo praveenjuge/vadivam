@@ -9,7 +9,7 @@ import {
   VadivamProvider,
 } from "vadivam-react";
 import { DynamicIcon, iconNames } from "vadivam-react/dynamic";
-import Accessibility, { __iconNode } from "vadivam-react/icons/accessibility";
+import PersonWheelchairMobility, { __iconNode } from "vadivam-react/icons/person-wheelchair-mobility";
 import AArrowDown from "vadivam-react/a-arrow-down";
 
 export default function App() {
@@ -21,7 +21,7 @@ export default function App() {
         <ActivityIcon />
         <VadivamActivity />
         <Airplay size="2em" strokeWidth={1.5} />
-        <Accessibility absoluteStrokeWidth size={48} />
+        <PersonWheelchairMobility absoluteStrokeWidth size={48} />
         <Icon iconNode={__iconNode} />
         <AArrowDown size={20} />
         <DynamicIcon name="activity" size={40} color="blue" fallback={<span>…</span>} />

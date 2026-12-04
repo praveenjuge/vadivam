@@ -5,6 +5,8 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { docsPaths, fromRoot, repoRoot } from "../apps/docs/scripts/paths.mjs";
+import { icons } from "vadivam/manifest";
+import { renamedIcons } from "../apps/docs/scripts/icon-redirects.mjs";
 import { mcpRoute } from "../apps/docs/worker/routes.mjs";
 import { notFound } from "../apps/docs/pages/_lib/site.ts";
 import { siteUrl } from "../scripts/packages.mjs";
@@ -49,6 +51,25 @@ describe("docs 404 twins", () => {
     // The exclusion rules must not bypass the Worker for a missing page.
     expect(routes).not.toContain("!/*");
     expect(routes).not.toContain("!/**/*.html");
+  });
+});
+
+describe("renamed icon pages", () => {
+  test("map every deprecated name whose icon is drawn to that icon", () => {
+    const map = renamedIcons();
+    const drawn = new Set(icons.map((icon) => icon.name));
+    expect(map.accessibility).toBe("person-wheelchair-mobility");
+    expect(map["alert-circle"]).toBe("circle-exclamation-point");
+    for (const [alias, name] of Object.entries(map)) {
+      expect(drawn.has(name)).toBe(true);
+      expect(drawn.has(alias)).toBe(false);
+    }
+  });
+
+  test("are inlined into the built Worker", () => {
+    const worker = readFileSync(path.join(serverDir, "vadivam-worker.mjs"), "utf8");
+    expect(worker).toContain('"person-wheelchair-mobility"');
+    expect(worker).not.toContain("icon-redirects");
   });
 });
 
@@ -109,6 +130,14 @@ describe("built docs Worker", () => {
     const browser = await fetch(url, { headers: { Accept: "text/html" } });
     expect(browser.status).toBe(404);
     expect(browser.headers.get("content-type")).toStartWith("text/html");
+  });
+
+  test("sends a renamed icon's old page to its current one", async () => {
+    const response = await fetch(`${origin}/icons/accessibility?ref=old`, { redirect: "manual" });
+    expect(response.status).toBe(301);
+    expect(new URL(response.headers.get("location"), origin).href).toBe(`${origin}/icons/person-wheelchair-mobility?ref=old`);
+    const current = await fetch(`${origin}/icons/person-wheelchair-mobility`, { redirect: "manual" });
+    expect(current.status).toBe(200);
   });
 
   test("serves Markdown to clients that ask for it", async () => {

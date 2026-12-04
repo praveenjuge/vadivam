@@ -60,7 +60,7 @@ export default defineConfig({
     popular: [
       { href: "/docs/installation", label: "Installation", icon: "download" },
       { href: "/docs/usage", label: "Usage & styling", icon: "palette" },
-      { href: "/docs/accessibility", label: "Accessibility", icon: "accessibility" },
+      { href: "/docs/accessibility", label: "Accessibility", icon: "person-wheelchair-mobility" },
       { href: "/docs/dynamic-icons", label: "Dynamic icons", icon: "shuffle" },
       { href: "/docs/react", label: "React", icon: "code" },
       { href: "/docs/core", label: "SVG and JavaScript", icon: "file-code" },

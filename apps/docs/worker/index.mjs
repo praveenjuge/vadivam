@@ -1,10 +1,25 @@
-// The docs site's Worker entry. It answers the remote MCP endpoint and hands
-// every other request to Blume's generated Worker unchanged.
+// The docs site's Worker entry. It answers the remote MCP endpoint, sends a
+// renamed icon's old page to its current one, and hands every other request
+// to Blume's generated Worker unchanged.
 // apps/docs/scripts/docs-worker.mjs bundles this file next to Blume's build
 // output, where this import (blumeWorkerEntry in routes.mjs) resolves.
 import { createVadivamHttpHandler } from "vadivam-mcp";
+import { renamedIcons } from "../scripts/icon-redirects.mjs" with { type: "macro" };
 import blume from "./blume-worker.mjs";
 import { mcpRoute } from "./routes.mjs";
+
+// Computed when the Worker is bundled. Static `_redirects` rules would not
+// apply here, because Cloudflare skips them for requests the Worker serves.
+const renamed = new Map(Object.entries(renamedIcons()));
+
+/** A 301 from a renamed icon's old page, or null for any other path. */
+function renamedIconRedirect(url) {
+  const current = renamed.get(url.pathname.match(/^\/icons\/([a-z0-9-]+)\/?$/)?.[1]);
+  if (!current) return null;
+  const target = new URL(url);
+  target.pathname = `/icons/${current}`;
+  return Response.redirect(target, 301);
+}
 
 // The endpoint is public, read-only, and uncredentialed, so browser-based
 // MCP clients may call it from any origin.
@@ -38,8 +53,8 @@ async function handleMcp(request) {
 
 export default {
   async fetch(request, env, context) {
-    const { pathname } = new URL(request.url);
-    if (pathname === mcpRoute || pathname === `${mcpRoute}/`) return handleMcp(request);
-    return blume.fetch(request, env, context);
+    const url = new URL(request.url);
+    if (url.pathname === mcpRoute || url.pathname === `${mcpRoute}/`) return handleMcp(request);
+    return renamedIconRedirect(url) ?? blume.fetch(request, env, context);
   },
 };
