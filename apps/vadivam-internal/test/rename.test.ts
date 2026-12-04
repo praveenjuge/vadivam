@@ -48,7 +48,7 @@ describe("suggestRenameIdeas", () => {
     expect(ideaNames("chevron-rigth")[0]).toBe("chevron-right");
     expect(ideaNames("calender")[0]).toBe("calendar");
     expect(ideaNames("mail-plus-thing")).toContain("mail-plus");
-    expect(ideaNames("exclamation")).toContain("badge-exclamation-point");
+    expect(ideaNames("exclamation")[0]).toBe("exclamation-mark");
     for (const value of ["close", "warning", "trash-can", "zzzz"]) {
       expect(suggestRenameIdeas(value).length).toBeLessThanOrEqual(3);
     }

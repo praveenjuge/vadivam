@@ -39,7 +39,7 @@ function jsonLdNodes(html) {
 }
 
 describe("website SEO", () => {
-  test.each(["activity", "accessibility"])(
+  test.each(["activity", "person-wheelchair-mobility"])(
     "%s has one self-canonical URL across metadata",
     (name) => {
       const html = readDist("icons", name, "index.html");
@@ -53,7 +53,7 @@ describe("website SEO", () => {
     },
   );
 
-  test.each(["activity", "accessibility"])(
+  test.each(["activity", "person-wheelchair-mobility"])(
     "%s links an ImageObject as its primary image",
     (name) => {
       const nodes = jsonLdNodes(readDist("icons", name, "index.html"));
