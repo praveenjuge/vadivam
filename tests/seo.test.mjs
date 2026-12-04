@@ -163,7 +163,7 @@ describe("website SEO", () => {
     );
     expect(metaContent(html, "twitter:site")).toEqual(["@praveenjuge"]);
     expect(metaContent(html, "twitter:creator")).toEqual(["@praveenjuge"]);
-    expect(html).toContain("Free, open-source icons for");
+    expect(html).toContain("Consistent, pixel-sharp icons that sit right in your UI, free for");
     expect(html).toContain("Copy prompt for AI agents");
     // The prompt ships in a hidden, read-only textarea that the copy button
     // reveals with its text selected when the browser blocks the clipboard.
