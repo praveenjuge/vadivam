@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { icons } from "vadivam/manifest";
+import docsConfig from "../apps/docs/blume.config.ts";
+import { agentPrompt } from "../apps/docs/pages/_lib/agent-prompt.ts";
 import { docsPaths, fromRoot, repoRoot as root } from "../apps/docs/scripts/paths.mjs";
 import { frameworks, siteUrl as site } from "../scripts/packages.mjs";
 import { gridChunkSize } from "../scripts/web-data.mjs";
@@ -158,16 +160,15 @@ describe("website SEO", () => {
     const html = readDist("index.html");
     expect(html).toContain('"@type":"WebSite"');
     expect(html).not.toContain("SearchAction");
-    expect(html).toContain(
-      "Browse and copy pixel-perfect, open-source 24px outline icons for the web, React Native, Flutter, and Jetpack Compose.",
-    );
+    // Read copy from its source so rewording the homepage never breaks this test.
+    expect(metaContent(html, "description")).toEqual([docsConfig.description]);
     expect(metaContent(html, "twitter:site")).toEqual(["@praveenjuge"]);
     expect(metaContent(html, "twitter:creator")).toEqual(["@praveenjuge"]);
-    expect(html).toContain("Consistent, pixel-sharp icons that sit right in your UI, free for");
-    expect(html).toContain("Copy prompt for AI agents");
+    expect(html).toContain('id="agentPromptCopy"');
     // The prompt ships in a hidden, read-only textarea that the copy button
     // reveals with its text selected when the browser blocks the clipboard.
-    expect(html).toMatch(/<textarea[^>]*id="agentPromptText"[^>]*readonly[^>]*hidden[^>]*>Set up Vadivam icons in this project/);
+    expect(html).toMatch(/<textarea[^>]*id="agentPromptText"[^>]*readonly[^>]*hidden[^>]*>/);
+    expect(html).toContain(`>${agentPrompt.split("\n")[0]}`);
     expect(html).toContain('href="/icons/activity"');
     expect(html).toContain('data-tab="react-native"');
     expect(html).toContain("vadivam-react-native");
