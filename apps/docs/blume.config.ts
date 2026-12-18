@@ -4,6 +4,11 @@ import { cloudflare as cloudflareDeployment } from "blume/deploy";
 import { filesystem, githubReleases } from "blume/sources";
 import { siteUrl } from "../../scripts/packages.mjs";
 
+const katagamiRound = {
+  name: "Katagami Round",
+  variants: [{ src: "./fonts/KatagamiRound-latin.woff2" }],
+};
+
 export default defineConfig({
   title: "Vadivam Icons",
   description:
@@ -97,9 +102,10 @@ export default defineConfig({
     externalLinks: true,
   },
   theme: {
+    // Katagami Round (https://katagami.kevinliu.studio), subset to Latin. OFL, see fonts/OFL.txt.
     fonts: {
-      display: { name: "SN Pro", weights: [400, 500, 600, 700] },
-      body: { name: "SN Pro", weights: [400, 500, 600, 700] },
+      display: katagamiRound,
+      body: katagamiRound,
     },
   },
 });
