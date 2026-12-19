@@ -4,9 +4,9 @@ import { cloudflare as cloudflareDeployment } from "blume/deploy";
 import { filesystem, githubReleases } from "blume/sources";
 import { siteUrl } from "../../scripts/packages.mjs";
 
-const katagamiRound = {
-  name: "Katagami Round",
-  variants: [{ src: "./fonts/KatagamiRound-latin.woff2" }],
+const allo = {
+  name: "Allo",
+  variants: [{ src: "./fonts/Allo-latin.woff2" }],
 };
 
 export default defineConfig({
@@ -102,10 +102,10 @@ export default defineConfig({
     externalLinks: true,
   },
   theme: {
-    // Katagami Round (https://katagami.kevinliu.studio), subset to Latin. OFL, see fonts/OFL.txt.
+    // Allo (https://allo.joshpuckett.me), roundness 50, subset to Latin. OFL, see fonts/OFL.txt.
     fonts: {
-      display: katagamiRound,
-      body: katagamiRound,
+      display: allo,
+      body: allo,
     },
   },
 });
