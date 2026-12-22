@@ -219,7 +219,30 @@
     "ticket-percent"
   ],
   "manual": [
+    "align-center-horizontal",
+    "align-center-vertical",
+    "align-end-horizontal",
+    "align-end-vertical",
+    "align-horizontal-distribute-center",
+    "align-horizontal-distribute-end",
+    "align-horizontal-distribute-start",
+    "align-horizontal-justify-center",
+    "align-horizontal-justify-end",
+    "align-horizontal-justify-start",
+    "align-horizontal-space-around",
+    "align-horizontal-space-between",
+    "align-start-horizontal",
+    "align-start-vertical",
+    "align-vertical-distribute-center",
+    "align-vertical-distribute-end",
+    "align-vertical-distribute-start",
+    "align-vertical-justify-center",
+    "align-vertical-justify-end",
+    "align-vertical-justify-start",
+    "align-vertical-space-around",
+    "align-vertical-space-between",
     "ambulance",
+    "anvil",
     "app-window",
     "app-window-mac-minus",
     "app-window-mac-plus",
@@ -231,6 +254,10 @@
     "archive-arrow-down",
     "archive-arrow-up",
     "archive-x",
+    "arrow-big-down-dash",
+    "arrow-big-left-dash",
+    "arrow-big-right-dash",
+    "arrow-big-up-dash",
     "arrows-from-axis-horizontal",
     "arrows-from-axis-vertical",
     "arrows-to-axis-horizontal",
@@ -252,6 +279,9 @@
     "blend",
     "blocks",
     "bomb",
+    "book-open",
+    "book-open-check",
+    "book-open-text",
     "bot-check",
     "bot-minus",
     "bot-plus",
@@ -283,6 +313,13 @@
     "carets-from-axis-vertical",
     "carets-to-axis-horizontal",
     "carets-to-axis-vertical",
+    "carton",
+    "chart-area",
+    "chart-bar-big",
+    "chart-bar-stacked",
+    "chart-column-big",
+    "chart-column-stacked",
+    "chart-scatter",
     "cheese",
     "chevrons-down-up-offset",
     "chevrons-from-axis-dashed-horizontal",
@@ -297,24 +334,48 @@
     "chocolate-bar",
     "cinema",
     "circle-bounce",
+    "circle-check-big",
     "circle-dollar-sign-off",
     "circle-fading-check",
     "circle-list",
     "circle-person-arms-spread",
+    "circle-power",
     "circle-small-off",
     "circuit-board",
+    "clipboard",
+    "clipboard-check",
+    "clipboard-clock",
+    "clipboard-copy",
+    "clipboard-list",
+    "clipboard-minus",
+    "clipboard-paste",
     "clipboard-pen",
+    "clipboard-pen-line",
+    "clipboard-plus",
+    "clipboard-type",
+    "clipboard-x",
+    "cloud-drizzle",
+    "cloud-exclamation-point",
+    "cloud-fog",
+    "cloud-hail",
+    "cloud-rain",
+    "cloud-rain-wind",
     "construction",
     "container",
     "cookie",
+    "copy",
+    "copy-check",
     "copy-minus",
+    "copy-plus",
     "copy-slash",
+    "copy-x",
     "cylinder",
     "database",
     "database-arrow-down",
     "database-arrow-up",
     "database-backup",
     "database-check",
+    "database-cog",
     "database-minus",
     "database-plus",
     "database-search",
@@ -324,21 +385,32 @@
     "door-closed-cog",
     "door-closed-locked",
     "door-closed-package",
+    "ear",
     "earth",
+    "file-braces",
     "file-braces-corner",
     "file-chart-pie",
     "file-check-corner",
     "file-clock",
     "file-code-corner",
+    "file-cog",
     "file-down",
+    "file-exclamation-point",
+    "file-lock",
     "file-minus-corner",
+    "file-music",
     "file-plus-corner",
+    "file-question-mark",
+    "file-scan",
     "file-search-corner",
+    "file-sliders",
     "file-text-sparkles",
     "file-type-corner",
     "file-up",
     "file-user",
     "file-x-corner",
+    "flag-triangle-left",
+    "flag-triangle-right",
     "flask-conical",
     "flask-conical-off",
     "flower-2",
@@ -356,7 +428,16 @@
     "gallery-vertical-end",
     "glass-water",
     "glasses",
+    "globe",
+    "globe-ban",
+    "globe-check",
     "globe-clock",
+    "globe-code",
+    "globe-lock",
+    "globe-off",
+    "globe-plus",
+    "globe-x",
+    "goal",
     "graph-path",
     "graph-ring",
     "grid-2x2-check",
@@ -364,9 +445,15 @@
     "grid-2x2-x",
     "grid-3x3-off",
     "hammer-ball-peen",
+    "hand",
+    "hand-fist",
+    "hand-grab",
     "hand-helping",
     "hand-truck",
+    "handbag",
     "hands-folded",
+    "hard-hat",
+    "hourglass",
     "house",
     "house-crack-ground",
     "houses",
@@ -374,20 +461,41 @@
     "image-exclamation-point",
     "image-sparkles",
     "jacket",
+    "key-square",
+    "lamp-floor",
+    "landmark",
+    "layer-arrow-down",
+    "layer-arrow-up",
     "leather",
+    "life-buoy",
     "lightbulb",
     "lightbulb-off",
     "link-interlocked",
     "link-off",
+    "list-clock",
+    "list-video",
+    "loader-pinwheel",
+    "mail-badge",
+    "mail-dot",
     "mail-exclamation-point",
+    "mail-open",
+    "mail-pen",
+    "mail-question-mark",
     "mail-send",
     "mosque",
     "motorbike",
     "mound-shovel",
     "nigerian-naira",
+    "notebook-pen",
+    "package",
     "package-arrow-bend-up-left",
+    "package-check",
+    "package-minus",
     "package-pen",
+    "package-plus",
     "package-question-mark",
+    "package-search",
+    "package-x",
     "paint-gun",
     "pen-tool",
     "person",
@@ -405,21 +513,53 @@
     "persons-holding-hands",
     "pipette",
     "pizza",
+    "plug",
+    "podium",
+    "presentation",
+    "printer",
+    "printer-check",
+    "printer-x",
     "rat",
+    "rocket",
+    "save",
+    "save-all",
+    "save-check",
+    "save-off",
+    "save-pen",
+    "save-plus",
+    "screw",
+    "scroll",
+    "scroll-text",
+    "share",
     "share-2",
     "shelving-unit",
     "shield-arrow-right-enter",
+    "shirt",
+    "shopping-bag",
+    "shopping-basket",
+    "siren",
+    "snail",
+    "spool",
     "square-arrow-down-enter",
     "square-arrow-down-exit",
     "square-arrow-down-left-enter",
+    "square-arrow-down-left-exit",
     "square-arrow-down-right-enter",
+    "square-arrow-down-right-exit",
     "square-arrow-left-enter",
     "square-arrow-left-exit",
+    "square-arrow-right-enter",
+    "square-arrow-right-exit",
     "square-arrow-up-enter",
     "square-arrow-up-exit",
     "square-arrow-up-left-enter",
+    "square-arrow-up-left-exit",
     "square-arrow-up-right-enter",
+    "square-arrow-up-right-exit",
+    "square-check",
     "square-library",
+    "square-pen",
+    "square-power",
     "steering-wheel",
     "stroke-line-cap-butt",
     "stroke-line-cap-round",
@@ -430,14 +570,42 @@
     "table-tennis",
     "tennis-ball",
     "text-pen",
+    "theater",
     "train-high-speed",
+    "trash",
     "trash-leaf",
+    "trash-off",
+    "truck",
+    "truck-electric",
+    "university",
+    "user-check",
+    "user-cog",
     "user-exclamation-point",
+    "user-key",
+    "user-lock",
+    "user-minus",
+    "user-pen",
+    "user-plus",
     "user-question-mark",
+    "user-round-arrow-left",
+    "user-round-check",
     "user-round-clock",
+    "user-round-cog",
     "user-round-exclamation-point",
+    "user-round-key",
+    "user-round-minus",
+    "user-round-pen",
+    "user-round-plus",
     "user-round-question-mark",
+    "user-round-search",
+    "user-round-shield",
+    "user-round-star",
     "user-round-stethoscope",
+    "user-round-x",
+    "user-search",
+    "user-shield",
+    "user-star",
+    "user-x",
     "utensils",
     "videotape",
     "volcano",
@@ -506,11 +674,6 @@
       "front": [
         2,
         3
-      ]
-    },
-    "cloud-fog": {
-      "drop": [
-        1
       ]
     },
     "clover": {
@@ -658,10 +821,6 @@
       }
     },
     "file-exclamation-point": {
-      "front": [
-        2,
-        3
-      ],
       "corner": {
         "from": "file",
         "region": "fileFold"
@@ -737,24 +896,12 @@
       }
     },
     "file-scan": {
-      "front": [
-        2,
-        3,
-        4,
-        5
-      ],
       "corner": {
         "from": "file",
         "region": "fileFold"
       }
     },
     "file-sliders": {
-      "front": [
-        2,
-        3,
-        4,
-        5
-      ],
       "corner": {
         "from": "file",
         "region": "fileFold"
@@ -806,16 +953,6 @@
         2
       ]
     },
-    "globe": {
-      "line": [
-        1
-      ]
-    },
-    "goal": {
-      "line": [
-        2
-      ]
-    },
     "graph-star": {
       "mode": "line"
     },
@@ -834,18 +971,6 @@
       "line": [
         0
       ]
-    },
-    "layer-arrow-down": {
-      "front": [
-        1,
-        2
-      ]
-    },
-    "life-buoy": {
-      "mode": "line"
-    },
-    "loader-pinwheel": {
-      "mode": "line"
     },
     "lock": {
       "largestHole": true
@@ -897,9 +1022,6 @@
     "shield-lock": {
       "largestHole": true
     },
-    "spool": {
-      "mode": "line"
-    },
     "stamp": {
       "line": [
         3
@@ -922,11 +1044,6 @@
     },
     "tool-case": {
       "largestHole": true
-    },
-    "trash": {
-      "line": [
-        1
-      ]
     },
     "usb": {
       "mode": "line"
