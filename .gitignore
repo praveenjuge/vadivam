@@ -6,6 +6,8 @@ dist
 .wrangler
 
 packages/*/dist
+packages/*/LICENSE
+!packages/vadivam-flutter/LICENSE
 packages/vadivam-angular/.generated
 packages/vadivam/skills
 apps/docs/public/icons

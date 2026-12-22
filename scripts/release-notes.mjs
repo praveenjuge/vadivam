@@ -1,6 +1,5 @@
-import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { $ } from "bun";
 import { styles } from "./icon-styles.mjs";
 import { root } from "./lib/paths.mjs";
 import { releaseLink, targets } from "./packages.mjs";
@@ -10,7 +9,7 @@ const packageLinks = new Map(targets.map((target) => [target.directory, releaseL
 // Each style's source folder; an icon is its outline, and the other styles hold its twins.
 const sourceDirectories = Object.values(styles).map((style) => style.sourceDirectory);
 const styleDirectory = (file) => sourceDirectories.find((directory) => file.startsWith(`${directory}/`));
-const releasePaths = [...sourceDirectories, "packages", "apps/docs", "apps/figma-plugin", "apps/figma-shared", "README.md", "CONTRIBUTING.md", "scripts", ".github/workflows"];
+const releasePaths = [...sourceDirectories, "packages", "apps/docs", "apps/figma-plugin", "apps/figma-shared", "README.md", "scripts", ".github/workflows"];
 
 const iconName = (file) => path.basename(file, ".svg");
 const uniqueSorted = (values) => [...new Set(values)].sort();
@@ -48,7 +47,7 @@ export function summarizeReleaseDiff(diff) {
       surfaces.push(link);
     }
   }
-  if (changedFiles.some((file) => file === "README.md" || file === "CONTRIBUTING.md" || file.startsWith("apps/docs/"))) {
+  if (changedFiles.some((file) => file === "README.md" || file.startsWith("apps/docs/"))) {
     surfaces.push("Documentation");
   }
   if (changedFiles.some((file) => file.startsWith("apps/figma-plugin/") || file.startsWith("apps/figma-shared/"))) {
@@ -96,21 +95,19 @@ export function escapeHtmlTags(markdown) {
   );
 }
 
-function gitDiff(from, to) {
+async function gitDiff(from, to) {
   const args = from
     ? ["diff", "--name-status", "--find-renames", `${from}..${to}`, "--", ...releasePaths]
     : ["show", "--pretty=", "--name-status", to, "--", ...releasePaths];
-  const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-  if (result.status !== 0) throw new Error(result.stderr || "Unable to read release diff");
-  return result.stdout;
+  return $`git ${args}`.cwd(root).text();
 }
 
 if (import.meta.main) {
   const [from = "", to = "HEAD", generatedNotesFile] = process.argv.slice(2);
-  const totalIcons = readdirSync(path.join(root, styles.outline.sourceDirectory)).filter((file) => file.endsWith(".svg")).length;
-  const generated = generatedNotesFile ? escapeHtmlTags(readFileSync(generatedNotesFile, "utf8")) : "";
+  const totalIcons = [...new Bun.Glob("*.svg").scanSync(path.join(root, styles.outline.sourceDirectory))].length;
+  const generated = generatedNotesFile ? escapeHtmlTags(await Bun.file(generatedNotesFile).text()) : "";
   process.stdout.write(
-    renderReleaseNotes(summarizeReleaseDiff(gitDiff(from, to)), totalIcons, to) +
+    renderReleaseNotes(summarizeReleaseDiff(await gitDiff(from, to)), totalIcons, to) +
       (generated ? `\n${generated.trim()}\n` : "")
   );
 }
