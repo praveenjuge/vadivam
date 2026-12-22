@@ -152,7 +152,7 @@ async function verifyBrowser(browser, app, cwd) {
         const element = document.querySelector("#element");
         const elementSvg = element.shadowRoot.querySelector("svg");
         const fontStyle = getComputedStyle(fontIcon);
-        const pseudo = getComputedStyle(fontIcon, "::before").content.replace(/^['\"]|['\"]$/g, "");
+        const pseudo = getComputedStyle(fontIcon, "::before").content.replace(/^['"]|['"]$/g, "");
         return {
           fontFamily: fontStyle.fontFamily,
           fontGlyph: pseudo.codePointAt(0),

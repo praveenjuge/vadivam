@@ -1,0 +1,7 @@
+[lint]
+[[lint.overrides]]
+files = ["**/test/**", "tests/**"]
+rules = { "@typescript-eslint/no-explicit-any" = "off" }
+
+[fmt]
+ignorePatterns = ["metadata/", "wrangler.jsonc"]

@@ -21,7 +21,6 @@ export const sizePresets = [16, 20, 24, 32, 48];
 
 export const packageManagers = ["npm", "pnpm", "bun", "yarn"];
 
-// Private windows can refuse storage.
 export function recall(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -34,6 +33,7 @@ export function remember(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
   } catch {
+    // Private windows can refuse storage.
   }
 }
 

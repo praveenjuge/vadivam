@@ -74,7 +74,6 @@ export async function build({ iconsByStyle, directory }) {
 }
 
 async function buildSolidEntry(dist, icons, style) {
-  const shared = style.shared;
   const paint = paintBindings(style, {
     color: "sanitizePaint(local.color ?? context.color)",
     strokeWidth: `local.strokeWidth ?? context.strokeWidth ?? ${defaultStrokeWidth}`,

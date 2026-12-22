@@ -80,6 +80,7 @@ async function loadSettings(): Promise<PluginSettings> {
   try {
     stored = (await figma.clientStorage.getAsync(SETTINGS_KEY)) ?? {};
   } catch {
+    // Unreadable storage leaves the defaults.
   }
   return {
     batchSize: clampCount("batchSize", stored.batchSize) ?? DEFAULT_SETTINGS.batchSize,

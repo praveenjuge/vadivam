@@ -102,7 +102,7 @@ export function parseSvg(svg, file = "inline.svg") {
   try {
     parsed = Bun.XML.parse(svg);
   } catch (error) {
-    throw new Error(`${file}: invalid XML: ${error.message}`);
+    throw new Error(`${file}: invalid XML: ${error.message}`, { cause: error });
   }
   assert(parsed.svg && typeof parsed.svg === "object", `${file}: missing <svg> root`);
   return parsed.svg;
@@ -183,7 +183,7 @@ function assertSmoothCorners(pathData, file) {
   try {
     corners = findUnsmoothedCorners(pathData);
   } catch (error) {
-    throw new Error(`${file}: ${error.message}`);
+    throw new Error(`${file}: ${error.message}`, { cause: error });
   }
   assert(
     corners.length === 0,
@@ -197,7 +197,7 @@ function assertInkInsidePadding(shapes, file, style) {
   try {
     box = inkBounds(shapes, style.inkWidth);
   } catch (error) {
-    throw new Error(`${file}: ${error.message}`);
+    throw new Error(`${file}: ${error.message}`, { cause: error });
   }
   const epsilon = style.stroked ? 0.01 : 0.05;
   const inside =
