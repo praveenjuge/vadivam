@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { packStyles, unpackStyles } from "../apps/docs/pages/_lib/packed-styles";
 import { frameworks, targets } from "../scripts/packages.mjs";
 import {
   componentSnippet,
@@ -127,5 +128,16 @@ describe("hand-written docs", () => {
     for (const target of targets.filter(({ id }) => id !== "mcp")) {
       expect(skill).toContain(installCommand(target.id));
     }
+  });
+});
+
+describe("packed snippet styles", () => {
+  test("each repeated style is stored once and comes back unchanged", () => {
+    const span = (style, text) => `<span style="${style}">${text}</span>`;
+    const templates = { count: 2, plain: { react: span("color:#fff", "a") + span("color:#000", "b") + span("color:#fff", "c") } };
+    const packed = packStyles(templates);
+    expect(packed.colors).toEqual(["color:#fff", "color:#000"]);
+    expect(JSON.stringify(packed.value)).not.toContain("color:");
+    expect(unpackStyles(packed)).toEqual(templates);
   });
 });

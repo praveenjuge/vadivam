@@ -13,6 +13,7 @@ import Customizer from "../_lib/Customizer.astro";
 import VIcon from "../_lib/VIcon.astro";
 import { buildSnippetTemplates, iconTemplates, serializeForScript } from "../_lib/snippet-templates";
 import { snippetHtml, type IconRef } from "../_lib/icon-tools";
+import { packStyles } from "../_lib/packed-styles";
 import { packageManagers, sizePresets } from "../_lib/site";
 import { relatedIcons } from "../_lib/related-icons";
 import { lucideSvg, lucideVersion } from "../_lib/lucide";
@@ -412,7 +413,7 @@ const structuredData = site
 
   {structuredData && <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />}
 
-  <script is:inline type="application/json" id="snippetTemplates" set:html={serializeForScript(templates)}></script>
+  <script is:inline type="application/json" id="snippetTemplates" set:html={serializeForScript(packStyles(templates))}></script>
   <script is:inline type="application/json" id="iconData" set:html={serializeForScript({ icon: iconRef, solid: solidRef, lucide, version: pkg.version })}></script>
 
   <script>
