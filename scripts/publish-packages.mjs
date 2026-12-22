@@ -55,8 +55,9 @@ for (const { packageName: name, directory } of npmPackages) {
     pending.push({ name, version });
     continue;
   }
-  process.stdout.write(result.stdout);
-  process.stderr.write(result.stderr);
+  // Both streams are null when npm could not start.
+  process.stdout.write(result.stdout ?? "");
+  process.stderr.write(result.stderr ?? "");
   if (result.error) console.error(result.error.message);
   failed.push(`${name}@${version}`);
 }
