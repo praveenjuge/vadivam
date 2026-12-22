@@ -1,6 +1,6 @@
 {
   "name": "vadivam-lit",
-  "version": "0.0.85",
+  "version": "0.0.86",
   "description": "Pixel-perfect 24px outline and solid icon templates for Lit with tree-shakeable imports.",
   "license": "MIT",
   "author": "Praveen Juge",
