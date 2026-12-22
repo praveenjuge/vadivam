@@ -92,10 +92,11 @@ describe("solid drafts", () => {
 
   test("draws a lock in a page's gap in front of it, shackle and all", () => {
     const drafted = draftSolid(PK, outline("file-lock"));
-    // The lock's body and shackle are filled, with a gap above the shackle.
-    expect(coverage(drafted, [12, 18.5])).toBeGreaterThan(0.95);
-    expect(coverage(drafted, [12, 12])).toBeGreaterThan(0.95);
-    expect(coverage(drafted, [12, 9.6])).toBeLessThan(0.05);
+    // The lock's body and shackle are filled, with a gap between it and the page.
+    expect(coverage(drafted, [18, 19])).toBeGreaterThan(0.95);
+    expect(coverage(drafted, [18, 13])).toBeGreaterThan(0.95);
+    expect(coverage(drafted, [12, 19])).toBeLessThan(0.05);
+    expect(coverage(drafted, [7, 15])).toBeGreaterThan(0.95);
   });
 
   test("knocks a lock out of a shield, shackle and all", () => {
