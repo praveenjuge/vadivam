@@ -7,7 +7,7 @@
   "scripts": {
     "build": "bun scripts/build.mjs",
     "dev": "bun scripts/build.mjs --watch",
-    "test": "bun run build && bun test --preload ./test/setup.ts && bun run typecheck",
+    "test": "bun run build && bun test --timeout 60000 --preload ./test/setup.ts && bun run typecheck",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

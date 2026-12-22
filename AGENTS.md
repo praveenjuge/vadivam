@@ -18,8 +18,8 @@ The public docs in `apps/docs/docs` (published at https://vadivam.praveenjuge.co
 
 - `bun install`, `bun run dev` (docs on port 4321), `bun run build`.
 - `bun run test` before committing; the focused commands are listed on the contributing page. `bun run test:native` checks the Flutter and Compose packages and needs the Flutter SDK, a JDK, Gradle 9, and the Android SDK.
-- Icon changes: `bun run icons:optimize`, then `bun run icons:check`.
-- MCP endpoint smoke test: `bun run docs:build`, `bunx wrangler dev`, then `bun run mcp:smoke <url>` (`bun run dev` does not serve `/mcp`).
+- Icon changes: `bun run icons:optimize`, then `bun run icons:check`. Then run `bun run icons:preview` and `bun run icons:og` and commit both images, or the pull request check fails.
+- MCP endpoint smoke test: `bun run docs:build`, `node tests/docs-worker-server.mjs`, then `bun run mcp:smoke <url>/mcp` with the URL it prints. `bun run dev` does not serve `/mcp`, and on macOS `wrangler dev` can't start with this many built files.
 - Deploy: `bun run deploy`, or `bun run deploy:worker` for the docs Worker only.
 
 ## Conventions
@@ -29,6 +29,7 @@ The public docs in `apps/docs/docs` (published at https://vadivam.praveenjuge.co
 - Keep the website minimal: compact type, simple ruled sections, no nested card layouts. Verify UI changes in a browser at desktop and mobile widths.
 - When a design guide rule becomes machine-checkable and every icon passes, enforce it in `validateSvgContent` (`scripts/icon-source.mjs`) and update the guide.
 - When bumping `lucideVersion` in `metadata/lucide.json`, pin the same `lucide` version in `apps/docs/package.json` and rerun `bun run icons:rankings`; `bun run icons:check` fails until they match.
+- Test scripts pass `--timeout 60000` because tests over the whole catalog can take longer than Bun's 5-second default on a busy machine.
 - React render tests (`tests/vadivam-react/*.client.test.mjs`) run on happy-dom through `tests/setup/happydom.ts`; SSR and export tests run with no DOM. Keep the two groups separate.
 - Integration apps under `tests/integration/` consume freshly generated packages through `file:` dependencies with committed lockfiles.
 - If GitHub Actions fails, read the logs with `gh run view --log-failed` before changing workflow files.

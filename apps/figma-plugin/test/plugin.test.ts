@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { readFileSync, readdirSync, utimesSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, utimesSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createFigma, runPlugin, type Figma, type MockNode } from "../../figma-shared/test/figma";
 
@@ -265,6 +265,12 @@ describe("package", () => {
   });
 
   test("watch mode rebuilds ui.html when the stylesheet changes", async () => {
+    // esbuild compares the contents of a file saved seconds before the build,
+    // so touching one that was just edited or checked out goes unnoticed.
+    const stylesheet = new URL("../src/ui.css", import.meta.url);
+    const { atime, mtime } = statSync(stylesheet);
+    const minuteAgo = new Date(Date.now() - 60_000);
+    utimesSync(stylesheet, minuteAgo, minuteAgo);
     const child = spawn(process.execPath, ["scripts/build.mjs", "--watch"], { cwd: pluginRoot, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     // Resolves once `pattern` has appeared `times` times in the build's output.
@@ -284,10 +290,16 @@ describe("package", () => {
       await seen("watching for changes", 1);
       await seen("wrote dist/ui.html", 1);
       const now = new Date();
-      utimesSync(new URL("../src/ui.css", import.meta.url), now, now);
+      utimesSync(stylesheet, now, now);
       await seen("wrote dist/ui.html", 2);
     } finally {
-      child.kill("SIGTERM");
+      // Restore the time only once the watcher is gone, or it would rebuild again.
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise((resolve) => child.once("exit", resolve));
+        child.kill("SIGTERM");
+        await exited;
+      }
+      utimesSync(stylesheet, atime, mtime);
     }
     expect(output).not.toContain("Could not resolve");
   }, 30_000);

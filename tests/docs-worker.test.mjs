@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { createServer } from "node:net";
 import path from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { docsPaths, fromRoot, repoRoot } from "../apps/docs/scripts/paths.mjs";
@@ -75,45 +74,36 @@ describe("renamed icon pages", () => {
 
 // The root config, which `bun run deploy` and Cloudflare Workers Builds deploy.
 describe("built docs Worker", () => {
-  let worker;
+  let server;
   let origin;
 
   beforeAll(async () => {
-    const listener = createServer();
-    const port = await new Promise((resolve, reject) => {
-      listener.once("error", reject);
-      listener.listen(0, "127.0.0.1", () => resolve(listener.address().port));
+    const node = Bun.which("node");
+    if (!node) throw new Error("The docs Worker tests need Node on PATH.");
+    server = spawn(node, [path.join(import.meta.dir, "docs-worker-server.mjs")], { cwd: repoRoot });
+    origin = await new Promise((resolve, reject) => {
+      let output = "";
+      const read = (chunk) => {
+        output += chunk;
+        const url = output.match(/^docs worker: (\S+)$/m)?.[1];
+        if (url) resolve(url);
+      };
+      server.stdout.on("data", read);
+      server.stderr.on("data", read);
+      server.once("error", reject);
+      server.once("close", (code) => reject(new Error(`The docs Worker exited with ${code}:\n${output}`)));
     });
-    await new Promise((resolve) => listener.close(resolve));
-    origin = `http://127.0.0.1:${port}`;
-    worker = spawn(process.execPath, ["x", "wrangler", "dev", "--ip", "127.0.0.1", "--port", String(port)], {
-      cwd: repoRoot,
-      stdio: "ignore",
-    });
-    // Wrangler takes a few seconds to start; keep the last error for the report.
-    let lastError;
-    const deadline = Date.now() + 15000;
-    while (Date.now() < deadline) {
-      if (worker.exitCode !== null) throw new Error(`Wrangler exited with ${worker.exitCode}`);
-      try {
-        const response = await fetch(`${origin}/`, { signal: AbortSignal.timeout(500) });
-        if (response.ok) return;
-        lastError = new Error(`GET / answered ${response.status}`);
-      } catch (error) {
-        lastError = error;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-    throw new Error(`Wrangler did not serve the docs within 15s: ${lastError?.message}`);
-  }, 30000);
+  }, 60_000);
 
   afterAll(async () => {
-    if (!worker) return;
-    worker.kill();
-    if (worker.exitCode === null && worker.signalCode === null) {
-      await new Promise((resolve) => worker.once("exit", resolve));
-    }
-  });
+    if (!server || server.exitCode !== null || server.signalCode !== null) return;
+    const closed = new Promise((resolve) => server.once("close", resolve));
+    server.stdin.end();
+    // A server that never finished starting can't close itself.
+    const timer = setTimeout(() => server.kill(), 10_000);
+    await closed;
+    clearTimeout(timer);
+  }, 30_000);
 
   test("serves negotiated 404s for missing pages", async () => {
     const url = `${origin}/this-page-does-not-exist`;

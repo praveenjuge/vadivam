@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
@@ -29,6 +30,12 @@ const builtPages = (folder) =>
   readdirSync(path.join(dist, folder), { recursive: true })
     .filter((file) => path.basename(file) === "index.html")
     .map((file) => [site, folder, ...path.dirname(file).split(path.sep)].filter((part) => part !== ".").join("/"));
+
+/** The names of the icons in the current commit. */
+const committedIcons = () => {
+  const files = execFileSync("git", ["ls-tree", "--name-only", "HEAD", "icons/"], { cwd: root, encoding: "utf8" });
+  return new Set(files.trim().split("\n").map((file) => path.basename(file, ".svg")));
+};
 
 /** Parse every inline JSON-LD script and flatten all @graph nodes. */
 function jsonLdNodes(html) {
@@ -275,11 +282,17 @@ describe("website SEO", () => {
       loc.startsWith(`${site}/icons/`),
     );
     expect(iconEntries).toHaveLength(icons.length);
+    // Dates come from git history, so only an icon that isn't committed yet has none.
+    const committed = committedIcons();
+    expect(committed.size).toBeGreaterThan(0);
+    const undated = iconEntries.filter(({ lastmod }) => lastmod === undefined).map(({ loc }) => loc.split("/").at(-1));
+    expect(undated.filter((name) => committed.has(name))).toEqual([]);
+    // Dates are in the committer's time zone, which can be a day ahead of UTC.
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     for (const { lastmod } of iconEntries) {
+      if (lastmod === undefined) continue;
       expect(lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(Number.parseInt(lastmod, 10)).toBeLessThanOrEqual(
-        new Date().getUTCFullYear(),
-      );
+      expect(lastmod <= tomorrow).toBe(true);
     }
   });
 
