@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import {
   categories,
   closestIconNames,
@@ -12,12 +11,10 @@ import {
   usageFor,
   version,
 } from "vadivam-mcp";
+import { version as packageVersion } from "../../packages/vadivam-mcp/package.json";
 import { iconCategories, readIcons, styles } from "../../scripts/icon-source.mjs";
 import { frameworks, npmPackages, siteUrl, targetsById } from "../../scripts/packages.mjs";
 
-const packageVersion = JSON.parse(
-  readFileSync(new URL("../../packages/vadivam-mcp/package.json", import.meta.url), "utf8"),
-).version;
 const names = (result) => result.results.map((icon) => icon.name);
 const npmFrameworks = frameworks.filter((target) => target.registry === "npm");
 

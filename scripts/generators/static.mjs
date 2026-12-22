@@ -1,14 +1,5 @@
-import { createHash } from "node:crypto";
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
+import { $ } from "bun";
 import { canvasAttributes, iconNamePattern, styles, svgInner } from "../icon-styles.mjs";
 import { root } from "../lib/paths.mjs";
 import { siteUrl } from "../packages.mjs";
@@ -57,7 +48,7 @@ function assertValidRegistry(registry) {
 }
 
 export async function readFontCodepoints(registryPath) {
-  const registry = JSON.parse(await readFile(registryPath, "utf8"));
+  const registry = await Bun.file(registryPath).json();
   if (!registry || Array.isArray(registry) || typeof registry !== "object") {
     throw new Error("Font codepoint registry must be a JSON object.");
   }
@@ -78,12 +69,7 @@ export function validateFontCodepoints(icons, registry) {
 }
 
 export async function allocateFontCodepoints(icons, registryPath = fontCodepointsPath) {
-  let registry = {};
-  try {
-    registry = await readFontCodepoints(registryPath);
-  } catch (error) {
-    if (error?.code !== "ENOENT") throw error;
-  }
+  const registry = (await Bun.file(registryPath).exists()) ? await readFontCodepoints(registryPath) : {};
 
   let nextCodepoint = Math.max(privateUseStart - 1, ...Object.values(registry));
   const missing = icons
@@ -98,19 +84,18 @@ export async function allocateFontCodepoints(icons, registryPath = fontCodepoint
     registry[name] = nextCodepoint;
   }
 
-  await writeFile(registryPath, `${JSON.stringify(registry, null, 2)}\n`);
+  await Bun.write(registryPath, `${JSON.stringify(registry, null, 2)}\n`);
   console.log(`Allocated ${missing.length} font codepoint${missing.length === 1 ? "" : "s"}.`);
 }
 
 async function buildStrings(icons, outputDirectory) {
-  await mkdir(outputDirectory, { recursive: true });
   await Promise.all(
     icons.flatMap((icon) => [
-      writeFile(
+      Bun.write(
         path.join(outputDirectory, `${icon.name}.js`),
         `const svg = ${JSON.stringify(icon.svg)};\nexport default svg;\n`,
       ),
-      writeFile(
+      Bun.write(
         path.join(outputDirectory, `${icon.name}.d.ts`),
         `/** @name ${icon.name}\n * @description Vadivam SVG markup string.\n * @see ${siteUrl}/icons/${icon.name}\n */\ndeclare const svg: string;\nexport default svg;\n`,
       ),
@@ -120,17 +105,14 @@ async function buildStrings(icons, outputDirectory) {
 
 // Solid symbols carry their style in the id, so both sprites can be inlined
 // into one page.
-export async function buildSprite(icons, outputPath, style = styles.outline) {
+export function spriteSource(icons, style) {
   const symbols = icons
     .map(
       (icon) =>
         `  <symbol id="${style.spriteIdPrefix}${icon.name}" viewBox="${canvasAttributes.viewBox}">\n    ${svgInner(icon.svg).replaceAll("\n", "\n    ")}\n  </symbol>`,
     )
     .join("\n");
-  await writeFile(
-    outputPath,
-    `<svg xmlns="${canvasAttributes.xmlns}">\n${symbols}\n</svg>\n`,
-  );
+  return `<svg xmlns="${canvasAttributes.xmlns}">\n${symbols}\n</svg>\n`;
 }
 
 function fontCss(icons, registry, { fontName, fontFamily, baseClass, glyphClassPrefix }) {
@@ -166,14 +148,12 @@ ${classes}
 }
 
 async function packageVersion(root, packageName) {
-  const manifest = JSON.parse(
-    await readFile(path.join(root, "node_modules", packageName, "package.json"), "utf8"),
-  );
+  const manifest = await Bun.file(path.join(root, "node_modules", packageName, "package.json")).json();
   return manifest.version;
 }
 
 export async function fontCacheKey(icons, registry, root, style = styles.outline) {
-  const hash = createHash("sha256");
+  const hash = new Bun.CryptoHasher("sha256");
   hash.update(`vadivam-font-cache:${fontCacheVersion}\n`);
   hash.update(`${style.font.fontName}:${style.font.fontFamily}\n`);
   hash.update(`svgtofont:${await packageVersion(root, "svgtofont")}\n`);
@@ -193,19 +173,15 @@ async function generateFont(icons, registry, { iconsDirectory, outputPath, root,
     cacheDirectory,
     `${await fontCacheKey(icons, registry, root, style)}.woff2`,
   );
-  await mkdir(cacheDirectory, { recursive: true });
-  try {
-    await copyFile(cachePath, outputPath);
+  if (await Bun.file(cachePath).exists()) {
+    await Bun.write(outputPath, Bun.file(cachePath));
     return;
-  } catch (error) {
-    if (error?.code !== "ENOENT") throw error;
   }
 
-  const temporaryRoot = await mkdtemp(path.join(tmpdir(), "vadivam-font-"));
+  const temporaryRoot = (await $`mktemp -d`.text()).trim();
   const outlinedDirectory = path.join(temporaryRoot, "outlined");
   const fontDirectory = path.join(temporaryRoot, "font");
-  await mkdir(outlinedDirectory);
-  await mkdir(fontDirectory);
+  await $`mkdir -p ${outlinedDirectory} ${fontDirectory}`;
   try {
     const [{ default: SVGFixer }, { createSVG, createTTF, createWOFF2 }] =
       await Promise.all([
@@ -240,10 +216,10 @@ async function generateFont(icons, registry, { iconsDirectory, outputPath, root,
     const ttf = await createTTF(options);
     await createWOFF2(options, ttf);
     const generatedPath = path.join(fontDirectory, `${fontName}.woff2`);
-    await copyFile(generatedPath, cachePath);
-    await copyFile(generatedPath, outputPath);
+    await Bun.write(cachePath, Bun.file(generatedPath));
+    await Bun.write(outputPath, Bun.file(generatedPath));
   } finally {
-    await rm(temporaryRoot, { recursive: true, force: true });
+    await $`rm -rf ${temporaryRoot}`;
   }
 }
 
@@ -257,11 +233,10 @@ export async function buildStaticAssets(
   validateFontCodepoints(icons, registry);
 
   const { font } = style;
-  await mkdir(fontDirectory, { recursive: true });
   await buildStrings(icons, path.join(outputDirectory, "strings"));
-  await buildSprite(icons, path.join(outputDirectory, "sprite.svg"), style);
+  await Bun.write(path.join(outputDirectory, "sprite.svg"), spriteSource(icons, style));
   await Promise.all([
-    writeFile(path.join(fontDirectory, `${font.fontName}.css`), fontCss(icons, registry, font)),
+    Bun.write(path.join(fontDirectory, `${font.fontName}.css`), fontCss(icons, registry, font)),
     generateFont(icons, registry, {
       iconsDirectory,
       outputPath: path.join(fontDirectory, `${font.fontName}.woff2`),

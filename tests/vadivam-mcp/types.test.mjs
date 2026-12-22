@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { styleIds } from "../../scripts/icon-styles.mjs";
 import { frameworks } from "../../scripts/packages.mjs";
 import { copyFormats } from "../../scripts/snippets.mjs";
 
-const declarations = readFileSync(new URL("../../packages/vadivam-mcp/src/index.d.ts", import.meta.url), "utf8");
+const declarations = await Bun.file(new URL("../../packages/vadivam-mcp/src/index.d.ts", import.meta.url)).text();
 
 /** The string literals of one exported union type. */
 function union(name) {
@@ -25,8 +24,8 @@ describe("vadivam-mcp type declarations", () => {
     expect(union("UsageFramework")).toEqual(["core", ...frameworks.map((framework) => framework.id)]);
   });
 
-  test("the MCP docs page lists every format", () => {
-    const page = readFileSync(new URL("../../apps/docs/docs/(tools)/03-mcp.mdx", import.meta.url), "utf8");
+  test("the MCP docs page lists every format", async () => {
+    const page = await Bun.file(new URL("../../apps/docs/docs/(tools)/03-mcp.mdx", import.meta.url)).text();
     const listed = page.match(/`format` accepts ([^.]*)\./)?.[1] ?? "";
     expect([...listed.matchAll(/`([^`]+)`/g)].map((match) => match[1])).toEqual(copyFormats.map((format) => format.id));
   });

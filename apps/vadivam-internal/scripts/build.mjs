@@ -1,7 +1,5 @@
 import * as esbuild from "esbuild";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { buildPlugin } from "../../figma-shared/build.mjs";
 import { sourceDirectory } from "../../../scripts/icon-source.mjs";
 import { root as repositoryRoot } from "../../../scripts/lib/paths.mjs";
@@ -10,7 +8,7 @@ import { isIconName, styles } from "../../../scripts/icon-styles.mjs";
 const logo = path.join(repositoryRoot, "apps/docs/public/favicon.svg");
 
 async function inlineSvg(file, className) {
-  const svg = await readFile(file, "utf8");
+  const svg = await Bun.file(file).text();
   return svg.trim().replace("<svg ", `<svg class="${className}" aria-hidden="true" `);
 }
 
@@ -34,7 +32,7 @@ async function injectSvgs(template) {
 await buildPlugin({
   esbuild,
   name: "vadivam-internal",
-  root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
+  root: path.dirname(import.meta.dir),
   html: injectSvgs,
   htmlInputs: [logo],
 });

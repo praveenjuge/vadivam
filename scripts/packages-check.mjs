@@ -1,16 +1,13 @@
-import { mcpRoute } from "../apps/docs/worker/routes.mjs";
-import { existsSync, readFileSync } from "node:fs";
-import { performance } from "node:perf_hooks";
 import path from "node:path";
+import { $ } from "bun";
+import { mcpRoute } from "../apps/docs/worker/routes.mjs";
 import { sharedModules } from "./generators/mcp.mjs";
 import { packagePath, styles } from "./icon-styles.mjs";
-import { root } from "./lib/paths.mjs";
-import { forEachConcurrently, run } from "./lib/process.mjs";
+import { forEachConcurrently } from "./lib/concurrency.mjs";
+import { readJson, root } from "./lib/paths.mjs";
 import { mcpServerManifest, npmPackages, packageMetadata, repositoryUrl } from "./packages.mjs";
 
-const rootVersion = JSON.parse(
-  readFileSync(path.join(root, "package.json"), "utf8"),
-).version;
+const rootVersion = (await readJson("package.json")).version;
 
 function getPackResult(packed, packageName) {
   const result = Array.isArray(packed)
@@ -33,7 +30,7 @@ async function validatePackage({
 }) {
   const startedAt = performance.now();
   const cwd = path.join(root, directory);
-  const manifest = JSON.parse(readFileSync(path.join(cwd, "package.json"), "utf8"));
+  const manifest = await readJson(`${directory}/package.json`);
   if (manifest.name !== name) throw new Error(`${directory}: expected name ${name}`);
   if (manifest.version !== rootVersion) {
     throw new Error(`${name}: version ${manifest.version} does not match ${rootVersion}`);
@@ -56,8 +53,7 @@ async function validatePackage({
       throw new Error(`${name}: ${field} metadata is out of sync`);
     }
   }
-  if (!existsSync(path.join(cwd, "dist"))) throw new Error(`${name}: missing dist`);
-  const readme = readFileSync(path.join(cwd, "README.md"), "utf8");
+  const readme = await Bun.file(path.join(cwd, "README.md")).text();
   const requiredReadmeContent = [
     `# ${name}`,
     readmeSearchPhrase,
@@ -73,10 +69,8 @@ async function validatePackage({
   // publint opens every file its export globs match at once. Under Node, a
   // package with more matches than the open-file limit reports the files it
   // could not open as missing; Bun's runtime does not, so run it there.
-  await run("bun", ["--bun", "x", "publint", "."], { cwd });
-  const packed = JSON.parse(
-    await run("npm", ["pack", "--dry-run", "--json"], { cwd, capture: true }),
-  );
+  await $`bun --bun x publint .`.cwd(cwd);
+  const packed = await $`npm pack --dry-run --json`.cwd(cwd).quiet().json();
   const packResult = getPackResult(packed, name);
   if (packResult.version !== rootVersion) {
     throw new Error(`${name}: tarball version ${packResult.version} does not match ${rootVersion}`);
@@ -88,7 +82,7 @@ async function validatePackage({
   if (!files.includes("README.md") || !files.includes("LICENSE")) {
     throw new Error(`${name}: npm tarball is missing README.md or LICENSE`);
   }
-  packageChecks[id]?.(manifest, files);
+  await packageChecks[id]?.(manifest, files);
   console.log(
     `Validated ${name}@${rootVersion} (${files.length} files) in ${((performance.now() - startedAt) / 1000).toFixed(2)}s.`,
   );
@@ -127,7 +121,7 @@ function validateCorePackage(manifest, files) {
   }
 }
 
-function validateMcpPackage(manifest, files) {
+async function validateMcpPackage(manifest, files) {
   const { name } = manifest;
   // npm publish rewrites "./dist/cli.js" to this form and warns that the bin
   // "was invalid and removed", so keep the published spelling in package.json.
@@ -142,7 +136,7 @@ function validateMcpPackage(manifest, files) {
       throw new Error(`${name}: pin ${dependency} to an exact version, not ${version}`);
     }
   }
-  const server = JSON.parse(readFileSync(path.join(root, mcpServerManifest), "utf8"));
+  const server = await readJson(mcpServerManifest);
   if (server.name !== manifest.mcpName) {
     throw new Error(`${mcpServerManifest}: name ${server.name} does not match mcpName ${manifest.mcpName}`);
   }

@@ -1,10 +1,7 @@
 // Skia path ops for icon geometry: loading PathKit, measuring filled areas,
 // and writing path data the way icons:optimize does. Shared by the optimizer
 // (even-odd conversion of filled exports) and the solid drafter.
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
+import PathKitInit from "pathkit-wasm/bin/pathkit.js";
 
 
 // Skia's stroker and path ops work to a fixed absolute tolerance, which is
@@ -14,9 +11,8 @@ export const scale = 64;
 let pathKit;
 export async function loadPathKit() {
   if (pathKit) return pathKit;
-  const init = require("pathkit-wasm/bin/pathkit.js");
-  const wasmBinary = readFileSync(require.resolve("pathkit-wasm/bin/pathkit.wasm"));
-  pathKit = await init({ wasmBinary });
+  const wasmBinary = await Bun.file(Bun.fileURLToPath(import.meta.resolve("pathkit-wasm/bin/pathkit.wasm"))).bytes();
+  pathKit = await PathKitInit({ wasmBinary });
   return pathKit;
 }
 

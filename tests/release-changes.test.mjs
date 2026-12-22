@@ -7,7 +7,7 @@ describe("automatic release change detection", () => {
     "apps/docs/public/frameworks/react.svg",
     "apps/docs/scripts/complete-sitemap.mjs",
     "scripts/solid-draft.mjs",
-    "scripts/icon-report.mjs",
+    "scripts/versions.mjs",
     "metadata/solid-hints.json",
     "tests/seo.test.mjs",
     ".github/workflows/icons-optimize.yml",

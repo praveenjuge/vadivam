@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { spawn } from "node:child_process";
-import { readFileSync, readdirSync, statSync, utimesSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { utimesSync } from "node:fs";
+import path from "node:path";
 import { createFigma, runPlugin, type Figma, type MockNode } from "../../figma-shared/test/figma";
+import lucide from "../../../metadata/lucide.json";
 
-const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
+const metadata: Record<string, any> = lucide;
+const pluginRoot = path.dirname(import.meta.dir);
 const red = [{ type: "SOLID", color: { r: 1, g: 0, b: 0 } }];
-const metadata = JSON.parse(readFileSync(new URL("../../../metadata/lucide.json", import.meta.url), "utf8"));
 
 function start(): Figma {
   const harness = createFigma({ viewportCenter: { x: 200, y: 100 } });
@@ -248,9 +248,7 @@ describe("swapping Lucide icons", () => {
 describe("package", () => {
   test("inserts every icon in the repository in both styles", async () => {
     const harness = start();
-    const names = readdirSync(new URL("../../../icons/", import.meta.url))
-      .filter((file) => file.endsWith(".svg"))
-      .map((file) => file.slice(0, -".svg".length));
+    const names = [...new Bun.Glob("*.svg").scanSync(`${pluginRoot}/../../icons`)].map((file) => path.basename(file, ".svg"));
     for (const name of names) {
       for (const style of ["outline", "solid"]) await choose(harness, name, style);
     }
@@ -258,34 +256,30 @@ describe("package", () => {
     expect(components(harness)).toHaveLength(names.length * 2);
   });
 
-  test("keeps the registered plugin ID the README documents", () => {
-    const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  test("keeps the registered plugin ID the README documents", async () => {
+    const manifest = await Bun.file(`${pluginRoot}/manifest.json`).json();
+    const readme = await Bun.file(`${pluginRoot}/README.md`).text();
     expect(readme).toContain(`registered plugin ID \`${manifest.id}\``);
   });
 
   test("watch mode rebuilds ui.html when the stylesheet changes", async () => {
     // esbuild compares the contents of a file saved seconds before the build,
     // so touching one that was just edited or checked out goes unnoticed.
-    const stylesheet = new URL("../src/ui.css", import.meta.url);
-    const { atime, mtime } = statSync(stylesheet);
+    const stylesheet = `${pluginRoot}/src/ui.css`;
+    const { atime, mtime } = await Bun.file(stylesheet).stat();
     const minuteAgo = new Date(Date.now() - 60_000);
     utimesSync(stylesheet, minuteAgo, minuteAgo);
-    const child = spawn(process.execPath, ["scripts/build.mjs", "--watch"], { cwd: pluginRoot, stdio: ["ignore", "pipe", "pipe"] });
+    const child = Bun.spawn(["bun", "scripts/build.mjs", "--watch"], { cwd: pluginRoot, stdout: "pipe", stderr: "inherit" });
+    const chunks = child.stdout.pipeThrough(new TextDecoderStream())[Symbol.asyncIterator]();
     let output = "";
     // Resolves once `pattern` has appeared `times` times in the build's output.
-    const seen = (pattern: string, times: number) =>
-      new Promise<void>((resolve, reject) => {
-        const check = () => {
-          if (output.split(pattern).length - 1 >= times) resolve();
-        };
-        child.stdout.on("data", check);
-        child.stderr.on("data", check);
-        child.once("exit", (code) => reject(new Error(`Watch build exited with code ${code}:\n${output}`)));
-        check();
-      });
-    child.stdout.on("data", (chunk: Buffer) => (output += chunk));
-    child.stderr.on("data", (chunk: Buffer) => (output += chunk));
+    const seen = async (pattern: string, times: number) => {
+      while (output.split(pattern).length - 1 < times) {
+        const { done, value } = await chunks.next();
+        if (done) throw new Error(`Watch build exited with code ${await child.exited}:\n${output}`);
+        output += value;
+      }
+    };
     try {
       await seen("watching for changes", 1);
       await seen("wrote dist/ui.html", 1);
@@ -294,11 +288,8 @@ describe("package", () => {
       await seen("wrote dist/ui.html", 2);
     } finally {
       // Restore the time only once the watcher is gone, or it would rebuild again.
-      if (child.exitCode === null && child.signalCode === null) {
-        const exited = new Promise((resolve) => child.once("exit", resolve));
-        child.kill("SIGTERM");
-        await exited;
-      }
+      child.kill();
+      await child.exited;
       utimesSync(stylesheet, atime, mtime);
     }
     expect(output).not.toContain("Could not resolve");

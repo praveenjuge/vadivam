@@ -1,6 +1,5 @@
 import * as esbuild from "esbuild";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { buildPlugin, jsonModule } from "../../figma-shared/build.mjs";
 import { attributeString, canvasAttributes, styleIds, styles } from "../../../scripts/icon-styles.mjs";
 
@@ -43,7 +42,7 @@ function sprite(icons) {
 await buildPlugin({
   esbuild,
   name: "figma-plugin",
-  root: resolve(dirname(fileURLToPath(import.meta.url)), ".."),
+  root: path.dirname(import.meta.dir),
   modules: { "vadivam:ui-catalog": uiCatalogModule },
   html: async (template, catalog) => {
     const { icons } = await catalog();

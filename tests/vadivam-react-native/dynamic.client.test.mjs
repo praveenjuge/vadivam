@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import "./mock.mjs";
 import { describe, expect, test } from "bun:test";
 import React from "react";

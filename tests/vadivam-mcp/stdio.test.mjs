@@ -1,23 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { $ } from "bun";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { mcpToolNames } from "../helpers.mjs";
+import manifest from "../../packages/vadivam-mcp/package.json";
+import { mcpToolNames, repoRoot } from "../helpers.mjs";
 
-const packageDirectory = fileURLToPath(new URL("../../packages/vadivam-mcp/", import.meta.url));
-const manifest = JSON.parse(readFileSync(`${packageDirectory}package.json`, "utf8"));
-const cli = `${packageDirectory}${manifest.bin["vadivam-mcp"]}`;
+const cli = `${repoRoot}/packages/vadivam-mcp/${manifest.bin["vadivam-mcp"]}`;
 // Run the bin the way npx does: with Node when it is installed.
-const runtime = spawnSync("node", ["--version"]).status === 0 ? "node" : process.execPath;
+const runtime = Bun.which("node") ?? process.execPath;
 
 describe("vadivam-mcp CLI", () => {
-  test("is an executable Node script", () => {
-    expect(readFileSync(cli, "utf8")).toStartWith("#!/usr/bin/env node\n");
-    expect(statSync(cli).mode & 0o111).not.toBe(0);
-    const result = spawnSync(runtime, [cli, "--version"], { encoding: "utf8" });
-    expect(result.stdout.trim()).toBe(manifest.version);
+  test("is an executable Node script", async () => {
+    expect(await Bun.file(cli).text()).toStartWith("#!/usr/bin/env node\n");
+    expect((await Bun.file(cli).stat()).mode & 0o111).not.toBe(0);
+    expect((await $`${runtime} ${cli} --version`.text()).trim()).toBe(manifest.version);
   });
 
   for (const mode of [undefined, "auto"]) {

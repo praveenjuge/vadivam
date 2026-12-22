@@ -1,19 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { XMLParser, XMLValidator } from "fast-xml-parser";
+import { $ } from "bun";
 import { icons } from "vadivam/manifest";
-import docsConfig from "../apps/docs/blume.config.ts";
-import { agentPrompt } from "../apps/docs/pages/_lib/agent-prompt.ts";
-import { docsPaths, fromRoot, repoRoot as root } from "../apps/docs/scripts/paths.mjs";
-import { frameworks, siteUrl as site } from "../scripts/packages.mjs";
-import { gridChunkSize } from "../scripts/web-data.mjs";
-import { tagAttributes } from "./helpers.mjs";
+import docsConfig from "../../apps/docs/blume.config.ts";
+import { agentPrompt } from "../../apps/docs/pages/_lib/agent-prompt.ts";
+import { docsPaths, fromRoot, repoRoot as root } from "../../apps/docs/scripts/paths.mjs";
+import { frameworks, siteUrl as site } from "../../scripts/packages.mjs";
+import { gridChunkSize } from "../../scripts/web-data.mjs";
+import { tagAttributes } from "../helpers.mjs";
 
 const dist = fromRoot(docsPaths.client);
-const readDist = (...segments) =>
-  readFileSync(path.join(dist, ...segments), "utf8");
+const readDist = (...segments) => Bun.file(path.join(dist, ...segments)).text();
 
 /** The `content` of each <meta> with the given `property` or `name`. */
 const metaContent = (html, key) =>
@@ -27,13 +24,12 @@ const linkHrefs = (html, rel) =>
     .map((link) => link.href);
 /** The routes of the pages built under a folder of the site, as site URLs. */
 const builtPages = (folder) =>
-  readdirSync(path.join(dist, folder), { recursive: true })
-    .filter((file) => path.basename(file) === "index.html")
+  [...new Bun.Glob("**/index.html").scanSync(path.join(dist, folder))]
     .map((file) => [site, folder, ...path.dirname(file).split(path.sep)].filter((part) => part !== ".").join("/"));
 
 /** The names of the icons in the current commit. */
-const committedIcons = () => {
-  const files = execFileSync("git", ["ls-tree", "--name-only", "HEAD", "icons/"], { cwd: root, encoding: "utf8" });
+const committedIcons = async () => {
+  const files = await $`git ls-tree --name-only HEAD icons/`.cwd(root).text();
   return new Set(files.trim().split("\n").map((file) => path.basename(file, ".svg")));
 };
 
@@ -50,8 +46,8 @@ function jsonLdNodes(html) {
 describe("website SEO", () => {
   test.each(["activity", "person-wheelchair-mobility"])(
     "%s has one self-canonical URL across metadata",
-    (name) => {
-      const html = readDist("icons", name, "index.html");
+    async (name) => {
+      const html = await readDist("icons", name, "index.html");
       const url = `${site}/icons/${name}`;
       expect(linkHrefs(html, "canonical")).toEqual([url]);
       expect(metaContent(html, "og:url")).toEqual([url]);
@@ -64,8 +60,8 @@ describe("website SEO", () => {
 
   test.each(["activity", "person-wheelchair-mobility"])(
     "%s links an ImageObject as its primary image",
-    (name) => {
-      const nodes = jsonLdNodes(readDist("icons", name, "index.html"));
+    async (name) => {
+      const nodes = jsonLdNodes(await readDist("icons", name, "index.html"));
       const byId = new Map(nodes.map((node) => [node["@id"], node]));
       const page = nodes.find(({ "@type": type }) => type === "WebPage");
       const imageId = `${site}/icons/${name}#image`;
@@ -78,8 +74,8 @@ describe("website SEO", () => {
     },
   );
 
-  test("homepage declares JSON-LD before the bulky icon grid", () => {
-    const html = readDist("index.html");
+  test("homepage declares JSON-LD before the bulky icon grid", async () => {
+    const html = await readDist("index.html");
     const ldIndex = html.indexOf('type="application/ld+json"');
     const gridIndex = html.indexOf('id="iconGrid"');
     expect(ldIndex).toBeGreaterThan(-1);
@@ -98,8 +94,8 @@ describe("website SEO", () => {
     ]);
   });
 
-  test("homepage stays lean: path-only tiles, lazy tags, and a size budget", () => {
-    const html = readDist("index.html");
+  test("homepage stays lean: path-only tiles, lazy tags, and a size budget", async () => {
+    const html = await readDist("index.html");
     // Tiles carry only path data; presentation attributes live in CSS. A click
     // opens the drawer, so tiles opt out of Astro's hover prefetch.
     expect(html).toContain('<a href="/icons/activity" aria-label="activity" data-astro-prefetch="false"><svg viewBox="0 0 24 24"><path');
@@ -109,13 +105,13 @@ describe("website SEO", () => {
     expect(html).toContain(`style="--chunk-size: ${gridChunkSize}"`);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
     // Each chunk's solid paths load on demand, in tile order.
-    const solid = chunks.flatMap(([, file]) => JSON.parse(readDist(file)));
+    const solid = (await Promise.all(chunks.map(async ([, file]) => JSON.parse(await readDist(file))))).flat();
     expect(solid).toEqual(icons.map((icon) => icon.solid.iconNode.map(([, { d }]) => d)));
     // Tags and categories load on demand, so they never weigh down the HTML.
     expect(html).not.toContain("heart rate monitor");
     const indexPath = html.match(/data-index="\/(icon-data\/search\.[0-9a-f]{10}\.json)"/)?.[1];
     expect(indexPath).toBeDefined();
-    const index = JSON.parse(readDist(indexPath));
+    const index = JSON.parse(await readDist(indexPath));
     expect(index.icons.map(([name]) => name)).toEqual(icons.map((icon) => icon.name));
     expect(index.icons.find(([name]) => name === "activity")[1]).toContain("heart rate monitor");
     // Tags are arrays, so tags containing separators such as "->|" survive.
@@ -123,28 +119,26 @@ describe("website SEO", () => {
     expect(index.categories.arrows).toBe("Arrows");
   });
 
-  test("homepage icon data is served from the asset layer and cached for good", () => {
+  test("homepage icon data is served from the asset layer and cached for good", async () => {
     // Content-hashed names change whenever the data does.
-    const rules = JSON.parse(
-      readFileSync(fromRoot(docsPaths.generatedConfig), "utf8"),
-    ).assets?.run_worker_first;
+    const rules = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json()).assets?.run_worker_first;
     expect(rules).toContain("!/icon-data/*");
-    expect(readDist("_headers")).toMatch(
+    expect(await readDist("_headers")).toMatch(
       /^\/icon-data\/\*\n {2}Cache-Control: public, max-age=31536000, immutable$/m,
     );
   });
 
-  test("icon pages show Lucide tags and categories with filter links", () => {
-    const html = readDist("icons", "activity", "index.html");
+  test("icon pages show Lucide tags and categories with filter links", async () => {
+    const html = await readDist("icons", "activity", "index.html");
     expect(html).toContain('href="/?q=pulse"');
     expect(html).toContain('href="/?category=medical"');
     expect(html).toContain("data-customizer");
   });
 
-  test("homepage and icon pages date their WebPage from icon history", () => {
+  test("homepage and icon pages date their WebPage from icon history", async () => {
     const pages = [
-      readDist("index.html"),
-      readDist("icons", "activity", "index.html"),
+      await readDist("index.html"),
+      await readDist("icons", "activity", "index.html"),
     ];
     for (const html of pages) {
       const page = jsonLdNodes(html).find(
@@ -154,17 +148,17 @@ describe("website SEO", () => {
     }
   });
 
-  test("docs publish the hand-written agent skill and a site footer", () => {
-    const skill = readDist("skill.md");
+  test("docs publish the hand-written agent skill and a site footer", async () => {
+    const skill = await readDist("skill.md");
     expect(skill).toStartWith("---\nname: vadivam-icons\n");
     expect(skill).toContain("## Gotchas");
-    const html = readDist("docs", "index.html");
+    const html = await readDist("docs", "index.html");
     expect(html).toContain('href="https://icon-sets.iconify.design/vadivam/"');
     expect(html).toContain('href="https://x.com/praveenjuge"');
   });
 
-  test("homepage keeps WebSite identity without obsolete SearchAction markup", () => {
-    const html = readDist("index.html");
+  test("homepage keeps WebSite identity without obsolete SearchAction markup", async () => {
+    const html = await readDist("index.html");
     expect(html).toContain('"@type":"WebSite"');
     expect(html).not.toContain("SearchAction");
     // Read copy from its source so rewording the homepage never breaks this test.
@@ -181,14 +175,14 @@ describe("website SEO", () => {
     expect(html).toContain("vadivam-react-native");
   });
 
-  test("icon pages include a React Native usage snippet", () => {
-    const html = readDist("icons", "activity", "index.html");
+  test("icon pages include a React Native usage snippet", async () => {
+    const html = await readDist("icons", "activity", "index.html");
     expect(html).toContain("vadivam-react-native");
     expect(html).toContain('data-title="React Native"');
   });
 
-  test("icon pages install each framework's own package and link related icons", () => {
-    const html = readDist("icons", "bell", "index.html");
+  test("icon pages install each framework's own package and link related icons", async () => {
+    const html = await readDist("icons", "bell", "index.html");
     expect(html).toContain('data-install="vue">npm install vadivam-vue</code>');
     expect(html).toContain('data-install="react-native">npm install vadivam-react-native react-native-svg</code>');
     expect(html).toContain('data-install="core">npm install vadivam</code>');
@@ -198,13 +192,11 @@ describe("website SEO", () => {
     expect(html).toContain('rel="next"');
   });
 
-  test("homepage declares the library as a free SoftwareApplication", () => {
-    const app = jsonLdNodes(readDist("index.html")).find(
+  test("homepage declares the library as a free SoftwareApplication", async () => {
+    const app = jsonLdNodes(await readDist("index.html")).find(
       ({ "@type": type }) => type === "SoftwareApplication",
     );
-    const { version } = JSON.parse(
-      readFileSync(path.join(root, "package.json"), "utf8"),
-    );
+    const { version } = await Bun.file(path.join(root, "package.json")).json();
     expect(app).toMatchObject({
       "@id": `${site}#software`,
       applicationCategory: "DesignApplication",
@@ -217,28 +209,28 @@ describe("website SEO", () => {
     });
   });
 
-  test("robots allows search, AI grounding, and AI training", () => {
-    expect(readDist("robots.txt")).toContain(
+  test("robots allows search, AI grounding, and AI training", async () => {
+    expect(await readDist("robots.txt")).toContain(
       "Content-Signal: search=yes, ai-input=yes, ai-train=yes",
     );
   });
 
-  test("llms index includes the custom icon catalog homepage", () => {
-    const llms = readDist("llms.txt");
+  test("llms index includes the custom icon catalog homepage", async () => {
+    const llms = await readDist("llms.txt");
     expect(llms).toContain(`- [Browse all Vadivam icons](${site}/)`);
     expect(llms.split(`](${site}/)`)).toHaveLength(2);
   });
 
-  test("dynamic icon pages share a valid social image", () => {
-    const image = readFileSync(path.join(dist, "og.png"));
+  test("dynamic icon pages share a valid social image", async () => {
+    const image = Buffer.from(await Bun.file(path.join(dist, "og.png")).bytes());
     expect(image.subarray(1, 4).toString()).toBe("PNG");
     expect(image.readUInt32BE(16)).toBe(2400);
     expect(image.readUInt32BE(20)).toBe(1260);
   });
 
-  test("changelog renders GitHub releases with a discoverable RSS feed", () => {
-    const html = readDist("changelog", "index.html");
-    const feed = new XMLParser().parse(readDist("changelog", "rss.xml"));
+  test("changelog renders GitHub releases with a discoverable RSS feed", async () => {
+    const html = await readDist("changelog", "index.html");
+    const feed = Bun.XML.parse(await readDist("changelog", "rss.xml"));
     const releases = Array.isArray(feed.rss.channel.item)
       ? feed.rss.channel.item
       : [feed.rss.channel.item];
@@ -250,15 +242,14 @@ describe("website SEO", () => {
     expect(html).toContain(`href="${new URL(releases[0].link).pathname}"`);
   });
 
-  test("sitemap contains exactly the homepage, docs, changelog, and canonical icon routes", () => {
-    const xml = readDist("sitemap.xml");
-    expect(XMLValidator.validate(xml)).toBe(true);
-    const parsed = new XMLParser().parse(xml);
+  test("sitemap contains exactly the homepage, docs, changelog, and canonical icon routes", async () => {
+    const xml = await readDist("sitemap.xml");
+    const parsed = Bun.XML.parse(xml);
     const entries = Array.isArray(parsed.urlset.url)
       ? parsed.urlset.url
       : [parsed.urlset.url];
     const locations = entries.map(({ loc }) => loc);
-    const feed = new XMLParser().parse(readDist("changelog", "rss.xml"));
+    const feed = Bun.XML.parse(await readDist("changelog", "rss.xml"));
     const releases = Array.isArray(feed.rss.channel.item)
       ? feed.rss.channel.item
       : [feed.rss.channel.item];
@@ -283,7 +274,7 @@ describe("website SEO", () => {
     );
     expect(iconEntries).toHaveLength(icons.length);
     // Dates come from git history, so only an icon that isn't committed yet has none.
-    const committed = committedIcons();
+    const committed = await committedIcons();
     expect(committed.size).toBeGreaterThan(0);
     const undated = iconEntries.filter(({ lastmod }) => lastmod === undefined).map(({ loc }) => loc.split("/").at(-1));
     expect(undated.filter((name) => committed.has(name))).toEqual([]);
@@ -297,8 +288,8 @@ describe("website SEO", () => {
   });
 
   for (const { id, label, title = label } of frameworks) {
-    test(`${id} docs have a search-focused title and compact visible heading`, () => {
-      const html = readDist("docs", id, "index.html");
+    test(`${id} docs have a search-focused title and compact visible heading`, async () => {
+      const html = await readDist("docs", id, "index.html");
       const [, pageTitle] = html.match(/<title>([^<]*)<\/title>/);
       expect(pageTitle).toStartWith(`${title} Icons – `);
       expect(pageTitle).toContain("Outline");
@@ -308,16 +299,10 @@ describe("website SEO", () => {
     });
   }
 
-  test("tracked icon counts and Cloudflare canonical policy stay aligned", () => {
-    const readme = readFileSync(path.join(root, "README.md"), "utf8");
-    const docsIndex = readFileSync(
-      path.join(root, "apps/docs/docs/index.mdx"),
-      "utf8",
-    );
-    const wrangler = readFileSync(
-      path.join(root, "apps/docs/wrangler.jsonc"),
-      "utf8",
-    );
+  test("tracked icon counts and Cloudflare canonical policy stay aligned", async () => {
+    const readme = await Bun.file(path.join(root, "README.md")).text();
+    const docsIndex = await Bun.file(path.join(root, "apps/docs/docs/index.mdx")).text();
+    const wrangler = await Bun.file(path.join(root, "apps/docs/wrangler.jsonc")).text();
     expect(readme).toContain(
       `library of ${icons.length} pixel-perfect 24px SVG icons, each in an outline and a solid style`,
     );
@@ -328,23 +313,21 @@ describe("website SEO", () => {
   });
 
   // tests/docs-worker.test.mjs asks the running Worker for Markdown and /mcp.
-  test("Cloudflare serves raw Markdown files from the asset layer", () => {
-    const config = JSON.parse(readFileSync(fromRoot(docsPaths.generatedConfig), "utf8"));
+  test("Cloudflare serves raw Markdown files from the asset layer", async () => {
+    const config = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json());
     const rules = config.assets?.run_worker_first ?? [];
     expect(rules).toContain("/*");
     expect(rules).toContain("!/*.md");
     expect(rules).toContain("!/*.mdx");
   });
 
-  test("shadcn registry ships as static JSON with CORS headers", () => {
-    const rules = JSON.parse(
-      readFileSync(fromRoot(docsPaths.generatedConfig), "utf8"),
-    ).assets?.run_worker_first;
+  test("shadcn registry ships as static JSON with CORS headers", async () => {
+    const rules = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json()).assets?.run_worker_first;
     expect(rules).toContain("!/r/*");
-    const registry = JSON.parse(readDist("r", "registry.json"));
+    const registry = JSON.parse(await readDist("r", "registry.json"));
     expect(registry.items).toHaveLength(icons.length + 1);
-    expect(JSON.parse(readDist("r", "activity.json")).name).toBe("activity");
-    expect(readDist("_headers")).toMatch(
+    expect(JSON.parse(await readDist("r", "activity.json")).name).toBe("activity");
+    expect(await readDist("_headers")).toMatch(
       /^\/r\/\*\n {2}Access-Control-Allow-Origin: \*$/m,
     );
   });

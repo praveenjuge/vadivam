@@ -1,9 +1,7 @@
 // The icon pipeline's commands: optimize the source SVGs, check them, and
 // build every package, the registry, and the web assets from them.
 // Usage: bun scripts/icons.mjs <optimize|check|build|font-codepoints|og|outputs>
-import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { optimize } from "svgo";
 import { reattachEnds, smoothCorners } from "./corner-smoothing.mjs";
 import { iconSvg, svgInner, svgPathData } from "./icon-styles.mjs";
@@ -24,7 +22,7 @@ import {
   validateSvgContent,
 } from "./icon-source.mjs";
 import { root, shadcnRegistryDirectory } from "./lib/paths.mjs";
-import { registryUrl, targets } from "./packages.mjs";
+import { npmPackages, registryUrl, targets } from "./packages.mjs";
 import { cleanPaths } from "./path-cleanup.mjs";
 import { evenOddPathData, loadPathKit } from "./skia-path.mjs";
 import { assertGeneratorsMatchPackages, generators, packageApis } from "./generators/index.mjs";
@@ -120,7 +118,7 @@ function withStyleRoot(optimized, file, style, paint) {
 // Outline artwork may not be filled, and solid artwork may not be stroked:
 // either would be lost when the root attributes are rewritten.
 function assertSourcePaint(svg, file, style) {
-  const paint = style.stroked ? "@_fill" : "@_stroke";
+  const paint = style.stroked ? "@fill" : "@stroke";
   // The root counts too: its paint is inherited by every shape.
   const visit = (current) => {
     const value = current[paint];
@@ -131,7 +129,7 @@ function assertSourcePaint(svg, file, style) {
         : `${file}: stroked artwork cannot be normalized; outline strokes into filled shapes for solid icons`,
     );
     for (const [tag, children] of Object.entries(current)) {
-      if (tag.startsWith("@_")) continue;
+      if (tag.startsWith("@")) continue;
       for (const item of asArray(children)) {
         if (item && typeof item === "object") visit(item);
       }
@@ -240,11 +238,11 @@ async function synchronizeDocCounts(names, { check = false } = {}) {
     ...packageReadmes.map(([target, readme]) => [readme, (content) => updatePackageFamilyMarkers(content, target)]),
   ];
   for (const [filePath, update] of updates) {
-    const original = await readFile(filePath, "utf8");
+    const original = await Bun.file(filePath).text();
     const updated = update(original);
     if (updated === original) continue;
     assert(!check, `${path.relative(root, filePath)}: generated sections are stale; run bun run icons:optimize`);
-    await writeFile(filePath, updated);
+    await Bun.write(filePath, updated);
   }
 }
 
@@ -253,11 +251,11 @@ async function optimizeIcons() {
   for (const style of Object.values(styles)) {
     for (const name of await iconNames(style)) {
       const filePath = path.join(sourceDirectory(style), `${name}.svg`);
-      normalizedIcons.push([filePath, normalizeSvg(await readFile(filePath, "utf8"), `${name}.svg`, style)]);
+      normalizedIcons.push([filePath, normalizeSvg(await Bun.file(filePath).text(), `${name}.svg`, style)]);
     }
   }
   for (const [filePath, svg] of normalizedIcons) {
-    await writeFile(filePath, svg);
+    await Bun.write(filePath, svg);
   }
   const names = await iconNames();
   await synchronizeDocCounts(names);
@@ -271,7 +269,7 @@ async function checkIcons() {
     for (const name of namesByStyle[style.id]) {
       validateIconName(name, `${name}.svg`);
       const file = path.join(sourceDirectory(style), `${name}.svg`);
-      validateSvgContent(await readFile(file, "utf8"), path.relative(root, file), style);
+      validateSvgContent(await Bun.file(file).text(), path.relative(root, file), style);
     }
   }
   validateStyleTwins(namesByStyle);
@@ -296,6 +294,7 @@ async function build() {
   for (const target of targets) {
     await generators[target.id].build({ iconsByStyle, directory: path.join(root, target.directory), packageApis });
   }
+  await Promise.all(npmPackages.map(({ directory }) => Bun.write(path.join(root, directory, "LICENSE"), Bun.file(path.join(root, "LICENSE")))));
   await buildWebAssets(iconsByStyle);
   await buildShadcnRegistry(iconsByStyle, shadcnRegistryDirectory);
   console.log(`Built packages and web assets for ${names.length} icons.`);
@@ -310,7 +309,7 @@ const commands = new Map([
   ["outputs", async () => console.log(committedOutputs.join("\n"))],
 ]);
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const command = commands.get(process.argv[2]);
   if (!command) {
     console.error(`Usage: bun scripts/icons.mjs <${[...commands.keys()].join("|")}>`);

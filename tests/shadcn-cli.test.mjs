@@ -3,18 +3,14 @@
 // what it wrote. External network requests from the CLI are blocked; the one
 // shadcn asset the CLI always loads (the base color) is stubbed locally.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { $ } from "bun";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { icons } from "vadivam/manifest";
 import { buildShadcnRegistry } from "../scripts/generators/shadcn.mjs";
-import { svgAttributes, tagAttributes } from "./helpers.mjs";
+import { repoRoot as root, svgAttributes, tagAttributes, temporaryDirectory } from "./helpers.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cli = path.join(root, "node_modules/shadcn/dist/index.js");
 const tsc = path.join(root, "node_modules/typescript/bin/tsc");
 // The shadcn CLI runs on Node, as users run it.
@@ -64,7 +60,7 @@ async function shadcn(...args) {
 }
 
 beforeAll(async () => {
-  project = await mkdtemp(path.join(tmpdir(), "vadivam-shadcn-"));
+  project = (await temporaryDirectory()).path;
   const publicDir = path.join(project, "public");
   server = Bun.serve({
     hostname: "127.0.0.1",
@@ -78,8 +74,7 @@ beforeAll(async () => {
   });
   registryUrl = `http://127.0.0.1:${server.port}`;
   await buildShadcnRegistry({ outline: picked, solid: pickedSolid }, path.join(publicDir, "r"), { baseUrl: registryUrl });
-  await mkdir(path.join(publicDir, "shadcn/r/colors"), { recursive: true });
-  await writeFile(
+  await Bun.write(
     path.join(publicDir, "shadcn/r/colors/neutral.json"),
     JSON.stringify({
       inlineColors: { light: {}, dark: {} },
@@ -89,15 +84,14 @@ beforeAll(async () => {
     }),
   );
 
-  await symlink(path.join(root, "node_modules"), path.join(project, "node_modules"), "dir");
-  await mkdir(path.join(project, "src/app"), { recursive: true });
-  await writeFile(path.join(project, "fetch-guard.mjs"), fetchGuard);
-  await writeFile(path.join(project, "src/app/globals.css"), "");
-  await writeFile(
+  await $`ln -s ${path.join(root, "node_modules")} ${path.join(project, "node_modules")}`;
+  await Bun.write(path.join(project, "fetch-guard.mjs"), fetchGuard);
+  await Bun.write(path.join(project, "src/app/globals.css"), "");
+  await Bun.write(
     path.join(project, "package.json"),
     JSON.stringify({ name: "shadcn-consumer", private: true, type: "module", dependencies: { react: "*", "react-dom": "*" } }),
   );
-  await writeFile(
+  await Bun.write(
     path.join(project, "tsconfig.json"),
     JSON.stringify({
       compilerOptions: {
@@ -115,7 +109,7 @@ beforeAll(async () => {
       include: ["src"],
     }),
   );
-  await writeFile(
+  await Bun.write(
     path.join(project, "components.json"),
     JSON.stringify({
       $schema: "https://ui.shadcn.com/schema.json",
@@ -135,7 +129,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   server?.stop(true);
-  if (project) await rm(project, { recursive: true, force: true });
+  if (project) await $`rm -rf ${project}`;
 });
 
 const iconsDir = () => path.join(project, "src/components/icons");
@@ -144,7 +138,7 @@ describe("shadcn CLI install", () => {
   test("adds an icon by URL together with the shared base component", async () => {
     expect(installs.byUrl).toContain("src/components/icons/vadivam-icon.tsx");
     expect(installs.byUrl).toContain("src/components/icons/activity.tsx");
-    const installed = await readFile(path.join(iconsDir(), "activity.tsx"), "utf8");
+    const installed = await Bun.file(path.join(iconsDir(), "activity.tsx")).text();
     const [{ content }] = (await Bun.file(path.join(project, "public/r/activity.json")).json()).files;
     expect(installed).toBe(content);
   });
@@ -163,7 +157,7 @@ describe("shadcn CLI install", () => {
   });
 
   test("installed components typecheck under strict TypeScript", async () => {
-    await writeFile(
+    await Bun.write(
       path.join(project, "src/app/page.tsx"),
       `import { useRef } from "react";
 import { Activity } from "@/components/icons/activity";
@@ -189,9 +183,9 @@ export const invalid = <Activity size={{}} />;
 export const solidStroke = <SolidActivity strokeWidth={2} />;
 `,
     );
-    const result = spawnSync(process.execPath, [tsc, "-p", project], { encoding: "utf8" });
+    const result = await $`bun ${tsc} -p ${project}`.nothrow().quiet();
     expect(`${result.stdout}${result.stderr}`).toBe("");
-    expect(result.status).toBe(0);
+    expect(result.exitCode).toBe(0);
   }, 120_000);
 
   test("installed components render the icon with the documented props", async () => {

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, spyOn, test } from "bun:test";
 import { Activity, createElement, createIcons, icons } from "vadivam";
 import { eventually, expectSafeIconMarkup, unsafeIconNode } from "./helpers.mjs";

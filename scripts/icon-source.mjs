@@ -1,21 +1,17 @@
 // Reads and validates the canonical icon source: icons/, icons-solid/, and
 // the Lucide metadata in metadata/. `validateSvgContent` is the source of
 // truth for what an icon file may contain.
-import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { elementPathData, inkBounds, parsePath, shortStrokeEnds } from "./icon-geometry.mjs";
 import { findUnsmoothedCorners } from "./corner-smoothing.mjs";
 import { cleanPaths, gridTolerance } from "./path-cleanup.mjs";
 import { canvasSize, geometryAttributes, iconNamePattern, pascalCase, rootAttributes, styles } from "./icon-styles.mjs";
-import { metadataFiles, root } from "./lib/paths.mjs";
+import { metadataFiles, readJson, root } from "./lib/paths.mjs";
 
 export { root, styles };
 
 /** Data files the build reads here, for scripts/release-changes.mjs. */
 export const buildInputs = [metadataFiles.lucide, metadataFiles.aliases, metadataFiles.rankings];
-
-const readJson = async (relativePath) => JSON.parse(await readFile(path.join(root, relativePath), "utf8"));
 
 export const lucideMetadata = await readJson(metadataFiles.lucide);
 export const lucideVersion = lucideMetadata.lucideVersion;
@@ -38,8 +34,7 @@ export function validateIconName(name, file = `${name}.svg`) {
 
 /** Names of the SVG files in a style's folder, sorted. */
 export async function iconNames(style = styles.outline) {
-  return (await readdir(sourceDirectory(style)))
-    .filter((file) => file.endsWith(".svg"))
+  return (await Array.fromAsync(new Bun.Glob("*.svg").scan(sourceDirectory(style))))
     .sort()
     .map((file) => file.slice(0, -".svg".length));
 }
@@ -123,12 +118,13 @@ export function validateStyleTwins(namesByStyle) {
   }
 }
 
-const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", trimValues: true });
-
 export function parseSvg(svg, file = "inline.svg") {
-  const xmlCheck = XMLValidator.validate(svg);
-  assert(xmlCheck === true, `${file}: invalid XML ${JSON.stringify(xmlCheck)}`);
-  const parsed = parser.parse(svg);
+  let parsed;
+  try {
+    parsed = Bun.XML.parse(svg);
+  } catch (error) {
+    throw new Error(`${file}: invalid XML: ${error.message}`);
+  }
   assert(parsed.svg && typeof parsed.svg === "object", `${file}: missing <svg> root`);
   return parsed.svg;
 }
@@ -138,8 +134,8 @@ export function asArray(value) {
   return Array.isArray(value) ? value : [value];
 }
 
-const attributes = (node) => Object.keys(node).filter((key) => key.startsWith("@_")).map((key) => key.slice(2));
-const children = (node) => Object.entries(node).filter(([key]) => !key.startsWith("@_"));
+const attributes = (node) => Object.keys(node).filter((key) => key.startsWith("@")).map((key) => key.slice(1));
+const children = (node) => Object.entries(node).filter(([key]) => !key.startsWith("@"));
 
 const maxClosedSubpathsPerPath = 8;
 // A closepath followed straight by a drawing command, with no move to start the next subpath.
@@ -149,7 +145,7 @@ export function validateSvgContent(svg, file = "inline.svg", style = styles.outl
   const node = parseSvg(svg, file);
   const expectedRoot = rootAttributes(style);
   for (const [attr, value] of Object.entries(expectedRoot)) {
-    assert(node[`@_${attr}`] === String(value), `${file}: expected ${attr}="${value}"`);
+    assert(node[`@${attr}`] === String(value), `${file}: expected ${attr}="${value}"`);
   }
   for (const attr of attributes(node)) {
     assert(Object.hasOwn(expectedRoot, attr), `${file}: unsupported root attribute ${attr}`);
@@ -167,7 +163,7 @@ export function validateSvgContent(svg, file = "inline.svg", style = styles.outl
       for (const attr of attributes(item)) {
         assert(allowed.includes(attr), `${file}: unsupported ${tag} attribute ${attr}`);
       }
-      const geometry = Object.fromEntries(attributes(item).map((attr) => [attr, item[`@_${attr}`]]));
+      const geometry = Object.fromEntries(attributes(item).map((attr) => [attr, item[`@${attr}`]]));
       assert(Object.keys(geometry).length > 0, `${file}: <${tag}> has no geometry`);
       if (tag === "path") {
         const closedSubpaths = (geometry.d?.match(/z/gi) ?? []).length;
@@ -279,7 +275,7 @@ function iconNodeFromSvg(svg, file) {
   const iconNode = [];
   for (const [tag, allowed] of Object.entries(geometryAttributes)) {
     for (const item of asArray(node[tag])) {
-      const attrs = Object.fromEntries(allowed.filter((attr) => `@_${attr}` in item).map((attr) => [attr, item[`@_${attr}`]]));
+      const attrs = Object.fromEntries(allowed.filter((attr) => `@${attr}` in item).map((attr) => [attr, item[`@${attr}`]]));
       iconNode.push([tag, attrs]);
     }
   }
@@ -292,7 +288,7 @@ export async function readIcons(style = styles.outline) {
   for (const name of await iconNames(style)) {
     const fileName = `${name}.svg`;
     validateIconName(name, fileName);
-    const svg = await readFile(path.join(sourceDirectory(style), fileName), "utf8");
+    const svg = await Bun.file(path.join(sourceDirectory(style), fileName)).text();
     validateSvgContent(svg, fileName, style);
     icons.push({
       name,

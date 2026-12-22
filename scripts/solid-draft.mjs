@@ -10,7 +10,7 @@
 // - lines outside any fill stay ink at 2.5px, with a 2px gap cut around them
 //   where they stood apart from the rest of the drawing;
 // - an "-off" icon is its base icon's solid with the slash cut through it.
-import { fileURLToPath } from "node:url";
+import path from "node:path";
 import {
   CLOSE,
   CONIC,
@@ -27,6 +27,7 @@ import {
   scale,
   toPathData,
 } from "./skia-path.mjs";
+import { iconNames } from "./icon-source.mjs";
 import { iconSvg, styles, svgPathData } from "./icon-styles.mjs";
 import { metadataFiles, root } from "./lib/paths.mjs";
 
@@ -767,40 +768,36 @@ export function solidSvg(pathData) {
 // Drafts every icon that has no solid yet, or the named ones with --force.
 // Usage: bun run icons:draft-solid [--force] [name...]
 async function main(args) {
-  const { mkdir, readFile, readdir, writeFile } = await import("node:fs/promises");
-  const { existsSync } = await import("node:fs");
-  const path = await import("node:path");
   const force = args.includes("--force");
   const requested = args.filter((arg) => !arg.startsWith("--"));
   const iconsDir = path.join(root, styles.outline.sourceDirectory);
   const solidDir = path.join(root, styles.solid.sourceDirectory);
-  await mkdir(solidDir, { recursive: true });
   const hintsPath = path.join(root, metadataFiles.solidHints);
-  const hints = existsSync(hintsPath) ? JSON.parse(await readFile(hintsPath, "utf8")) : {};
+  const hints = await Bun.file(hintsPath).json();
   const hintsFor = (name) => ({
     ...hints.icons?.[name],
     mode: hints.line?.includes(name) ? "line" : hints.letters?.includes(name) ? "letters" : hints.icons?.[name]?.mode,
   });
   const names = requested.length
     ? requested
-    : (await readdir(iconsDir)).filter((file) => file.endsWith(".svg")).map((file) => file.slice(0, -4)).sort();
+    : await iconNames();
   const PK = await loadPathKit();
-  const saved = new Set(await readdir(solidDir));
+  const saved = new Set(await iconNames(styles.solid));
   // Icons listed under manual were drawn by hand; only a missing file is drafted.
   const manual = new Set(hints.manual ?? []);
   const redrafted = (name) =>
-    !saved.has(`${name}.svg`) || (force && !manual.has(name) && (!requested.length || requested.includes(name)));
+    !saved.has(name) || (force && !manual.has(name) && (!requested.length || requested.includes(name)));
   const drafted = new Map();
   const draft = async (name) => {
     if (drafted.has(name)) return drafted.get(name);
-    const svg = await readFile(path.join(iconsDir, `${name}.svg`), "utf8");
+    const svg = await Bun.file(path.join(iconsDir, `${name}.svg`)).text();
     const baseName = name.endsWith("-off") ? name.slice(0, -4) : null;
     // An "-off" icon starts from its base's saved solid, so refinements made
     // in Figma carry over, unless the base is being drafted in this run too.
     let base;
     if (baseName && !redrafted(baseName)) {
-      base = solidPath(PK, await readFile(path.join(solidDir, `${baseName}.svg`), "utf8"));
-    } else if (baseName && existsSync(path.join(iconsDir, `${baseName}.svg`))) {
+      base = solidPath(PK, await Bun.file(path.join(solidDir, `${baseName}.svg`)).text());
+    } else if (baseName && (await Bun.file(path.join(iconsDir, `${baseName}.svg`)).exists())) {
       base = await draft(baseName);
     }
     let solid = draftSolid(PK, svgPathData(svg), { base, hints: hintsFor(name) });
@@ -808,7 +805,7 @@ async function main(args) {
     if (corner) {
       const from = redrafted(corner.from)
         ? await draft(corner.from)
-        : solidPath(PK, await readFile(path.join(solidDir, `${corner.from}.svg`), "utf8"));
+        : solidPath(PK, await Bun.file(path.join(solidDir, `${corner.from}.svg`)).text());
       solid = spliceCorner(PK, solid, from, hints.corners[corner.region]);
     }
     drafted.set(name, solid);
@@ -818,10 +815,10 @@ async function main(args) {
   for (const name of names) {
     if (!redrafted(name)) continue;
     const target = path.join(solidDir, `${name}.svg`);
-    await writeFile(target, solidSvg(toPathData(await draft(name))));
+    await Bun.write(target, solidSvg(toPathData(await draft(name))));
     written += 1;
   }
   console.log(`Drafted ${written} solid icon${written === 1 ? "" : "s"}; run bun run icons:optimize next.`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));
+if (import.meta.main) await main(process.argv.slice(2));

@@ -1,10 +1,9 @@
-import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
+import { $ } from "bun";
 import { styles } from "../icon-styles.mjs";
 import { dartIconName, iconsOwner } from "../package-names.mjs";
 import { repositoryUrl, siteUrl, targetsById } from "../packages.mjs";
-import { iconSubpaths, round } from "./native-paths.mjs";
-import { write } from "./shared.mjs";
+import { iconSubpaths, round, write } from "./shared.mjs";
 
 // Opcodes match VadivamPathOp in packages/vadivam-flutter/lib/src/vadivam_icon.dart,
 // which decodes them; change both together.
@@ -30,11 +29,10 @@ export async function build({ iconsByStyle, directory: packageDirectory }) {
   // pub.dev wants the changelog to name the version being published; the full
   // notes live on the docs site, shared by every package.
   const { versionFile, versionPattern } = targetsById.flutter;
-  const version = (await readFile(path.join(packageDirectory, path.basename(versionFile)), "utf8")).match(versionPattern)[1].trim();
+  const version = (await Bun.file(path.join(packageDirectory, path.basename(versionFile))).text()).match(versionPattern)[1].trim();
   await write(packageDirectory, "CHANGELOG.md", `# Changelog\n\n## ${version}\n\nVadivam releases every package together. See the notes for [v${version}](${repositoryUrl}/releases/tag/v${version}) and the full [changelog](${siteUrl}/changelog).\n`);
   const generated = path.join(packageDirectory, "lib/src/generated");
-  await rm(generated, { recursive: true, force: true });
-  await mkdir(generated, { recursive: true });
+  await $`rm -rf ${generated}`;
   for (const style of Object.values(styles)) {
     await write(generated, `${[style.entryDirectory, "icons"].filter(Boolean).join("_")}.dart`, iconsClass(iconsByStyle[style.id], style));
   }

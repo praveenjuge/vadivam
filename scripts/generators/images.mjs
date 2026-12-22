@@ -1,5 +1,4 @@
 // The image the READMEs and social cards share, rendered from the outline icons.
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { canvasSize, svgInner } from "../icon-styles.mjs";
@@ -108,8 +107,7 @@ export async function buildOg() {
   })
     .render()
     .asPng();
-  await mkdir(path.dirname(ogPath), { recursive: true });
-  await writeFile(ogPath, png);
+  await Bun.write(ogPath, png);
   console.log(
     `Wrote ${path.relative(root, ogPath)} (${icons.length} unique icons, ${tiles.length} tiles, ${width * pixelRatio}x${height * pixelRatio}).`,
   );

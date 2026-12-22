@@ -1,6 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
+import { $ } from "bun";
 import { styles } from "../icon-styles.mjs";
 import { root } from "../lib/paths.mjs";
 import { angularSelectorPrefix } from "../package-names.mjs";
@@ -50,9 +49,9 @@ const iconExportsOf = (componentName) => iconExportAliases.map(([prefix, suffix]
 export async function build({ iconsByStyle, directory }) {
   const generated = path.join(directory, ".generated");
   const dist = path.join(directory, "dist");
-  const manifest = JSON.parse(await readFile(path.join(directory, "package.json"), "utf8"));
-  await rm(generated, { recursive: true, force: true });
-  await rm(dist, { recursive: true, force: true });
+  const manifest = await Bun.file(path.join(directory, "package.json")).json();
+  await $`rm -rf ${generated}`;
+  await $`rm -rf ${dist}`;
   await write(generated, "package.json", `${JSON.stringify({
     name: manifest.name,
     version: "0.0.0",
@@ -68,16 +67,15 @@ export async function build({ iconsByStyle, directory }) {
   for (const style of Object.values(styles)) {
     if (iconsByStyle[style.id].length) await writeEntry(path.join(generated, entryOf(style).source), iconsByStyle[style.id], style, iconsByStyle.outline);
   }
-  const result = spawnSync("bun", ["x", "ng-packagr", "-p", path.join(generated, "ng-package.json")], { cwd: root, stdio: "inherit" });
-  if (result.status !== 0) throw new Error("ng-packagr failed for vadivam-angular");
+  await $`bun x ng-packagr -p ${path.join(generated, "ng-package.json")}`.cwd(root);
   // ng-packagr writes package.json files that the root exports map replaces.
-  await rm(path.join(dist, "package.json"), { force: true });
-  await rm(path.join(dist, ".npmignore"), { force: true });
+  await $`rm -rf ${path.join(dist, "package.json")}`;
+  await $`rm -rf ${path.join(dist, ".npmignore")}`;
   // Each icon subpath re-exports its directive from the entry's bundle.
   for (const style of Object.values(styles)) {
     const { bundle } = entryOf(style);
     const up = style.entryDirectory ? "../../" : "../";
-    if (style.entryDirectory) await rm(path.join(dist, style.entryDirectory, "package.json"), { force: true });
+    if (style.entryDirectory) await $`rm -rf ${path.join(dist, style.entryDirectory, "package.json")}`;
     for (const { componentName, name } of iconsByStyle[style.id]) {
       const names = `${componentName} as default, ${iconExportNames(componentName).join(", ")}, ${componentName}Node as __iconNode`;
       const subpath = path.join(style.entryDirectory, "icons", name);

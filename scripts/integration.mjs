@@ -2,17 +2,17 @@
 // verifies the browser packages from their production output.
 // Usage: bun scripts/integration.mjs [app...], --matrix for the CI shards, or
 // --cache-paths for every path CI caches.
-import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
-import { performance } from "node:perf_hooks";
+import { cp } from "node:fs/promises";
 import path from "node:path";
-import { root } from "./lib/paths.mjs";
-import { forEachConcurrently, run } from "./lib/process.mjs";
+import { $ } from "bun";
+import { forEachConcurrently } from "./lib/concurrency.mjs";
+import { readJson, root } from "./lib/paths.mjs";
 
 const integrationDir = path.join(root, "tests", "integration");
 const commandTimeoutMs = 5 * 60 * 1000;
 const browserLaunchTimeoutMs = 60 * 1000;
 // The static app renders the activity icon from the icon font.
-const activityCodepoint = JSON.parse(readFileSync(path.join(root, "scripts/font-codepoints.json"), "utf8")).activity;
+const activityCodepoint = (await readJson("scripts/font-codepoints.json")).activity;
 // Each app runs in one CI shard on pull requests; `cache` lists build caches
 // worth keeping besides node_modules.
 const allApps = [
@@ -77,9 +77,12 @@ if (requestedApps.size && apps.length !== requestedApps.size) {
   throw new Error(`Unknown integration app: ${[...requestedApps].filter((name) => !apps.some((app) => app.name === name)).join(", ")}`);
 }
 
-function step(command, args, cwd) {
-  console.log(`\n$ ${command} ${args.join(" ")}  (cwd: ${path.relative(root, cwd)})`);
-  return run(command, args, { cwd, timeoutMs: commandTimeoutMs });
+async function step(command, cwd) {
+  const label = `${command.join(" ")} (cwd: ${path.relative(root, cwd)})`;
+  console.log(`\n$ ${label}`);
+  const child = Bun.spawn(command, { cwd, stdio: ["ignore", "inherit", "inherit"], timeout: commandTimeoutMs });
+  const exitCode = await child.exited;
+  if (exitCode !== 0) throw new Error(`${label} ${child.signalCode ? `was stopped by ${child.signalCode}` : `exited with ${exitCode}`}`);
 }
 
 async function launchBrowser() {
@@ -99,11 +102,11 @@ async function launchBrowser() {
   throw lastError;
 }
 
-function materializePackage(cwd, packageName) {
+async function materializePackage(cwd, packageName) {
   const src = path.join(root, "packages", packageName);
   const dest = path.join(cwd, "node_modules", packageName);
-  rmSync(dest, { recursive: true, force: true });
-  cpSync(src, dest, {
+  await $`rm -rf ${dest}`;
+  await cp(src, dest, {
     recursive: true,
     dereference: true,
     filter: (source) => !source.includes(`${path.sep}node_modules${path.sep}`),
@@ -265,14 +268,13 @@ let browserPromise;
 async function validateIntegrationApp(app) {
   const startedAt = performance.now();
   const cwd = path.join(integrationDir, app.name);
-  if (!existsSync(cwd)) throw new Error(`integration app missing: ${cwd}`);
-  await step("bun", ["install", "--frozen-lockfile"], cwd);
-  for (const packageName of app.packages) materializePackage(cwd, packageName);
-  const manifest = JSON.parse(readFileSync(path.join(cwd, "package.json"), "utf8"));
+  await step(["bun", "install", "--frozen-lockfile"], cwd);
+  for (const packageName of app.packages) await materializePackage(cwd, packageName);
+  const manifest = await Bun.file(path.join(cwd, "package.json")).json();
   if (manifest.scripts?.typecheck && !app.buildIncludesTypecheck) {
-    await step("bun", ["run", "typecheck"], cwd);
+    await step(["bun", "run", "typecheck"], cwd);
   }
-  await step("bun", ["run", "build"], cwd);
+  await step(["bun", "run", "build"], cwd);
   if (app.output) {
     browserPromise ??= launchBrowser();
     await verifyBrowser(await browserPromise, app, cwd);

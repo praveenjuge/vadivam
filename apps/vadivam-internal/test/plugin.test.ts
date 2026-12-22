@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import lucide from "../../../metadata/lucide.json";
 import rankings from "../../../metadata/lucide-rankings.json";
 import { createFigma, runPlugin, type Figma, type FigmaOptions, type MockNode } from "../../figma-shared/test/figma";
-import { publishedSprite } from "./published-sprite.mjs";
+import { canonicalIcons, publishedSprite } from "./published-sprite.mjs";
 
-const metadata = JSON.parse(readFileSync(new URL("../../../metadata/lucide.json", import.meta.url), "utf8"));
-const iconCount = readdirSync(new URL("../../../icons/", import.meta.url)).filter((file) => file.endsWith(".svg")).length;
+const metadata: Record<string, any> = lucide;
+const names = (await canonicalIcons("outline")).map(({ name }) => name).sort();
+const iconCount = names.length;
 const stroke = [{ type: "SOLID", visible: true, opacity: 1 }];
 
 /** Starts the plugin once `setup` has drawn the file, and waits for its first scan. */
@@ -327,7 +328,6 @@ describe("Library", () => {
     expect(componentSet.children).toHaveLength(iconCount * 2);
     expect(componentSet.descriptionMarkdown).toStartWith(`${iconCount} open-source icons on a 24 px grid`);
 
-    const names = readdirSync(new URL("../../../icons/", import.meta.url)).filter((file) => file.endsWith(".svg")).map((file) => file.replace(/\.svg$/, "")).sort();
     expect(variants(componentSet)).toEqual(names.flatMap((name) => [`Icon=${name}, Style=Outline`, `Icon=${name}, Style=Solid`]));
     const [outline, solid] = componentSet.children;
     const { tags, categories } = metadata.icons[names[0]!];

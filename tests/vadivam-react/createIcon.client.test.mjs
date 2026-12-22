@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, test } from "bun:test";
 import { createElement, createRef } from "react";
 import { fireEvent, render } from "@testing-library/react";

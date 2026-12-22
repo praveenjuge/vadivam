@@ -1,5 +1,5 @@
-import { chmod, copyFile, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { $ } from "bun";
 import { entryPath, pascalCase, styleIds, styles } from "../icon-styles.mjs";
 import { iconCategories, lucideAliasesFor, sourceDirectory } from "../icon-source.mjs";
 import { root } from "../lib/paths.mjs";
@@ -70,31 +70,30 @@ export async function build({ iconsByStyle, directory, packageApis }) {
   const icons = iconsByStyle.outline;
   const dist = path.join(directory, "dist");
   await prepareDist(dist);
-  await writeFile(
+  await Bun.write(
     path.join(dist, "types.d.ts"),
     `export type SVGElementType = ${svgElementTypeSource};\nexport type SVGProps = Record<string, string | number | boolean | undefined>;\nexport type IconNode = readonly [tag: SVGElementType, attrs: SVGProps, children?: IconNode][];\nexport type Icons = Record<string, IconNode>;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
-  await writeFile(path.join(dist, "runtimePolicy.js"), runtimePolicyRecursiveSource);
+  await Bun.write(path.join(dist, "runtimePolicy.js"), runtimePolicyRecursiveSource);
   await buildStyles(dist, iconsByStyle, (entry, styleIcons, style) =>
     buildEntry(entry, styleIcons, style, dist),
   );
   await buildElements(dist, iconsByStyle);
   await writeManifest(dist, iconsByStyle);
-  await writeFile(path.join(dist, "package-exports.js"), packageExportsSource(packageApis));
+  await Bun.write(path.join(dist, "package-exports.js"), packageExportsSource(packageApis));
   // The Lucide migration CLI is hand-written in src/ and reads the generated
   // manifest, package exports, and deprecated Lucide aliases next to it.
   for (const file of ["cli.js", "migrate-lucide.js"]) {
-    await copyFile(path.join(directory, "src", file), path.join(dist, file));
+    await Bun.write(path.join(dist, file), Bun.file(path.join(directory, "src", file)));
   }
-  await chmod(path.join(dist, "cli.js"), 0o755);
-  await writeFile(
+  await $`chmod 755 ${path.join(dist, "cli.js")}`;
+  await Bun.write(
     path.join(dist, "lucide-aliases.js"),
     lucideAliasesSource(await lucideAliasesFor(icons.map((icon) => icon.name)), icons),
   );
   const skills = path.join(directory, "skills");
-  await rm(skills, { recursive: true, force: true });
-  await mkdir(path.join(skills, "vadivam-icons"), { recursive: true });
-  await copyFile(path.join(root, skillFile), path.join(skills, "vadivam-icons/SKILL.md"));
+  await $`rm -rf ${skills}`;
+  await Bun.write(path.join(skills, "vadivam-icons/SKILL.md"), Bun.file(path.join(root, skillFile)));
 }
 
 // Deprecated Lucide names and the canonical icon each one now points to, by
@@ -119,11 +118,11 @@ async function writeManifest(dist, iconsByStyle) {
       return [style.id, { svgPath: entryPath(style, `icons/${twin.fileName}`), svg: twin.svg, iconNode: twin.iconNode }];
     })),
   }));
-  await writeFile(
+  await Bun.write(
     path.join(dist, "manifest.js"),
     `export const icons = ${JSON.stringify(manifestIcons, null, 2)};\nexport const iconNames = icons.map((icon) => icon.name);\nexport const iconsByName = Object.fromEntries(icons.map((icon) => [icon.name, icon]));\nexport const categories = ${JSON.stringify(iconCategories, null, 2)};\nexport const styles = ${JSON.stringify(styleIds)};\nexport default icons;\n`,
   );
-  await writeFile(
+  await Bun.write(
     path.join(dist, "manifest.d.ts"),
     `import type { IconName, IconNode } from "./types.js";\nexport interface VadivamIconStyle {\n  svgPath: ${twinStyles.map((style) => `\`${entryPath(style, "icons")}/${"${IconName}"}.svg\``).join(" | ")};\n  svg: string;\n  iconNode: IconNode;\n}\nexport interface VadivamIconMetadata {\n  name: IconName;\n  componentName: string;\n  fileName: \`${"${IconName}"}.svg\`;\n  svgPath: \`${styles.outline.sourceDirectory}/${"${IconName}"}.svg\`;\n  /** Search terms from Lucide's metadata for this icon. */\n  tags: readonly string[];\n  /** Ids from \`categories\`. */\n  categories: readonly IconCategoryId[];\n  svg: string;\n  iconNode: IconNode;\n${twinStyles.map((style) => `  /** The ${style.id} twin, drawn under the same name. */\n  ${style.id}?: VadivamIconStyle;\n`).join("")}}\nexport type IconCategoryId = ${iconCategories.map((category) => JSON.stringify(category.id)).join(" | ")};\nexport interface VadivamIconCategory {\n  id: IconCategoryId;\n  title: string;\n  description?: string;\n}\nexport type VadivamIconStyleId = ${styleIds.map((id) => JSON.stringify(id)).join(" | ")};\nexport declare const icons: readonly VadivamIconMetadata[];\nexport declare const iconNames: readonly IconName[];\nexport declare const iconsByName: Record<IconName, VadivamIconMetadata>;\nexport declare const categories: readonly VadivamIconCategory[];\n/** The styles every icon is drawn in. */\nexport declare const styles: readonly VadivamIconStyleId[];\nexport default icons;\n`,
   );
@@ -131,39 +130,38 @@ async function writeManifest(dist, iconsByStyle) {
 
 async function buildEntry(dist, icons, style, packageDist) {
   const { shared } = style;
-  await mkdir(path.join(dist, "icons"), { recursive: true });
   for (const icon of icons) {
-    await copyFile(path.join(sourceDirectory(style), icon.fileName), path.join(dist, "icons", icon.fileName));
-    await writeFile(
+    await Bun.write(path.join(dist, "icons", icon.fileName), Bun.file(path.join(sourceDirectory(style), icon.fileName)));
+    await Bun.write(
       path.join(dist, "icons", `${icon.name}.js`),
       `const ${icon.componentName} = ${iconNode(icon)};\nexport default ${icon.componentName};\n`,
     );
-    await writeFile(
+    await Bun.write(
       path.join(dist, "icons", `${icon.name}.d.ts`),
       `import type { IconNode } from "../${shared === "./" ? "" : "../"}types.js";\n/** @name ${icon.name}\n * @description Vadivam ${style.stroked ? "" : "solid "}SVG icon node.\n * @see ${siteUrl}/icons/${icon.name}\n */\ndeclare const ${icon.componentName}: IconNode;\nexport default ${icon.componentName};\n`,
     );
   }
-  await writeFile(
+  await Bun.write(
     path.join(dist, "defaultAttributes.js"),
     `const defaultAttributes = ${defaultAttributesSource(style)};\nexport default defaultAttributes;\n`,
   );
-  await writeFile(
+  await Bun.write(
     path.join(dist, "createElement.js"),
     `import defaultAttributes from "./defaultAttributes.js";\nimport { sanitizeIconNode, sanitizeRootAttributes } from "${shared}runtimePolicy.js";\n\nfunction createSvgElement(document, [tag, attrs, children]) {\n  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);\n  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));\n  for (const child of children ?? []) element.appendChild(createSvgElement(document, child));\n  return element;\n}\n\nexport function createElement(iconNode, customAttrs = {}) {\n  if (typeof document === "undefined") throw new Error("createElement() only works in a browser environment.");\n  return createSvgElement(document, ["svg", { ...defaultAttributes, ...sanitizeRootAttributes(customAttrs) }, sanitizeIconNode(iconNode)]);\n}\nexport default createElement;\n`,
   );
-  await writeFile(
+  await Bun.write(
     path.join(dist, "createElement.d.ts"),
     `import type { IconNode, SVGProps } from "${shared}types.js";\nexport declare function createElement(iconNode: IconNode, customAttrs?: SVGProps): SVGElement;\nexport default createElement;\n`,
   );
-  await writeFile(
+  await Bun.write(
     path.join(dist, "iconNodes.js"),
     `${iconImports(icons)}\n\nexport const icons = {\n${iconRegistryEntries(icons)}\n};\nexport default icons;\n`,
   );
-  await writeFile(
+  await Bun.write(
     path.join(dist, "iconNodes.d.ts"),
     `import type { IconNode } from "${shared}types.js";\nexport declare const icons: {\n${iconRegistryTypes(icons, "IconNode")}\n};\nexport default icons;\n`,
   );
-  await writeFile(
+  await Bun.write(
     path.join(dist, "createIcons.js"),
     `import createElement from "./createElement.js";
 import defaultAttributes from "./defaultAttributes.js";
@@ -202,7 +200,7 @@ export function createIcons({ icons = {}, nameAttr = "data-vadivam", attrs = {},
 export default createIcons;
 `,
   );
-  await writeFile(
+  await Bun.write(
     path.join(dist, "createIcons.d.ts"),
     `import type { Icons, SVGProps } from "${shared}types.js";\nexport interface CreateIconsOptions {\n  icons?: Icons;\n  nameAttr?: string;\n  attrs?: SVGProps;\n  root?: Element | Document | DocumentFragment;\n  inTemplates?: boolean;\n}\nexport declare function createIcons(options?: CreateIconsOptions): void;\nexport default createIcons;\n`,
   );

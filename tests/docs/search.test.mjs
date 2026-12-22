@@ -1,17 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { docsPaths, fromRoot } from "../../apps/docs/scripts/paths.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Blume's browser search client is built from this module, so exercising it
 // here covers the code patched in patches/blume@*.patch.
 const { buildOramaIndex, queryOramaIndex } = await import(
-  Bun.resolveSync("blume/search/orama-index.ts", path.join(root, "apps/docs"))
+  Bun.resolveSync("blume/search/orama-index.ts", fromRoot(docsPaths.docs))
 );
-const records = JSON.parse(
-  readFileSync(path.join(root, "apps/docs/dist/client/blume-search.json"), "utf8"),
-);
+const records = await Bun.file(path.join(fromRoot(docsPaths.client), "blume-search.json")).json();
 
 const { maximize } = Intl.Locale.prototype;
 afterEach(() => {

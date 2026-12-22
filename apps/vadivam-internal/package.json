@@ -6,14 +6,11 @@
   "description": "Internal Figma workflow for source frames and the publishable Vadivam icon library.",
   "scripts": {
     "build": "bun scripts/build.mjs",
-    "dev": "bun scripts/build.mjs --watch",
-    "test": "bun run build && bun test --timeout 60000 ./test ../figma-shared/test && bun run typecheck",
-    "typecheck": "tsc --noEmit"
+    "dev": "bun scripts/build.mjs --watch"
   },
   "devDependencies": {
     "@figma/plugin-typings": "1.143.0",
     "@types/bun": "^1.5.0",
-    "esbuild": "0.28.2",
-    "typescript": "7.0.2"
+    "esbuild": "0.28.2"
   }
 }

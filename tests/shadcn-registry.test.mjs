@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,29 +8,29 @@ import { svgPathData } from "../scripts/icon-styles.mjs";
 import { baseItemName, iconItem, registryItems } from "../scripts/generators/shadcn.mjs";
 import { packageMetadata, siteUrl } from "../scripts/packages.mjs";
 import { shadcnAddCommand } from "../scripts/snippets.mjs";
-import { repoRoot, svgAttributes, tagAttributes } from "./helpers.mjs";
+import { repoRoot, svgAttributes, tagAttributes, temporaryDirectory } from "./helpers.mjs";
 
 const registryDir = path.join(repoRoot, "apps/docs/public/r");
-const readJson = (file) => JSON.parse(readFileSync(path.join(registryDir, file), "utf8"));
+const readJson = (file) => Bun.file(path.join(registryDir, file)).json();
+const jsonFiles = (directory) => [...new Bun.Glob("*.json").scanSync(directory)].sort();
 const baseUrl = `${siteUrl}/r/${baseItemName}.json`;
 
 // Writes registry items' files the way the shadcn CLI installs them, under
 // tests/ so "react" resolves, and imports each icon component.
-const installed = mkdtempSync(path.join(import.meta.dir, ".shadcn-"));
-afterAll(() => rmSync(installed, { recursive: true, force: true }));
+const installed = await temporaryDirectory(import.meta.dir);
+afterAll(() => installed[Symbol.asyncDispose]());
 async function installItems(directory, names) {
-  const folder = path.join(installed, directory);
-  mkdirSync(folder, { recursive: true });
+  const folder = path.join(installed.path, directory);
   for (const name of [baseItemName, ...names]) {
-    const [{ content }] = JSON.parse(readFileSync(path.join(registryDir, directory, `${name}.json`), "utf8")).files;
-    writeFileSync(path.join(folder, `${name}.tsx`), content);
+    const [{ content }] = (await readJson(path.join(directory, `${name}.json`))).files;
+    await Bun.write(path.join(folder, `${name}.tsx`), content);
   }
   return (name) => import(path.join(folder, `${name}.tsx`));
 }
 
-describe("shadcn registry", () => {
-  const index = readJson("registry.json");
-  const files = readdirSync(registryDir).filter((file) => file.endsWith(".json")).sort();
+describe("shadcn registry", async () => {
+  const index = await readJson("registry.json");
+  const files = jsonFiles(registryDir);
 
   test("registry.json matches shadcn's registry schema", () => {
     expect(registrySchema.safeParse(index).error).toBeUndefined();
@@ -55,9 +54,9 @@ describe("shadcn registry", () => {
     }
   });
 
-  test("every item file matches shadcn's registry-item schema and the index", () => {
+  test("every item file matches shadcn's registry-item schema and the index", async () => {
     for (const entry of index.items) {
-      const item = readJson(`${entry.name}.json`);
+      const item = await readJson(`${entry.name}.json`);
       const parsed = registryItemSchema.safeParse(item);
       if (parsed.error) throw new Error(`${entry.name}: ${parsed.error.message}`);
       expect(item.$schema).toBe("https://ui.shadcn.com/schema/registry-item.json");
@@ -74,9 +73,9 @@ describe("shadcn registry", () => {
     }
   });
 
-  test("icon items carry metadata, docs, and the shared base component", () => {
+  test("icon items carry metadata, docs, and the shared base component", async () => {
     for (const icon of icons) {
-      const item = readJson(`${icon.name}.json`);
+      const item = await readJson(`${icon.name}.json`);
       expect(item).toMatchObject({
         type: "registry:component",
         title: icon.componentName,
@@ -115,8 +114,8 @@ describe("shadcn registry", () => {
     expect(labelled["aria-label"]).toBe("Alerts");
   });
 
-  test("the base item is self-contained React with no npm dependency", () => {
-    const item = readJson(`${baseItemName}.json`);
+  test("the base item is self-contained React with no npm dependency", async () => {
+    const item = await readJson(`${baseItemName}.json`);
     expect(item).not.toHaveProperty("registryDependencies");
     expect(item).not.toHaveProperty("dependencies");
     const [{ content }] = item.files;
@@ -160,29 +159,29 @@ describe("shadcn registry generator", () => {
   });
 });
 
-describe("solid shadcn registry", () => {
+describe("solid shadcn registry", async () => {
   const solidDir = path.join(registryDir, "solid");
-  const readSolid = (file) => JSON.parse(readFileSync(path.join(solidDir, file), "utf8"));
-  const index = readSolid("registry.json");
+  const readSolid = (file) => readJson(path.join("solid", file));
+  const index = await readSolid("registry.json");
 
   test("is its own registry with one item per icon", () => {
     expect(registrySchema.safeParse(index).error).toBeUndefined();
     expect(index.name).toBe("vadivam-solid");
     expect(index.items.map(({ name }) => name)).toEqual([baseItemName, ...icons.map(({ name }) => name)]);
-    expect(readdirSync(solidDir).sort()).toEqual(
+    expect(jsonFiles(solidDir)).toEqual(
       ["registry.json", ...index.items.map(({ name }) => `${name}.json`)].sort(),
     );
   });
 
-  test("installs under components/icons/solid on the solid base", () => {
+  test("installs under components/icons/solid on the solid base", async () => {
     for (const icon of icons) {
-      const item = readSolid(`${icon.name}.json`);
+      const item = await readSolid(`${icon.name}.json`);
       const parsed = registryItemSchema.safeParse(item);
       if (parsed.error) throw new Error(`${icon.name}: ${parsed.error.message}`);
       expect(item.registryDependencies).toEqual([`${siteUrl}/r/solid/${baseItemName}.json`]);
       expect(item.files[0].target).toBe(`@components/icons/solid/${icon.name}.tsx`);
     }
-    expect(readSolid(`${baseItemName}.json`).files[0].target).toBe(`@components/icons/solid/${baseItemName}.tsx`);
+    expect((await readSolid(`${baseItemName}.json`)).files[0].target).toBe(`@components/icons/solid/${baseItemName}.tsx`);
   });
 
   test("every installed solid component fills the solid geometry", async () => {

@@ -1,8 +1,8 @@
 // shadcn/ui registry: one self-contained React component per icon, served
 // flat at /r/<name>.json with a /r/registry.json index. Solid icons are a
 // second registry at /r/solid/, installed under components/icons/solid/.
-import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { $ } from "bun";
 import { styleOf, styles } from "../icon-styles.mjs";
 import { siteUrl } from "../packages.mjs";
 import { shadcnItemUrl } from "../snippets.mjs";
@@ -172,11 +172,10 @@ export async function buildShadcnRegistry(iconsByStyle, outDir, options = {}) {
     if (!icons?.length) continue;
     const directory = path.join(outDir, style.entryDirectory);
     const items = registryItems(icons, { ...options, style: style.id });
-    await rm(directory, { recursive: true, force: true });
-    await mkdir(directory, { recursive: true });
-    await writeFile(path.join(directory, "registry.json"), `${JSON.stringify(registryIndex(items, style))}\n`);
+    await $`rm -rf ${directory}`;
+    await Bun.write(path.join(directory, "registry.json"), `${JSON.stringify(registryIndex(items, style))}\n`);
     for (const item of items) {
-      await writeFile(path.join(directory, `${item.name}.json`), `${JSON.stringify(item, null, 2)}\n`);
+      await Bun.write(path.join(directory, `${item.name}.json`), `${JSON.stringify(item, null, 2)}\n`);
     }
   }
 }

@@ -1,17 +1,16 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { $ } from "bun";
+import { parsePath, serializePath } from "../icon-geometry.mjs";
 import { canvasSize, paintAttribute, rootAttributes, styles, svgElementTypes } from "../icon-styles.mjs";
 import { runtimePolicySource } from "./runtime-policy.mjs";
 
 export async function prepareDist(dist) {
-  await rm(dist, { recursive: true, force: true });
-  await mkdir(path.join(dist, "icons"), { recursive: true });
+  await $`rm -rf ${dist}`;
 }
 
 export async function write(dist, relativePath, contents) {
   const output = path.join(dist, relativePath);
-  await mkdir(path.dirname(output), { recursive: true });
-  await writeFile(output, contents);
+  await Bun.write(output, contents);
 }
 
 export async function writeRuntimePolicy(dist) {
@@ -205,4 +204,20 @@ export async function writeExports(dist, name, list) {
 /** The names an export list makes public, besides its icons. */
 export function exportedNames(list) {
   return list.flatMap((item) => item.values ?? item.types ?? []).map((entry) => entry.split(" as ").pop());
+}
+
+export function round(value) {
+  const rounded = Math.round(value * 1e4) / 1e4;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+export function iconSubpaths(icon) {
+  return icon.iconNode.flatMap(([tag, attrs]) => {
+    if (tag !== "path") throw new Error(`${icon.name}: native packages support <path> only, found <${tag}>`);
+    return parsePath(attrs.d);
+  });
+}
+
+export function iconPathData(icon) {
+  return serializePath(iconSubpaths(icon));
 }

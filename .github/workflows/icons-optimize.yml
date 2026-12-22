@@ -142,9 +142,9 @@ jobs:
         if: github.event_name == 'push' && steps.changes.outputs.changed == 'true'
         id: bump
         run: |
-          version=$(bun scripts/bump-version.mjs)
+          version=$(bun scripts/versions.mjs bump)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          git add -- $(bun scripts/bump-version.mjs --list)
+          git add -- $(bun scripts/versions.mjs list)
           git commit -m "chore(release): v$version"
 
       # The docs build reads the changelog from GitHub Releases. Anonymous API
@@ -167,7 +167,7 @@ jobs:
       # The test suites above build every package first.
       - name: Test Flutter and Compose packages
         timeout-minutes: 15
-        run: bun run test:native:built
+        run: bun run test:native
 
       - name: Check generated inputs
         if: github.event_name == 'pull_request'

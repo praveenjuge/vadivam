@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { WORKER_ENTRY, runsWorkerFirst, withWorkerEntry } from "../apps/docs/scripts/docs-worker.mjs";
-import { docsPaths, repoRoot as root } from "../apps/docs/scripts/paths.mjs";
-import { GENERATED_ONLY_KEYS, toRootConfig } from "../apps/docs/scripts/sync-wrangler-config.mjs";
-import { mcpRoute as MCP_ROUTE } from "../apps/docs/worker/routes.mjs";
+import { GENERATED_ONLY_KEYS, WORKER_ENTRY, runsWorkerFirst, toRootConfig, withWorkerEntry } from "../../apps/docs/scripts/docs-worker.mjs";
+import { docsPaths, fromRoot } from "../../apps/docs/scripts/paths.mjs";
+import { mcpRoute as MCP_ROUTE } from "../../apps/docs/worker/routes.mjs";
 
 const generated = {
   name: "vadivam",
@@ -64,20 +62,18 @@ describe("root wrangler config sync", () => {
     );
   });
 
-  test("committed root config matches the built docs Worker", () => {
-    const rootConfig = JSON.parse(readFileSync(path.join(root, docsPaths.rootConfig), "utf8"));
+  test("committed root config matches the built docs Worker", async () => {
+    const rootConfig = await Bun.file(fromRoot(docsPaths.rootConfig)).json();
     for (const key of GENERATED_ONLY_KEYS) expect(rootConfig).not.toHaveProperty(key);
     expect(rootConfig.name).toBe("vadivam");
     expect(rootConfig.main).toBe(`apps/docs/dist/server/${WORKER_ENTRY}`);
     expect(runsWorkerFirst(rootConfig.assets.run_worker_first, MCP_ROUTE)).toBe(true);
     expect(rootConfig.assets.directory).toBe("apps/docs/dist/client");
 
-    // Runs after the docs build (test:seo:built), which writes the generated config.
-    const generatedPath = path.join(root, docsPaths.generatedConfig);
-    const built = toRootConfig(JSON.parse(readFileSync(generatedPath, "utf8")));
-    expect(rootConfig).toEqual(built);
-    expect(existsSync(path.join(root, rootConfig.main))).toBe(true);
-    expect(existsSync(path.join(root, rootConfig.assets.directory))).toBe(true);
+    // Needs the docs build, which writes the generated config.
+    expect(rootConfig).toEqual(toRootConfig(await Bun.file(fromRoot(docsPaths.generatedConfig)).json()));
+    expect(await Bun.file(fromRoot(rootConfig.main)).exists()).toBe(true);
+    expect((await Bun.file(fromRoot(rootConfig.assets.directory)).stat()).isDirectory()).toBe(true);
   });
 });
 

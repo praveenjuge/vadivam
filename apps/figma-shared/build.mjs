@@ -2,7 +2,6 @@
 // `dist/code.js`, and `src/ui.ts` is inlined with `src/ui.css` into
 // `dist/ui.html`. Both plugins build through here; each passes its own
 // esbuild, because this folder is not a package and has no node_modules.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   iconCategories,
@@ -97,7 +96,7 @@ function uiHtmlPlugin({ name, root, dist, html, htmlInputs, watch, catalog }) {
     name: "vadivam-ui-html",
     setup(build) {
       build.onLoad({ filter: /[\\/]src[\\/]ui\.ts$/ }, async ({ path: entry }) => ({
-        contents: await readFile(entry, "utf8"),
+        contents: await Bun.file(entry).text(),
         loader: "ts",
         watchFiles: [template, stylesheet, ...iconInputs.watchFiles, ...htmlInputs],
         watchDirs: iconInputs.watchDirs,
@@ -106,10 +105,10 @@ function uiHtmlPlugin({ name, root, dist, html, htmlInputs, watch, catalog }) {
         if (result.errors.length > 0) return;
         const javascript = result.outputFiles.find((file) => file.path.endsWith(".js")).text;
         const [markup, css] = await Promise.all([
-          readFile(template, "utf8").then((text) => html(text, catalog.load)),
-          readFile(stylesheet, "utf8"),
+          Bun.file(template).text().then((text) => html(text, catalog.load)),
+          Bun.file(stylesheet).text(),
         ]);
-        await writeFile(
+        await Bun.write(
           path.join(dist, "ui.html"),
           markup.replace("/* INJECT_UI_STYLES */", () => css).replace("/* INJECT_UI_SCRIPT */", () => javascript),
         );
@@ -133,7 +132,6 @@ function uiHtmlPlugin({ name, root, dist, html, htmlInputs, watch, catalog }) {
 export async function buildPlugin({ esbuild, name, root, modules = {}, html = (template) => template, htmlInputs = [] }) {
   const watch = process.argv.includes("--watch");
   const dist = path.join(root, "dist");
-  await mkdir(dist, { recursive: true });
   const iconModules = new Map(Object.entries({ "vadivam:catalog": catalogModule, ...modules }));
   const uiCatalog = catalogLoader();
   const shared = { bundle: true, platform: "browser", format: "iife", minify: !watch, logLevel: "info" };

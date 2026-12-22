@@ -2,10 +2,21 @@
 // packages, and styles come from the canonical modules in scripts/; this file
 // only holds what no product module owns.
 import { expect } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { $ } from "bun";
 
 export const repoRoot = path.resolve(import.meta.dir, "..");
+
+export async function temporaryDirectory(parent) {
+  const template = parent ? [path.join(parent, ".tmp-XXXXXX")] : [];
+  const directory = (await $`mktemp -d ${template}`.text()).trim();
+  return {
+    path: directory,
+    async [Symbol.asyncDispose]() {
+      await $`rm -rf ${directory}`;
+    },
+  };
+}
 
 // The MCP server's public tool names, which clients call by name.
 export const mcpToolNames = ["get_icon", "get_usage", "list_categories", "search_icons", "suggest_icons"];
@@ -69,20 +80,20 @@ export function svgAttributes(markup) {
  * packages.
  */
 export async function bundle(source, { external = [], minify = false } = {}) {
-  const directory = mkdtempSync(path.join(import.meta.dir, ".bundle-"));
-  try {
-    const entry = path.join(directory, "entry.jsx");
-    writeFileSync(entry, source);
-    const result = await Bun.build({ entrypoints: [entry], external, minify, target: "browser", metafile: true });
-    if (!result.success) throw new AggregateError(result.logs, "bundle failed");
-    const [output] = Object.values(result.metafile.outputs);
-    const inputs = Object.entries(output.inputs);
-    const bytesFrom = (pattern) =>
-      inputs.filter(([file]) => pattern.test(file)).reduce((sum, [, { bytesInOutput }]) => sum + bytesInOutput, 0);
-    return { code: await result.outputs[0].text(), modules: Object.keys(result.metafile.inputs), bytesFrom };
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  const entry = path.join(import.meta.dir, "bundle-entry.jsx");
+  const result = await Bun.build({
+    entrypoints: [entry],
+    files: { [entry]: source },
+    external,
+    minify,
+    target: "browser",
+    metafile: true,
+  });
+  const [output] = Object.values(result.metafile.outputs);
+  const inputs = Object.entries(output.inputs);
+  const bytesFrom = (pattern) =>
+    inputs.filter(([file]) => pattern.test(file)).reduce((sum, [, { bytesInOutput }]) => sum + bytesInOutput, 0);
+  return { code: await result.outputs[0].text(), modules: Object.keys(result.metafile.inputs), bytesFrom };
 }
 
 /** Retries an assertion until it passes, for results that arrive asynchronously. */
@@ -94,6 +105,6 @@ export async function eventually(assertion, { timeout = 2000, interval = 5 } = {
     } catch (error) {
       if (Date.now() > deadline) throw error;
     }
-    await new Promise((resolve) => setTimeout(resolve, interval));
+    await Bun.sleep(interval);
   }
 }

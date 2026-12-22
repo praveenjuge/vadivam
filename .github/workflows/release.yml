@@ -55,7 +55,7 @@ jobs:
         run: bun run release:validate "$TAG_NAME"
 
       - name: Build tested release artifacts
-        run: bun run icons:build && bun run figma-plugin:build
+        run: bun run icons:build && bun run figma:build
 
       - name: Publish and verify packages
         id: npm-publish

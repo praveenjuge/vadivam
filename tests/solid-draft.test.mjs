@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { draftSolid, solidPath, solidSvg, spliceCorner } from "../scripts/solid-draft.mjs";
 import { area, loadPathKit, toPathData } from "../scripts/skia-path.mjs";
 import { svgPathData } from "../scripts/icon-styles.mjs";
+import { readIcons } from "../scripts/icon-source.mjs";
+import hints from "../metadata/solid-hints.json";
 
 const PK = await loadPathKit();
-const outline = (name) => svgPathData(readFileSync(new URL(`../icons/${name}.svg`, import.meta.url), "utf8"));
+const outlines = new Map((await readIcons()).map(({ name, svg }) => [name, svg]));
+const outline = (name) => svgPathData(outlines.get(name));
 const inkCircle = Math.PI * 11 ** 2;
 // How much of a 1px square centered on a point the draft fills, from 0 to 1.
 const coverage = (drafted, [x, y]) => {
@@ -126,7 +128,6 @@ describe("solid drafts", () => {
   });
 
   test("clips a corner to another icon's solid but keeps the icon's own cuts there", () => {
-    const hints = JSON.parse(readFileSync(new URL("../metadata/solid-hints.json", import.meta.url), "utf8"));
     const file = draftSolid(PK, outline("file"));
     // A bump past file's top edge goes, and a 2px cut inside the fold stays.
     const bumped = PK.MakeFromOp(file, ink("M10 0.5h2", 1), PK.PathOp.UNION);

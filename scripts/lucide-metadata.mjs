@@ -1,7 +1,5 @@
-import { execFileSync } from "node:child_process";
-import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { $ } from "bun";
 import { styles } from "./icon-styles.mjs";
 import { metadataFiles, root } from "./lib/paths.mjs";
 
@@ -18,21 +16,15 @@ export function lucideAliases({ deprecatedAliases }) {
   );
 }
 
-function checkoutVersion(directory) {
-  try {
-    return execFileSync(
-      "git",
-      ["-C", directory, "describe", "--tags", "--exact-match"],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-    ).trim().replace(/^v/, "");
-  } catch {
-    throw new Error("Lucide checkout must point to an exact release tag");
-  }
+async function checkoutVersion(directory) {
+  const { exitCode, stdout } = await $`git -C ${directory} describe --tags --exact-match`.quiet().nothrow();
+  if (exitCode !== 0) throw new Error("Lucide checkout must point to an exact release tag");
+  return stdout.toString().trim().replace(/^v/, "");
 }
 
-async function readJson(filePath) {
-  return JSON.parse(await readFile(filePath, "utf8"));
-}
+const names = (directory, extension) =>
+  [...new Bun.Glob(`*.${extension}`).scanSync(directory)].map((file) => file.slice(0, -extension.length - 1)).sort();
+const readJson = (directory, name) => Bun.file(path.join(directory, `${name}.json`)).json();
 
 function validStrings(value, maxLength) {
   return (
@@ -41,17 +33,10 @@ function validStrings(value, maxLength) {
   );
 }
 
-async function readLucideGroups(directory) {
-  let files;
-  try {
-    files = await readdir(directory);
-  } catch {
-    return {};
-  }
+async function readLucideGroups(checkout) {
   const groups = {};
-  for (const fileName of files) {
-    if (!fileName.endsWith(".json")) continue;
-    groups[fileName.slice(0, -5)] = (await readJson(path.join(directory, fileName))).tags ?? [];
+  for (const file of new Bun.Glob("groups/*.json").scanSync(checkout)) {
+    groups[path.basename(file, ".json")] = (await Bun.file(path.join(checkout, file)).json()).tags ?? [];
   }
   return groups;
 }
@@ -90,33 +75,25 @@ export async function readLucideCheckout(checkout) {
   const directory = path.resolve(checkout);
   const iconsDirectory = path.join(directory, "icons");
   const categoriesDirectory = path.join(directory, "categories");
-  const entries = await readdir(iconsDirectory, { withFileTypes: true });
-  const names = entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".svg"))
-    .map((entry) => entry.name.slice(0, -4))
-    .sort();
-  const nameSet = new Set(names);
+  const canonicalNames = names(iconsDirectory, "svg");
+  const nameSet = new Set(canonicalNames);
 
   const categories = {};
-  for (const fileName of (await readdir(categoriesDirectory)).sort()) {
-    if (!fileName.endsWith(".json")) continue;
-    const id = fileName.slice(0, -5);
-    const { title, description } = await readJson(path.join(categoriesDirectory, fileName));
+  for (const id of names(categoriesDirectory, "json")) {
+    const { title, description } = await readJson(categoriesDirectory, id);
     if (typeof title !== "string" || title.length === 0) {
-      throw new Error(`Lucide category has no title: ${fileName}`);
+      throw new Error(`Lucide category has no title: ${id}.json`);
     }
     categories[id] = { title, ...(typeof description === "string" && { description }) };
   }
 
-  const icons = Object.fromEntries(names.map((name) => [name, { tags: [], categories: [] }]));
+  const icons = Object.fromEntries(canonicalNames.map((name) => [name, { tags: [], categories: [] }]));
   const allMetadata = {};
-  for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
-    const name = entry.name.slice(0, -5);
-    if (!nameSet.has(name)) throw new Error(`Lucide metadata has no matching SVG: ${entry.name}`);
-    allMetadata[name] = await readJson(path.join(iconsDirectory, entry.name));
+  for (const name of names(iconsDirectory, "json")) {
+    if (!nameSet.has(name)) throw new Error(`Lucide metadata has no matching SVG: ${name}.json`);
+    allMetadata[name] = await readJson(iconsDirectory, name);
   }
-  const groups = await readLucideGroups(path.join(directory, "groups"));
+  const groups = await readLucideGroups(directory);
   const deprecatedAliases = new Map();
   for (const [name, metadata] of Object.entries(allMetadata)) {
     const tags = resolveField(name, "tags", allMetadata, groups);
@@ -143,33 +120,28 @@ export async function readLucideCheckout(checkout) {
     }
   }
 
-  return { version: checkoutVersion(directory), names, categories, icons, deprecatedAliases };
+  return { version: await checkoutVersion(directory), names: canonicalNames, categories, icons, deprecatedAliases };
 }
 
 /** Writes the tags and categories of the drawn icons, and every deprecated alias. */
 export async function writeLucideMetadata(catalog) {
   const { version, categories, icons } = catalog;
-  await mkdir(path.dirname(lucideMetadataPath), { recursive: true });
   // Only drawn icons get an entry, so a Lucide release can be pinned before
   // every new name has a Vadivam drawing. Rerun after adding icons.
-  const drawn = new Set(
-    (await readdir(path.join(root, styles.outline.sourceDirectory)))
-      .filter((fileName) => fileName.endsWith(".svg"))
-      .map((fileName) => fileName.slice(0, -4)),
-  );
+  const drawn = new Set(names(path.join(root, styles.outline.sourceDirectory), "svg"));
   // One line per icon keeps diffs reviewable when Lucide retags an icon.
   const iconLines = Object.keys(icons)
     .filter((name) => drawn.has(name))
     .sort()
     .map((name) => `    ${JSON.stringify(name)}: ${JSON.stringify(icons[name])}`);
-  await writeFile(
+  await Bun.write(
     lucideMetadataPath,
     `{\n  "lucideVersion": ${JSON.stringify(version)},\n  "categories": ${JSON.stringify(categories, null, 2).replaceAll("\n", "\n  ")},\n  "icons": {\n${iconLines.join(",\n")}\n  }\n}\n`,
   );
-  await writeFile(lucideAliasesPath, `${JSON.stringify(Object.fromEntries(lucideAliases(catalog)), null, 2)}\n`);
+  await Bun.write(lucideAliasesPath, `${JSON.stringify(Object.fromEntries(lucideAliases(catalog)), null, 2)}\n`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const checkout = process.argv[2];
   if (!checkout) throw new Error("Usage: bun run icons:metadata -- /path/to/lucide-checkout");
   const catalog = await readLucideCheckout(checkout);

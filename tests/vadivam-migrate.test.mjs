@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { $ } from "bun";
 import {
   mapSpecifier,
   migratePackageJson,
@@ -12,8 +8,8 @@ import {
 } from "../packages/vadivam/dist/migrate-lucide.js";
 import { icons } from "../packages/vadivam/dist/manifest.js";
 import { packageExports } from "../packages/vadivam/dist/package-exports.js";
+import { repoRoot as root, temporaryDirectory } from "./helpers.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cli = path.join(root, "packages/vadivam/dist/cli.js");
 
 describe("migrate-lucide", () => {
@@ -298,37 +294,33 @@ describe("migrate-lucide", () => {
   });
 
   test("the CLI lists changes without --write and applies them with it", async () => {
-    const project = await mkdtemp(path.join(tmpdir(), "vadivam-migrate-"));
-    try {
-      await mkdir(path.join(project, "src"));
-      await mkdir(path.join(project, "node_modules/lucide-react"), { recursive: true });
-      const app = `import { Bell } from "lucide-react";\n`;
-      await writeFile(path.join(project, "src/app.tsx"), app);
-      await writeFile(path.join(project, "node_modules/lucide-react/index.js"), app);
-      await writeFile(path.join(project, "package.json"), `{\n  "dependencies": {\n    "lucide-react": "^1.0.0"\n  }\n}\n`);
+    await using scratch = await temporaryDirectory();
+    const project = scratch.path;
+    const run = (...args) => $`bun ${cli} ${args}`.cwd(project).nothrow().quiet();
+    const app = `import { Bell } from "lucide-react";\n`;
+    await Bun.write(path.join(project, "src/app.tsx"), app);
+    await Bun.write(path.join(project, "node_modules/lucide-react/index.js"), app);
+    await Bun.write(path.join(project, "package.json"), `{\n  "dependencies": {\n    "lucide-react": "^1.0.0"\n  }\n}\n`);
 
-      const dryRun = spawnSync(process.execPath, [cli, "migrate-lucide"], { cwd: project, encoding: "utf8" });
-      expect(dryRun.status).toBe(0);
-      expect(dryRun.stdout).toContain(`would update ${path.join("src", "app.tsx")} (1 change)`);
-      expect(dryRun.stdout).toContain("Run again with --write");
-      expect(await readFile(path.join(project, "src/app.tsx"), "utf8")).toBe(app);
+    const dryRun = await run("migrate-lucide");
+    expect(dryRun.exitCode).toBe(0);
+    expect(dryRun.text()).toContain(`would update ${path.join("src", "app.tsx")} (1 change)`);
+    expect(dryRun.text()).toContain("Run again with --write");
+    expect(await Bun.file(path.join(project, "src/app.tsx")).text()).toBe(app);
 
-      const applied = spawnSync(process.execPath, [cli, "migrate-lucide", ".", "--write"], { cwd: project, encoding: "utf8" });
-      expect(applied.status).toBe(0);
-      expect(applied.stdout).toContain("2 files updated");
-      expect(await readFile(path.join(project, "src/app.tsx"), "utf8")).toBe(`import { Bell } from "vadivam-react";\n`);
-      expect(await readFile(path.join(project, "package.json"), "utf8")).toContain(`"vadivam-react": "^`);
-      expect(await readFile(path.join(project, "node_modules/lucide-react/index.js"), "utf8")).toBe(app);
+    const applied = await run("migrate-lucide", ".", "--write");
+    expect(applied.exitCode).toBe(0);
+    expect(applied.text()).toContain("2 files updated");
+    expect(await Bun.file(path.join(project, "src/app.tsx")).text()).toBe(`import { Bell } from "vadivam-react";\n`);
+    expect(await Bun.file(path.join(project, "package.json")).text()).toContain(`"vadivam-react": "^`);
+    expect(await Bun.file(path.join(project, "node_modules/lucide-react/index.js")).text()).toBe(app);
 
-      const unknown = spawnSync(process.execPath, [cli, "nope"], { encoding: "utf8" });
-      expect(unknown.status).toBe(1);
-      expect(unknown.stdout).toContain("npx vadivam migrate-lucide");
-    } finally {
-      await rm(project, { recursive: true, force: true });
-    }
+    const unknown = await run("nope");
+    expect(unknown.exitCode).toBe(1);
+    expect(unknown.text()).toContain("npx vadivam migrate-lucide");
   });
 
-  test("package-exports lists every name each package's type declarations export", () => {
+  test("package-exports lists every name each package's type declarations export", async () => {
     // The declarations of each package's root and /dynamic entries, as built.
     const declarations = {
       vadivam: ["index.d.ts"],
@@ -340,8 +332,8 @@ describe("migrate-lucide", () => {
     const componentNames = new Set(icons.map((icon) => icon.componentName));
     for (const [packageName, { names, iconAliases }] of Object.entries(packageExports)) {
       const files = declarations[packageName] ?? ["index.d.ts", "dynamic.d.ts"];
-      const exported = files.flatMap((file) => {
-        const source = readFileSync(path.join(root, "packages", packageName, "dist", file), "utf8");
+      const sources = await Promise.all(files.map((file) => Bun.file(path.join(root, "packages", packageName, "dist", file)).text()));
+      const exported = sources.flatMap((source) => {
         return [
           ...[...source.matchAll(/^export (?:declare )?(?:abstract )?(?:const|function|class|interface|type) ([\w$]+)/gm)].map((match) => match[1]),
           ...[...source.matchAll(/^export (?:type )?\{([^}]*)\}/gm)].flatMap((match) =>

@@ -1,4 +1,4 @@
-// Serves the built docs Worker for tests/docs-worker.test.mjs and prints its
+// Serves the built docs Worker for tests/docs/worker.test.mjs and prints its
 // URL. Runs on Node, because Wrangler's test harness can't answer requests
 // under Bun. Unlike `wrangler dev`, the harness doesn't watch the built files:
 // there are over 10,000, and macOS refuses to start workerd with that many open.

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { publishPackage } from "../scripts/lib/npm-publish.mjs";
+import { publishPackage } from "../scripts/publish-packages.mjs";
 
-const published = { status: 0, stdout: "", stderr: "" };
+const published = { exitCode: 0, stdout: "", stderr: "" };
 const conflict = {
-  status: 1,
+  exitCode: 1,
   stdout: "",
   stderr:
     "npm notice 1.1kB LICENSE\nnpm error code TLOG_CREATE_ENTRY_ERROR\nnpm error error creating tlog entry - (409) an equivalent entry already exists in the transparency log\n",
@@ -32,13 +32,18 @@ describe("npm publishing", () => {
   });
 
   test("counts a version npm already has as published", async () => {
-    const exists = { status: 1, stdout: "", stderr: "npm error You cannot publish over the previously published versions: 1.0.0." };
+    const exists = { exitCode: 1, stdout: "", stderr: "npm error You cannot publish over the previously published versions: 1.0.0." };
     expect(await publishWith(conflict, exists)).toEqual({ accepted: true, attempts: 2 });
   });
 
   test("gives up after three attempts, even when npm cannot start", async () => {
-    const missing = { status: null, stdout: null, stderr: null, error: new Error("spawnSync npm ENOENT") };
-    expect(await publishWith(missing, missing, missing)).toEqual({ accepted: false, attempts: 3 });
-    expect(log.mock.calls[2][0]).toContain("ENOENT");
+    let attempts = 0;
+    const publish = () => {
+      attempts++;
+      throw new Error("Executable not found in $PATH: npm");
+    };
+    expect(await publishPackage("vadivam@1.0.0", ".", { publish, delayMs: 0 })).toBe(false);
+    expect(attempts).toBe(3);
+    expect(log.mock.calls[2][0]).toContain("not found");
   });
 });

@@ -4,7 +4,7 @@ Private Figma workflow for maintaining Vadivam's source frames and publishable C
 
 ## Use it
 
-1. Run `bun run plugin:build` from the repository root.
+1. Run `bun run figma:build` from the repository root.
 2. In Figma, choose **Plugins → Development → Import plugin from manifest…**.
 3. Select `apps/vadivam-internal/manifest.json`.
 4. Run **Vadivam Internal** in the Vadivam Icons file.

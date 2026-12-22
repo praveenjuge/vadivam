@@ -1,5 +1,5 @@
+// @vitest-environment happy-dom
 import { beforeAll, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
 mock.module("vadivam:ui-catalog", () => ({
   default: {
@@ -17,7 +17,7 @@ mock.module("vadivam:ui-catalog", () => ({
 const sent: unknown[] = [];
 
 beforeAll(async () => {
-  const html = readFileSync(new URL("../src/ui.html", import.meta.url), "utf8");
+  const html = await Bun.file(new URL("../src/ui.html", import.meta.url)).text();
   document.body.innerHTML = /<body>([\s\S]*)<\/body>/.exec(html)![1]!;
   window.parent.postMessage = (message: unknown) => sent.push(message);
   await import("../src/ui");
