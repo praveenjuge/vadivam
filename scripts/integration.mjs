@@ -110,10 +110,11 @@ function materializePackage(cwd, packageName) {
   });
 }
 
-// Serves a production build, falling back to index.html like a static host.
-function serveDirectory(directory, port) {
+// Serves a production build on a free port, falling back to index.html like a static host.
+function serveDirectory(directory) {
   return Bun.serve({
-    port,
+    hostname: "127.0.0.1",
+    port: 0,
     async fetch(request) {
       const pathname = new URL(request.url).pathname;
       const resolved = path.resolve(directory, pathname === "/" ? "index.html" : pathname.slice(1));
@@ -126,10 +127,9 @@ function serveDirectory(directory, port) {
   });
 }
 
-async function verifyBrowser(browser, app, cwd, index) {
-  const port = 4310 + index;
-  const url = `http://127.0.0.1:${port}`;
-  const server = serveDirectory(path.join(cwd, app.output), port);
+async function verifyBrowser(browser, app, cwd) {
+  const server = serveDirectory(path.join(cwd, app.output));
+  const url = `http://127.0.0.1:${server.port}`;
   let page;
   try {
     page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -262,7 +262,7 @@ async function verifyBrowser(browser, app, cwd, index) {
 
 let browserPromise;
 
-async function validateIntegrationApp(app, index) {
+async function validateIntegrationApp(app) {
   const startedAt = performance.now();
   const cwd = path.join(integrationDir, app.name);
   if (!existsSync(cwd)) throw new Error(`integration app missing: ${cwd}`);
@@ -275,7 +275,7 @@ async function validateIntegrationApp(app, index) {
   await step("bun", ["run", "build"], cwd);
   if (app.output) {
     browserPromise ??= launchBrowser();
-    await verifyBrowser(await browserPromise, app, cwd, index);
+    await verifyBrowser(await browserPromise, app, cwd);
   }
   console.log(
     `[integration] ${app.name} passed in ${((performance.now() - startedAt) / 1000).toFixed(2)}s`,
