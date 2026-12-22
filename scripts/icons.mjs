@@ -1,6 +1,6 @@
 // The icon pipeline's commands: optimize the source SVGs, check them, and
 // build every package, the registry, and the web assets from them.
-// Usage: bun scripts/icons.mjs <optimize|check|build|font-codepoints|preview|og|outputs>
+// Usage: bun scripts/icons.mjs <optimize|check|build|font-codepoints|og|outputs>
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,7 +28,7 @@ import { registryUrl, targets } from "./packages.mjs";
 import { cleanPaths } from "./path-cleanup.mjs";
 import { evenOddPathData, loadPathKit } from "./skia-path.mjs";
 import { assertGeneratorsMatchPackages, generators, packageApis } from "./generators/index.mjs";
-import { buildOg, buildPreview, ogPath, previewPath } from "./generators/images.mjs";
+import { buildOg, ogPath } from "./generators/images.mjs";
 import { assertIconNodesPassRuntimePolicy } from "./generators/runtime-policy.mjs";
 import { buildShadcnRegistry } from "./generators/shadcn.mjs";
 import { allocateFontCodepoints, fontCodepointsPath } from "./generators/static.mjs";
@@ -49,7 +49,6 @@ export const committedOutputs = [
   ...iconCountFiles,
   categoriesDocPath,
   ...packageReadmes.map(([, readme]) => readme),
-  previewPath,
   ogPath,
   fontCodepointsPath,
 ].map((file) => path.relative(root, file));
@@ -307,7 +306,6 @@ const commands = new Map([
   ["check", checkIcons],
   ["build", build],
   ["font-codepoints", async () => allocateFontCodepoints(await readIcons())],
-  ["preview", buildPreview],
   ["og", buildOg],
   ["outputs", async () => console.log(committedOutputs.join("\n"))],
 ]);

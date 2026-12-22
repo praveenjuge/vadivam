@@ -210,7 +210,7 @@ describe("website SEO", () => {
       applicationCategory: "DesignApplication",
       operatingSystem: "Any",
       softwareVersion: version,
-      screenshot: `${site}/preview.png`,
+      screenshot: `${site}/og.png`,
       license: "https://github.com/praveenjuge/vadivam/blob/main/LICENSE",
       author: { "@type": "Person", name: "Praveen Juge" },
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -232,8 +232,8 @@ describe("website SEO", () => {
   test("dynamic icon pages share a valid social image", () => {
     const image = readFileSync(path.join(dist, "og.png"));
     expect(image.subarray(1, 4).toString()).toBe("PNG");
-    expect(image.readUInt32BE(16)).toBe(1200);
-    expect(image.readUInt32BE(20)).toBe(630);
+    expect(image.readUInt32BE(16)).toBe(2400);
+    expect(image.readUInt32BE(20)).toBe(1260);
   });
 
   test("changelog renders GitHub releases with a discoverable RSS feed", () => {

@@ -19,10 +19,10 @@ function workspaceVersionRange(contents, workspace) {
 
 const workspaces = releaseManifests.map((file) => path.dirname(file)).filter((directory) => directory !== ".");
 
-// READMEs version the preview image's URL, which busts the GitHub Camo and
+// READMEs version the icon image's URL, which busts the GitHub Camo and
 // npm image caches, and the Compose README names the Gradle coordinate.
 const readmeVersions = [
-  { pattern: /preview\.png(?:\?v=([^)\s"']+))?/g, text: (version) => `preview.png?v=${version}` },
+  { pattern: /og\.png(?:\?v=([^)\s"']+))?/g, text: (version) => `og.png?v=${version}` },
   { pattern: /vadivam-compose:(\d+\.\d+\.\d+)/g, text: (version) => `vadivam-compose:${version}` },
 ];
 
