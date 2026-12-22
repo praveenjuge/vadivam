@@ -416,8 +416,9 @@ describe("package", () => {
     const child = Bun.spawn(["bun", "scripts/build.mjs", "--watch"], {
       cwd: pluginRoot,
       stdout: "pipe",
-      stderr: "inherit",
+      stderr: "pipe",
     });
+    const errors = new Response(child.stderr).text();
     const text = child.stdout.pipeThrough(new TextDecoderStream());
     const chunks = text[Symbol.asyncIterator]();
     let output = "";
@@ -426,7 +427,7 @@ describe("package", () => {
         const { done, value } = await chunks.next();
         if (done)
           throw new Error(
-            `Watch build exited with code ${await child.exited}:\n${output}`,
+            `Watch build exited with code ${await child.exited}:\n${output}${await errors}`,
           );
         output += value;
       }
@@ -442,6 +443,6 @@ describe("package", () => {
       await child.exited;
       utimesSync(stylesheet, atime, mtime);
     }
-    expect(output).not.toContain("Could not resolve");
+    expect(await errors).not.toContain("Could not resolve");
   }, 30_000);
 });
