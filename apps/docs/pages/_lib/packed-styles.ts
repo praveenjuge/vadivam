@@ -1,6 +1,3 @@
-// Highlighted snippets repeat a few inline color styles hundreds of times.
-// Packing lists each style once and leaves its index in the HTML, which keeps
-// the snippet templates embedded in every page small.
 interface Packed {
   colors: string[];
   value: unknown;

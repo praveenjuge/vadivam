@@ -16,7 +16,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Unused drawables and icons are removed by the app's R8 and resource shrinker.
     resourcePrefix = "vadivam_"
 }
 
@@ -35,8 +34,6 @@ dependencies {
 mavenPublishing {
     publishToMavenCentral(automaticRelease = true)
     signAllPublications()
-    // GROUP and VERSION_NAME live in gradle.properties, where the release
-    // scripts keep the version in step with the npm packages.
     coordinates(
         providers.gradleProperty("GROUP").get(),
         "vadivam-compose",

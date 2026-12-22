@@ -1,15 +1,11 @@
 import { geometryAttributes, svgElementTypes } from "../icon-styles.mjs";
 
-// Shapes whose outline has a length also take pathLength, which icon files
-// don't carry but callers of Icon may pass.
 const measuredTags = new Set(["path", "polygon", "polyline", "rect"]);
 const allowedGeometry = svgElementTypes
   .map((tag) => [tag, [...geometryAttributes[tag], ...(measuredTags.has(tag) ? ["pathLength"] : [])]])
   .map(([tag, names]) => `  ${tag}: /* @__PURE__ */ new Set([${names.map((name) => JSON.stringify(name)).join(", ")}]),`)
   .join("\n");
 
-// The packages ship this policy as JavaScript; Angular builds it from
-// TypeScript. Only the core package's icon nodes have children.
 function buildRuntimePolicy({ typeScript = false, children = false } = {}) {
   const types = {
     unknown: typeScript ? ": unknown" : "",
@@ -173,9 +169,6 @@ export const runtimePolicySource = buildRuntimePolicy();
 export const runtimePolicyRecursiveSource = buildRuntimePolicy({ children: true });
 export const runtimePolicyTypeScriptSource = buildRuntimePolicy({ typeScript: true });
 
-// Generated components render built-in icon nodes without the runtime
-// sanitizer, so every node must already be exactly what the shipped policy
-// would keep: no tag or attribute it drops, and no value it rejects.
 export async function assertIconNodesPassRuntimePolicy(icons) {
   const { sanitizeIconNode } = await import(
     `data:text/javascript;base64,${Buffer.from(runtimePolicySource).toString("base64")}`

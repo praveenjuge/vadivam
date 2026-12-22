@@ -39,7 +39,6 @@ const indexExports = (icons, shared) => [
   { from: `${shared}context.js`, types: ["VadivamProviderProps"] },
 ];
 
-/** Every name the root and dynamic entries export besides the icons. */
 export const apiExports = [...exportedNames(indexExports([], "./")), ...dynamicExports];
 
 export async function build({ iconsByStyle, directory }) {

@@ -1,7 +1,3 @@
-// Builds real framework applications against materialized local packages and
-// verifies the browser packages from their production output.
-// Usage: bun scripts/integration.mjs [app...], --matrix for the CI shards, or
-// --cache-paths for every path CI caches.
 import { cp } from "node:fs/promises";
 import path from "node:path";
 import { $ } from "bun";
@@ -11,10 +7,7 @@ import { readJson, root } from "./lib/paths.mjs";
 const integrationDir = path.join(root, "tests", "integration");
 const commandTimeoutMs = 5 * 60 * 1000;
 const browserLaunchTimeoutMs = 60 * 1000;
-// The static app renders the activity icon from the icon font.
 const activityCodepoint = (await readJson("scripts/font-codepoints.json")).activity;
-// Each app runs in one CI shard on pull requests; `cache` lists build caches
-// worth keeping besides node_modules.
 const allApps = [
   { name: "static", shard: "react-web", packages: ["vadivam"], output: "dist", verifier: "static-assets" },
   { name: "nextjs", shard: "react-web", packages: ["vadivam-react"], cache: [".next/cache"] },
@@ -38,21 +31,17 @@ const allApps = [
   },
   { name: "astro", shard: "compiled-web", packages: ["vadivam-astro"], output: "dist" },
   { name: "preact", shard: "compiled-web", packages: ["vadivam-preact"], output: "dist", verifiesFunctionEvents: true },
-  // Qwik's client-only render() doesn't attach onClick$ listeners even on
-  // plain elements, so event props are covered by tests/frameworks instead.
+  // Qwik's client-only render() doesn't attach onClick$ listeners.
   { name: "qwik", shard: "compiled-web", packages: ["vadivam-qwik"], output: "dist" },
-  // Lit templates can't spread attributes onto the icon, so each one renders
-  // inside a wrapper element that carries its id and click handler.
+  // Lit templates can't spread attributes.
   { name: "lit", shard: "compiled-web", packages: ["vadivam-lit"], output: "dist", verifiesFunctionEvents: true, wrapped: true },
 ];
 
-// What CI caches for a set of apps, one path per line.
 const cachePaths = (cachedApps) =>
   cachedApps
     .flatMap((app) => ["node_modules", ...(app.cache ?? [])].map((cache) => `tests/integration/${app.name}/${cache}`))
     .join("\n");
 
-// The GitHub Actions matrix: one entry per shard with its apps and cache paths.
 if (process.argv[2] === "--matrix") {
   const include = Object.entries(Object.groupBy(allApps, (app) => app.shard)).map(([shard, shardApps]) => ({
     shard,
@@ -63,7 +52,6 @@ if (process.argv[2] === "--matrix") {
   process.exit(0);
 }
 
-// The push job runs every app in one job, so it caches them all.
 if (process.argv[2] === "--cache-paths") {
   console.log(cachePaths(allApps));
   process.exit(0);
@@ -113,7 +101,6 @@ async function materializePackage(cwd, packageName) {
   });
 }
 
-// Serves a production build on a free port, falling back to index.html like a static host.
 function serveDirectory(directory) {
   return Bun.serve({
     hostname: "127.0.0.1",

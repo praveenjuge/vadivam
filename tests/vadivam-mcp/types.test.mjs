@@ -5,7 +5,6 @@ import { copyFormats } from "../../scripts/snippets.mjs";
 
 const declarations = await Bun.file(new URL("../../packages/vadivam-mcp/src/index.d.ts", import.meta.url)).text();
 
-/** The string literals of one exported union type. */
 function union(name) {
   const start = declarations.indexOf(`export type ${name} =`);
   if (start < 0) throw new Error(`index.d.ts has no ${name} type`);
@@ -13,8 +12,6 @@ function union(name) {
   return [...body.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
 }
 
-// index.d.ts is hand-written, so its unions must follow the registries the
-// server copies from scripts/ at build time and reads at runtime.
 describe("vadivam-mcp type declarations", () => {
   test("IconFormat lists every copy format", () => {
     expect(union("IconFormat")).toEqual(copyFormats.map((format) => format.id));

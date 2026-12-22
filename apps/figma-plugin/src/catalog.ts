@@ -14,9 +14,6 @@ export function createEntries(
   }));
 }
 
-// Designers type names in any spelling and make typos, so names match loosely
-// and near misses count. Entries arrive sorted by name, so ties keep
-// alphabetical order after the length tiebreak.
 export function searchIcons(entries: readonly IconEntry[], query: string, category = ""): IconEntry[] {
   return search(entries, query, { category, looseNames: true, typos: true, shortestFirst: true });
 }

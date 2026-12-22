@@ -13,9 +13,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// The generated icons (scripts/generators/compose.mjs) extend VadivamIcons and
-// VadivamSolidIcons and call vadivamIcon and vadivamSolidIcon by these names,
-// one owner and builder per style; rename both sides together.
+// scripts/generators/compose.mjs writes icons that call these by name.
 
 /**
  * Every Vadivam icon, as an extension property such as `VadivamIcons.Activity`.

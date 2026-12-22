@@ -37,7 +37,6 @@ const indexExports = (icons, shared) => [
   { from: `${shared}context.js`, types: ["VadivamProviderProps"] },
 ];
 
-/** Every name the root and dynamic entries export besides the icons; the dynamic.d.ts template below adds two types. */
 export const apiExports = [...exportedNames(indexExports([], "./")), ...dynamicExports, "DynamicIconModule", "IconName"];
 
 export async function build({ iconsByStyle, directory }) {
@@ -51,7 +50,6 @@ export async function build({ iconsByStyle, directory }) {
 
 async function buildReactEntry(dist, icons, style) {
   const shared = style.shared;
-  // Solid icons take no stroke props, so they are dropped before the root props.
   const strokeProps = style.stroked ? "strokeWidth, absoluteStrokeWidth, " : "strokeWidth: _strokeWidth, absoluteStrokeWidth: _absoluteStrokeWidth, ";
   const passStrokeProps = style.stroked ? "strokeWidth, absoluteStrokeWidth, " : "";
   const paint = objectEntries(paintBindings(style, {

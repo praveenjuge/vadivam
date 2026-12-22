@@ -1,7 +1,3 @@
-// Builds a Figma plugin from the canonical icon source: `src/code.ts` becomes
-// `dist/code.js`, and `src/ui.ts` is inlined with `src/ui.css` into
-// `dist/ui.html`. Both plugins build through here; each passes its own
-// esbuild, because this folder is not a package and has no node_modules.
 import path from "node:path";
 import {
   iconCategories,
@@ -19,11 +15,8 @@ const iconInputs = {
   watchFiles: ["lucide.json", "lucide-aliases.json"].map((file) => path.join(repositoryRoot, "metadata", file)),
 };
 
-// Both plugins list icons A–Z by name. `readIcons` returns them in file-name
-// order instead, which puts `alarm-clock-check.svg` before `alarm-clock.svg`.
 const byName = (left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
 
-/** Every icon, A–Z by name, with its drawing in each style. */
 export async function loadCatalog() {
   const byStyle = await Promise.all(styleIds.map((id) => readIcons(styles[id])));
   validateStyleTwins(Object.fromEntries(styleIds.map((id, index) => [id, byStyle[index].map((icon) => icon.name)])));
@@ -35,19 +28,14 @@ export async function loadCatalog() {
     categories: categories.map((id) => categoryTitles.get(id)),
     styles: Object.fromEntries(styleIds.map((id, index) => [id, twins[index].get(name)])),
   }));
-  // Awaited because it may reread metadata/lucide-aliases.json for each rebuild.
   const lucideAliases = await lucideAliasesFor(icons.map((icon) => icon.name));
   return { icons, categories: iconCategories, lucideAliases };
 }
 
-// Large literals parse faster as one JSON string than as a JavaScript object.
 export function jsonModule(value) {
   return `export default JSON.parse(${JSON.stringify(JSON.stringify(value))});`;
 }
 
-// The main thread needs each icon's markup to create nodes, and its words for
-// component descriptions. Every icon of a style shares one root element, so
-// only the markup inside it is stored.
 function catalogModule({ icons, lucideAliases }) {
   const entries = icons.map(({ name, tags, categories, styles: twins }) => ({
     name,
@@ -58,7 +46,6 @@ function catalogModule({ icons, lucideAliases }) {
   return `export const lucideAliases = ${JSON.stringify(lucideAliases)};\n${jsonModule(entries)}`;
 }
 
-// One catalog per build of a bundle, read again on every rebuild.
 function catalogLoader() {
   let pending;
   return {
@@ -86,9 +73,6 @@ function iconModulesPlugin(modules, catalog) {
   };
 }
 
-// Writes dist/ui.html after every UI build. The entry point's load also
-// registers the HTML template and stylesheet, so watch mode rebuilds when
-// either changes, not only when the script does.
 function uiHtmlPlugin({ name, root, dist, html, htmlInputs, watch, catalog }) {
   const template = path.join(root, "src/ui.html");
   const stylesheet = path.join(root, "src/ui.css");
@@ -124,9 +108,7 @@ function uiHtmlPlugin({ name, root, dist, html, htmlInputs, watch, catalog }) {
  * @param {string} options.name Log prefix.
  * @param {string} options.root The plugin folder.
  * @param {Record<string, (catalog: Awaited<ReturnType<typeof loadCatalog>>) => string>} [options.modules]
- *   Extra `vadivam:` modules beside `vadivam:catalog`, built from the catalog.
  * @param {(template: string, catalog: () => ReturnType<typeof loadCatalog>) => string | Promise<string>} [options.html]
- *   Fills the UI template's own placeholders.
  * @param {string[]} [options.htmlInputs] Files `html` reads, so watch mode rebuilds when they change.
  */
 export async function buildPlugin({ esbuild, name, root, modules = {}, html = (template) => template, htmlInputs = [] }) {

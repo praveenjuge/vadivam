@@ -1,5 +1,3 @@
-// `blume audit`, failing on every error and warning except the ones Blume
-// raises for the changelog pages it generates from GitHub releases.
 import { docsPaths, fromRoot } from "./paths.mjs";
 
 const child = Bun.spawn([fromRoot(docsPaths.blume), "audit", "--json"], {

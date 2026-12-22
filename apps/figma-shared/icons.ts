@@ -1,4 +1,3 @@
-// What a Vadivam icon looks like on the Figma canvas, for both plugins.
 import { canvasSize, iconSvg, styleIds, styles } from "../../scripts/icon-styles.mjs";
 import { siteUrl } from "../../scripts/packages.mjs";
 
@@ -12,11 +11,8 @@ export function isIconStyle(value: unknown): value is IconStyle {
 
 export interface CatalogIcon {
   name: string;
-  /** Lucide search terms. */
   tags: readonly string[];
-  /** Category titles such as "Arrows". */
   categories: readonly string[];
-  /** The markup inside each style's root element. */
   bodies: Readonly<Record<IconStyle, string>>;
 }
 
@@ -24,7 +20,6 @@ export function catalogSvg(icon: CatalogIcon, style: IconStyle): string {
   return iconSvg(styles[style], icon.bodies[style]);
 }
 
-/** A component drawn from an icon; `tag` names and describes it, and a failure leaves nothing behind. */
 export function createIconComponent(icon: CatalogIcon, style: IconStyle, tag: (component: ComponentNode) => void): ComponentNode {
   const frame = figma.createNodeFromSvg(catalogSvg(icon, style));
   try {
@@ -37,11 +32,6 @@ export function createIconComponent(icon: CatalogIcon, style: IconStyle, tag: (c
   }
 }
 
-/**
- * Moves the layers of `source`, a node made from an SVG, into `target` in
- * place of its own, then removes `source`. The node itself and its settings
- * stay; if a layer fails to move, `target` keeps its old layers.
- */
 export function swapArtwork(target: ChildrenMixin, source: FrameNode): void {
   const oldChildren = [...target.children];
   const moved: SceneNode[] = [];
@@ -73,8 +63,6 @@ export const svgExportSettings: ExportSettingsSVG = {
   colorProfile: "DOCUMENT",
 };
 
-// Category titles and tags stay plain words, so Figma's asset search finds the
-// component by them.
 export function describeIconComponent(component: ComponentNode, icon: CatalogIcon, style: IconStyle): void {
   component.descriptionMarkdown = [
     `${canvasSize} px ${style} icon from Vadivam.`,

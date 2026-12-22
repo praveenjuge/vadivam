@@ -12,7 +12,6 @@ describe("vadivam-react-native DynamicIcon", () => {
   });
 
   test("renders a fallback for an unknown name", async () => {
-    // A valid icon beside it shows when lazy loads have had time to finish.
     const { getByTestId, getByText, queryByTestId } = render(
       React.createElement(
         "div",

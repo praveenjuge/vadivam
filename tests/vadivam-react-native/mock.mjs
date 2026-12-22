@@ -1,10 +1,6 @@
 import { mock } from "bun:test";
 import React, { forwardRef } from "react";
 
-// Renders each react-native-svg primitive as its DOM element. Props that only
-// React Native understands become attributes of their own, so tests see what
-// the package passed rather than anything the mock filled in. Only the
-// components react-native-svg really exports are mocked.
 function primitive(tag) {
   const Component = forwardRef(({ children, testID, accessible, accessibilityLabel, accessibilityRole, ...props }, ref) =>
     React.createElement(

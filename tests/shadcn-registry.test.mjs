@@ -15,8 +15,6 @@ const readJson = (file) => Bun.file(path.join(registryDir, file)).json();
 const jsonFiles = (directory) => [...new Bun.Glob("*.json").scanSync(directory)].sort();
 const baseUrl = `${siteUrl}/r/${baseItemName}.json`;
 
-// Writes registry items' files the way the shadcn CLI installs them, under
-// tests/ so "react" resolves, and imports each icon component.
 const installed = await temporaryDirectory(import.meta.dir);
 afterAll(() => installed[Symbol.asyncDispose]());
 async function installItems(directory, names) {

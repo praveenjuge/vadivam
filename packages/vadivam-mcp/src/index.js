@@ -5,10 +5,6 @@ export { createVadivamServer, instructions, renderIcon, usageFor } from "./serve
 export { closestIconNames, findIcon, searchIcons, suggestIcons } from "./search.js";
 export { categories, icons, version } from "./data.js";
 
-/**
- * A stateless Streamable HTTP handler with a web-standard `fetch(request)`,
- * for Cloudflare Workers, Deno, Bun, or any fetch-based runtime.
- */
 export function createVadivamHttpHandler(options) {
   return createMcpHandler(() => createVadivamServer(), options);
 }

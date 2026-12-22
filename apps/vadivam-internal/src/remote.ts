@@ -1,7 +1,4 @@
-// Reads the newest published icon set from GitHub `main` or npm `latest`, so
-// the library can pick up icons added after this plugin build. Everything
-// fetched here is untrusted: names and SVGs must have the exact shape of a
-// canonical icon file before they reach `figma.createNodeFromSvg`.
+// Everything fetched here is untrusted until it has a canonical icon's exact shape.
 import {
   canvasAttributes,
   geometryAttributes,
@@ -34,28 +31,22 @@ export interface RemoteFailure {
 export interface RemoteCatalog {
   source: RemoteSource;
   style: IconStyle;
-  /** A short label for what was read, such as `main@1a2b3c4` or `vadivam@0.0.57`. */
   version: string;
   names: string[];
-  /** Fetch SVGs for these names. Icons that fail to load or validate are reported, not thrown. */
   loadSvgs(names: readonly string[]): Promise<{ icons: RemoteIcon[]; failed: RemoteFailure[] }>;
 }
 
-/** The subset of `fetch` both Figma's main thread and browsers provide. */
 export type FetchLike = (
   url: string,
   init?: { headers?: Record<string, string> },
 ) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
-// `owner/name`, as GitHub's API and raw file URLs spell the repository.
 const REPOSITORY = repositoryUrl.replace(/^https:\/\/github\.com\//, "");
 const PACKAGE = targetsById.core.packageName;
 const MAX_ICONS = 10_000;
 const MAX_SVG_LENGTH = 100_000;
 const FETCH_CONCURRENCY = 8;
 
-// Geometry values are numbers, path commands, and separators: no quotes,
-// markup, entities, or URLs can appear in them.
 const ELEMENTS = /<([a-z]+)((?:\s+[a-z0-9]+="[MLHVCSQTAZmlhvcsqtaz0-9.,eE+\s-]*")+)\s*\/>/g;
 const ATTRIBUTE_NAMES = /\s+([a-z0-9]+)="/g;
 
@@ -69,9 +60,6 @@ function isGeometryElement(tag: string, attributes: string): boolean {
   return true;
 }
 
-// An icon file is its style's exact root tag around elements that carry only
-// geometry, the shape `bun run icons:check` enforces. Anything else (fills,
-// styles, links, scripts, other elements or attributes) fails the check.
 function isCanonicalSvg(svg: string, style: IconStyle): boolean {
   const open = rootTag(styles[style]);
   const close = "</svg>";
@@ -92,7 +80,7 @@ export function validateRemoteSvg(svg: string, style: IconStyle): string | null 
   return null;
 }
 
-// Figma's main-thread sandbox may lack `URL`, so read the host by hand.
+// Figma's main-thread sandbox may lack `URL`.
 const host = (url: string) => url.replace(/^https:\/\//, "").split("/")[0] ?? url;
 
 async function fetchText(fetchImpl: FetchLike, url: string, accept = "*/*"): Promise<string> {
@@ -100,7 +88,7 @@ async function fetchText(fetchImpl: FetchLike, url: string, accept = "*/*"): Pro
   try {
     response = await fetchImpl(url, { headers: { Accept: accept } });
   } catch {
-    // A failed fetch rejects with an opaque TypeError; naming the host is more useful.
+    // A failed fetch rejects with an opaque TypeError.
     throw new Error(`Couldn't reach ${host(url)}`);
   }
   if (!response.ok) throw new Error(`${host(url)} answered HTTP ${response.status}`);
@@ -119,7 +107,6 @@ async function fetchJson(fetchImpl: FetchLike, url: string): Promise<Record<stri
   return value as Record<string, unknown>;
 }
 
-// Code-unit order, like the repository's own icon lists.
 function uniqueSortedNames(names: Iterable<string>): string[] {
   const list = [...new Set(names)].filter(isIconName).sort();
   if (list.length === 0) throw new Error("The source lists no icons");
@@ -151,11 +138,6 @@ function treeEntries(tree: Record<string, unknown>): Array<{ path: string; type:
   );
 }
 
-/**
- * GitHub `main`: resolve the branch to one commit, list the style's folder at
- * that commit, and read only the SVGs asked for from the same commit, so names
- * and artwork always agree even if `main` moves meanwhile.
- */
 async function loadGitHub(fetchImpl: FetchLike, style: IconStyle): Promise<RemoteCatalog> {
   const folder = styles[style].sourceDirectory;
   const api = `https://api.github.com/repos/${REPOSITORY}`;
@@ -201,12 +183,11 @@ async function loadGitHub(fetchImpl: FetchLike, style: IconStyle): Promise<Remot
   };
 }
 
-/** Split a style's published `sprite.svg` into one icon file per symbol. */
 export function parseSprite(sprite: string, style: IconStyle): Map<string, string> {
   const { spriteIdPrefix } = styles[style];
   const icons = new Map<string, string>();
   const symbol = /<symbol id="([^"]+)" viewBox="([^"]*)">([\s\S]*?)<\/symbol>/g;
-  // An exec loop rather than matchAll, which Figma's sandbox may lack.
+  // Figma's sandbox may lack matchAll.
   for (let match = symbol.exec(sprite); match; match = symbol.exec(sprite)) {
     const id = match[1] ?? "";
     const name = id.startsWith(spriteIdPrefix) ? id.slice(spriteIdPrefix.length) : "";
@@ -217,10 +198,6 @@ export function parseSprite(sprite: string, style: IconStyle): Map<string, strin
   return icons;
 }
 
-/**
- * npm `latest`: resolve the dist-tag to an exact version, then read that
- * version's sprite for the style from jsDelivr. One download carries every icon.
- */
 async function loadNpm(fetchImpl: FetchLike, style: IconStyle): Promise<RemoteCatalog> {
   const latest = await fetchJson(fetchImpl, `https://registry.npmjs.org/${PACKAGE}/latest`);
   const version = latest.version;

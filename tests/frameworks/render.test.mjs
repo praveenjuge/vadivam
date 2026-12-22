@@ -57,7 +57,6 @@ describe("framework-native server rendering", () => {
   });
 
   test("Vue casts a bare absolute-stroke-width attribute to true", async () => {
-    // A template's bare `absolute-stroke-width` compiles to an empty string.
     const app = createSSRApp({
       render: () => vueH(VueActivity, { "absolute-stroke-width": "", size: 48 }),
     });
@@ -181,9 +180,6 @@ describe("framework-native server rendering", () => {
   });
 });
 
-// Built-in icons render their build-checked nodes without the node sanitizer,
-// but keep sanitizing root props and color. createVadivamIcon still renders
-// through the fully sanitizing Icon, so it is the reference markup.
 const builtInSample = ["activity", "a-arrow-down", "house", "search", "settings"];
 const hostileProps = { color: "url(https://example.com/paint.svg#x)", onload: "alert(1)", innerHTML: "<script>alert(1)</script>", href: "javascript:alert(1)" };
 const builtInPropSets = [

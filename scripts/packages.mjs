@@ -1,18 +1,3 @@
-// Every package Vadivam publishes, in the order the docs list frameworks. The
-// build generates each one (scripts/generators/index.mjs maps ids to
-// generators), the release scripts version and publish it, and the docs site
-// and MCP server use it to show how to install and import it. Browser-safe: no
-// imports.
-//
-// `title` is the product's full name where the short `label` drops a word.
-// `dynamicIcon` says how the package renders an icon from a runtime name: a
-// `DynamicIcon` component from its `/dynamic` entry, as a named or default
-// export (Angular's is a directive), or a `lookup` described in words.
-// `lucide` names the Lucide packages the migrate-lucide codemod renames to
-// this one, and `lucideManual` the ones it leaves for a hand migration, with
-// the reason it prints. `releaseName` is the release notes' name for a package
-// whose `packageName` another registry also has.
-
 const npm = (target) => ({ registry: "npm", ...target });
 
 const published = [
@@ -200,7 +185,6 @@ const published = [
   }),
 ];
 
-/** Each package with the path of its docs page, `/docs/<id>`. */
 export const targets = Object.freeze(published.map((target) => ({ ...target, documentation: `/docs/${target.id}` })));
 
 export const registryNames = Object.freeze({ npm: "npm", pub: "pub.dev", maven: "Maven Central" });
@@ -211,34 +195,27 @@ const registryPages = {
   maven: (packageName) => `https://central.sonatype.com/artifact/${packageName.replace(":", "/")}`,
 };
 
-/** A package's page on its registry. */
 export function registryUrl({ registry, packageName }) {
   return registryPages[registry](packageName);
 }
 
-/** A package as the release notes link it: its name on its registry page. */
 export function releaseLink(target) {
   return `[${target.releaseName ?? target.packageName.split(":").pop()}](${registryUrl(target)})`;
 }
 
 export const targetsById = Object.freeze(Object.fromEntries(targets.map((target) => [target.id, target])));
 
-/** Packages published to npm through Trusted Publishing. */
 export const npmPackages = targets.filter((target) => target.registry === "npm");
 
-/** Packages published outside npm, each with its version on one line of a file. */
 export const nativePackages = targets.filter((target) => target.registry !== "npm");
 
-/** The packages that render icons in an app framework. */
 export const frameworks = targets.filter((target) => target.framework);
 
 export const siteUrl = "https://vadivam.praveenjuge.com";
 export const repositoryUrl = "https://github.com/praveenjuge/vadivam";
 
-// MCP Registry metadata published from the MCP server package's directory.
 export const mcpServerManifest = "packages/vadivam-mcp/server.json";
 
-/** Every package.json that carries the release version. */
 export const releaseManifests = [
   "package.json",
   ...npmPackages.map(({ directory }) => `${directory}/package.json`),

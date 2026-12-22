@@ -9,7 +9,6 @@ const conflict = {
     "npm notice 1.1kB LICENSE\nnpm error code TLOG_CREATE_ENTRY_ERROR\nnpm error error creating tlog entry - (409) an equivalent entry already exists in the transparency log\n",
 };
 
-// Publishes with npm giving one of `results` per attempt.
 async function publishWith(...results) {
   let attempts = 0;
   const accepted = await publishPackage("vadivam@1.0.0", ".", { publish: () => results[attempts++], delayMs: 0 });

@@ -61,7 +61,6 @@ let candidates: LucideIconRanking[] = [];
 let progress: CatalogProgress | null = null;
 let page: PageStatus | null = null;
 let busy = true;
-// Whether a catalog scan is the running action; the plugin starts with one.
 let scanning = true;
 let remoteSource: RemoteSource = "github";
 const sourceLabels: Record<RemoteSource, string> = { github: "GitHub main", npm: "npm latest" };
@@ -148,8 +147,6 @@ function targetButton(id: string, name: string): HTMLButtonElement {
   return button;
 }
 
-// Tabs
-
 function selectTab(tab: Tab, focus = false): void {
   for (const button of tabs) {
     const selected = button.dataset.tab === tab;
@@ -186,8 +183,6 @@ element<HTMLElement>("[role=tablist]").addEventListener("keydown", (event) => {
   send({ type: "set-tab", tab });
 });
 
-// Number inputs
-
 const countInputs: Record<CountSetting, HTMLInputElement> = { batchSize: countInput, columns: columnsInput };
 for (const [setting, input] of Object.entries(countInputs) as Array<[CountSetting, HTMLInputElement]>) {
   input.min = "1";
@@ -196,7 +191,6 @@ for (const [setting, input] of Object.entries(countInputs) as Array<[CountSettin
 }
 element<HTMLElement>("#library-columns").textContent = String(LIBRARY_COLUMNS);
 
-/** The input's value brought into range, or the setting's initial value when it isn't a whole number. */
 function countValue(setting: CountSetting): number {
   return clampCount(setting, Number(countInputs[setting].value)) ?? COUNT_LIMITS[setting].initial;
 }
@@ -242,8 +236,6 @@ for (const button of presetButtons) {
   });
 }
 
-// Create
-
 function updateGenerateLabel(): void {
   const count = Math.min(readCount("batchSize"), candidates.length || readCount("batchSize"));
   generateButton.textContent = `Create ${plural(count, "frame")}`;
@@ -282,8 +274,6 @@ function renderProgress(): void {
   progressBar.style.width = `${total === 0 ? 0 : (progress.drawn / total) * 100}%`;
   setBadge("create", progress.remaining);
 }
-
-// Replace
 
 async function readSvgFiles(files: File[]): Promise<void> {
   if (files.length > MAX_SVG_FILES) {
@@ -354,8 +344,6 @@ function renderReplaced(
   replaceResults.append(fragment);
 }
 
-// Arrange
-
 function renderPreview(): void {
   const columns = countValue("columns");
   const frames = page?.iconFrames ?? 0;
@@ -372,7 +360,6 @@ function renderPreview(): void {
   arrangeButton.textContent =
     frames === 0 ? "Arrange icons" : `Arrange ${plural(frames, "icon")}`;
 
-  // Cells keep the canvas grid step and frame size so the preview matches the canvas shape.
   const available = Math.max(1, preview.clientWidth - 16 || document.body.clientWidth - 40);
   const cell = Math.min(PREVIEW_MAX_CELL, available / columns);
   const rowHeight = (cell * ROW_STEP) / COLUMN_STEP;
@@ -397,8 +384,6 @@ function renderPreview(): void {
   updateActions();
 }
 
-// Rename
-
 function renderRenameIdeas(icons: RenameSuggestion[]): void {
   renameResults.replaceChildren();
   setBadge("rename", icons.length, icons.length > 0);
@@ -409,10 +394,8 @@ function renderRenameIdeas(icons: RenameSuggestion[]): void {
   }
 
   const fragment = document.createDocumentFragment();
-  // Two frames can share an exact fix (alert-circle and AlertCircle); rename only the first.
   const targets = new Set<string>();
   const exact = icons.flatMap((suggestion) => {
-    // Exact ideas are always returned alone, so this is the frame's first idea.
     const idea = suggestion.ideas.find((candidate) => EXACT_RENAME_REASONS.has(candidate.reason));
     if (!idea || idea.taken || targets.has(idea.name)) return [];
     targets.add(idea.name);
@@ -469,12 +452,9 @@ function renderRenameIdeas(icons: RenameSuggestion[]): void {
 }
 
 function renameTo(renames: Array<{ id: string; name: string }>): void {
-  // Idea buttons stay enabled while busy, so don't start a second action.
   if (busy) return;
   startAction(`Renaming ${plural(renames.length, "icon")}…`, { type: "rename", renames });
 }
-
-// Audit
 
 function renderAudit(summary: IconAuditSummary, issues: IconAuditIssue[]): void {
   const fixed = summary.renamed + summary.rounded;
@@ -512,16 +492,12 @@ function renderAudit(summary: IconAuditSummary, issues: IconAuditIssue[]): void 
   auditResults.append(fragment);
 }
 
-// Library
-
 function renderLibrary(): void {
   if (!page) return;
   libraryCount.textContent = numberFormat.format(page.libraryIcons);
   libraryState.textContent = page.hasLibrary ? "Found" : "Not yet";
   syncLibraryButton.textContent = page.hasLibrary ? "Update library" : "Create library";
 }
-
-// New icons from GitHub or npm
 
 function selectSource(source: RemoteSource): void {
   remoteSource = source;
@@ -536,7 +512,6 @@ for (const button of sourceButtons) {
   });
 }
 
-// Add uses the source that was checked, whatever the toggle shows by then.
 function renderRemoteMissing(
   source: RemoteSource,
   version: string,
@@ -613,8 +588,6 @@ function renderRemoteAdded(version: string, added: string[], failed: RemoteFailu
   replaceResults.append(fragment);
 }
 
-// Actions
-
 refreshButton.addEventListener("click", () => {
   scanning = true;
   startAction("Scanning every page…", { type: "refresh" });
@@ -628,7 +601,7 @@ arrangeButton.addEventListener("click", () => {
 chooseSvgsButton.addEventListener("click", () => svgFilesInput.click());
 svgFilesInput.addEventListener("change", () => {
   const files = [...(svgFilesInput.files ?? [])];
-  // Clear the input so choosing the same files again still fires a change.
+  // Choosing the same files again fires no change event otherwise.
   svgFilesInput.value = "";
   if (files.length > 0) void readSvgFiles(files);
 });
@@ -666,7 +639,6 @@ onPluginMessage<PluginToUiMessage>((message) => {
       renderLibrary();
       return;
     case "loading":
-      // A page change rescans on its own; during another action, that action finishes the status.
       if (busy) return;
       busy = true;
       scanning = true;
@@ -684,8 +656,6 @@ onPluginMessage<PluginToUiMessage>((message) => {
         left === 0
           ? `All ${numberFormat.format(progress.drawn)} Lucide icons are drawn`
           : `${plural(left, "Lucide icon")} left to draw`;
-      // Other actions recount the catalog before they report, and a new frame
-      // count only resends it, so only the scan this UI is waiting on ends here.
       if (scanning && message.scan) finishAction(status, "idle");
       else if (!busy) setStatus(status, "idle");
       return;

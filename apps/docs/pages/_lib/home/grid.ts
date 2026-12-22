@@ -1,27 +1,16 @@
-// The homepage's full icon grid: one entry per tile, painted in the current
-// style. Names and outline paths are in the HTML; solid paths load on demand,
-// one grid chunk at a time, so the Solid toggle fetches only the chunks in
-// view and the rest follow as they scroll near. A tile marks its painted style
-// in `data-style`, which the CSS reads, so a tile still waiting on its paths
-// keeps its look.
 import { nameFields, type SearchEntry } from "../../../../figma-shared/search";
 import { iconPagePath, type IconStyle } from "../site";
 
-/** A tile and its search fields; tags and categories fill in when the search index loads. */
 export type Entry = SearchEntry & {
   card: HTMLAnchorElement;
-  /** The tile's copy in the search results, made on first match. */
   clone?: HTMLAnchorElement;
-  /** The index of the grid chunk holding the card. */
   chunk: number;
   outline?: string[];
   solid?: string[];
 };
 
-/** A tile's aria-label is its icon name. */
 export const nameOf = (card: Element | null) => card?.getAttribute("aria-label") ?? "";
 
-/** The tile, in the grid or the search results, an event happened in. */
 export const cardFrom = (event: Event) => (event.target as HTMLElement).closest<HTMLAnchorElement>(".icon-chunk > a");
 
 export const inView = (element: Element) => {
@@ -65,7 +54,6 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
           chunkEntries[chunk]?.forEach((entry, index) => (entry.solid = paths[index]));
         })
         .catch((error) => {
-          // Forget the failure so the next request retries.
           solidLoads.delete(chunk);
           throw error;
         });
@@ -74,15 +62,11 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
     return promise;
   };
 
-  /** An entry's paths in the current style, or undefined while its solid paths load. */
   const paths = (entry: Entry) => {
-    // A card that was never painted still holds its outline paths.
     entry.outline ??= pathData(entry.card);
     return style === "solid" ? entry.solid : entry.outline;
   };
 
-  // Shows a tile, the grid's or a search result's copy, in the current
-  // style, loading its chunk's solid paths first when they're missing.
   const paint = (tile: HTMLAnchorElement, entry: Entry) => {
     const painting = style;
     if ((tile.dataset.style ?? "outline") === painting) return;
@@ -94,7 +78,6 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
     tile.firstElementChild?.replaceChildren(...drawn.map(svgPath));
     if (painting === "solid") tile.dataset.style = "solid";
     else delete tile.dataset.style;
-    // New-tab and copied links open the icon page in the same style.
     tile.setAttribute("href", iconPagePath(entry.name, painting));
   };
   const paintChunk = (chunk: number) => {
@@ -102,8 +85,6 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
   };
   const chunksInView = () => chunkElements.flatMap((chunkElement, chunk) => (inView(chunkElement) ? [chunk] : []));
 
-  // Chunks within half a screen of the viewport. Ones still in the last
-  // style catch up as they scroll near.
   const nearChunks = new Set<number>();
   const chunkObserver = new IntersectionObserver(
     (observed) => {
@@ -128,7 +109,6 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
     get style() {
       return style;
     },
-    /** Switch styles and repaint the chunks in and near view; the rest follow as they scroll near. */
     setStyle(next: IconStyle) {
       style = next;
       for (const chunk of new Set([...chunksInView(), ...nearChunks])) paintChunk(chunk);

@@ -12,28 +12,23 @@ import { tagAttributes } from "../helpers.mjs";
 const dist = fromRoot(docsPaths.client);
 const readDist = (...segments) => Bun.file(path.join(dist, ...segments)).text();
 
-/** The `content` of each <meta> with the given `property` or `name`. */
 const metaContent = (html, key) =>
   tagAttributes(html, "meta")
     .filter((meta) => meta.property === key || meta.name === key)
     .map((meta) => meta.content);
-/** The `href` of each <link> with the given `rel`. */
 const linkHrefs = (html, rel) =>
   tagAttributes(html, "link")
     .filter((link) => link.rel === rel)
     .map((link) => link.href);
-/** The routes of the pages built under a folder of the site, as site URLs. */
 const builtPages = (folder) =>
   [...new Bun.Glob("**/index.html").scanSync(path.join(dist, folder))]
     .map((file) => [site, folder, ...path.dirname(file).split(path.sep)].filter((part) => part !== ".").join("/"));
 
-/** The names of the icons in the current commit. */
 const committedIcons = async () => {
   const files = await $`git ls-tree --name-only HEAD icons/`.cwd(root).text();
   return new Set(files.trim().split("\n").map((file) => path.basename(file, ".svg")));
 };
 
-/** Parse every inline JSON-LD script and flatten all @graph nodes. */
 function jsonLdNodes(html) {
   const graphs = [
     ...html.matchAll(
@@ -80,9 +75,7 @@ describe("website SEO", () => {
     const gridIndex = html.indexOf('id="iconGrid"');
     expect(ldIndex).toBeGreaterThan(-1);
     expect(gridIndex).toBeGreaterThan(-1);
-    // Crawlers that truncate the response must still see the identity graph.
     expect(ldIndex).toBeLessThan(gridIndex);
-    // Measure bytes through the closing tag, since crawlers truncate bytes.
     const ldEnd = html.indexOf("</script>", ldIndex) + "</script>".length;
     expect(Buffer.byteLength(html.slice(0, ldEnd), "utf8")).toBeLessThan(
       64 * 1024,
@@ -96,31 +89,24 @@ describe("website SEO", () => {
 
   test("homepage stays lean: path-only tiles, lazy tags, and a size budget", async () => {
     const html = await readDist("index.html");
-    // Tiles carry only path data; presentation attributes live in CSS. A click
-    // opens the drawer, so tiles opt out of Astro's hover prefetch.
     expect(html).toContain('<a href="/icons/activity" aria-label="activity" data-astro-prefetch="false"><svg viewBox="0 0 24 24"><path');
-    // Tiles render in chunks so off-screen chunks skip style and layout.
     const chunks = [...html.matchAll(/<div class="icon-chunk" data-solid="\/(icon-data\/solid-\d+\.[0-9a-f]{10}\.json)">/g)];
     expect(chunks).toHaveLength(Math.ceil(icons.length / gridChunkSize));
     expect(html).toContain(`style="--chunk-size: ${gridChunkSize}"`);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
-    // Each chunk's solid paths load on demand, in tile order.
     const solid = (await Promise.all(chunks.map(async ([, file]) => JSON.parse(await readDist(file))))).flat();
     expect(solid).toEqual(icons.map((icon) => icon.solid.iconNode.map(([, { d }]) => d)));
-    // Tags and categories load on demand, so they never weigh down the HTML.
     expect(html).not.toContain("heart rate monitor");
     const indexPath = html.match(/data-index="\/(icon-data\/search\.[0-9a-f]{10}\.json)"/)?.[1];
     expect(indexPath).toBeDefined();
     const index = JSON.parse(await readDist(indexPath));
     expect(index.icons.map(([name]) => name)).toEqual(icons.map((icon) => icon.name));
     expect(index.icons.find(([name]) => name === "activity")[1]).toContain("heart rate monitor");
-    // Tags are arrays, so tags containing separators such as "->|" survive.
     expect(index.icons.find(([name]) => name === "arrow-right-to-line")[1]).toContain("->|");
     expect(index.categories.arrows).toBe("Arrows");
   });
 
   test("homepage icon data is served from the asset layer and cached for good", async () => {
-    // Content-hashed names change whenever the data does.
     const rules = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json()).assets?.run_worker_first;
     expect(rules).toContain("!/icon-data/*");
     expect(await readDist("_headers")).toMatch(
@@ -161,13 +147,10 @@ describe("website SEO", () => {
     const html = await readDist("index.html");
     expect(html).toContain('"@type":"WebSite"');
     expect(html).not.toContain("SearchAction");
-    // Read copy from its source so rewording the homepage never breaks this test.
     expect(metaContent(html, "description")).toEqual([docsConfig.description]);
     expect(metaContent(html, "twitter:site")).toEqual(["@praveenjuge"]);
     expect(metaContent(html, "twitter:creator")).toEqual(["@praveenjuge"]);
     expect(html).toContain('id="agentPromptCopy"');
-    // The prompt ships in a hidden, read-only textarea that the copy button
-    // reveals with its text selected when the browser blocks the clipboard.
     expect(html).toMatch(/<textarea[^>]*id="agentPromptText"[^>]*readonly[^>]*hidden[^>]*>/);
     expect(html).toContain(`>${agentPrompt.split("\n")[0]}`);
     expect(html).toContain('href="/icons/activity"');
@@ -253,8 +236,6 @@ describe("website SEO", () => {
     const releases = Array.isArray(feed.rss.channel.item)
       ? feed.rss.channel.item
       : [feed.rss.channel.item];
-    // The RSS feed holds only the latest 50 releases, while every release
-    // has a page in the sitemap, so the routes come from the built pages.
     const changelog = builtPages("changelog");
     for (const { link } of releases) expect(changelog).toContain(link);
     const docs = builtPages("docs");
@@ -273,7 +254,6 @@ describe("website SEO", () => {
       loc.startsWith(`${site}/icons/`),
     );
     expect(iconEntries).toHaveLength(icons.length);
-    // Dates come from git history, so only an icon that isn't committed yet has none.
     const committed = await committedIcons();
     expect(committed.size).toBeGreaterThan(0);
     const undated = iconEntries.filter(({ lastmod }) => lastmod === undefined).map(({ loc }) => loc.split("/").at(-1));
@@ -312,7 +292,6 @@ describe("website SEO", () => {
     expect(wrangler).toContain('"html_handling": "drop-trailing-slash"');
   });
 
-  // tests/docs-worker.test.mjs asks the running Worker for Markdown and /mcp.
   test("Cloudflare serves raw Markdown files from the asset layer", async () => {
     const config = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json());
     const rules = config.assets?.run_worker_first ?? [];

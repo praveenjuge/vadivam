@@ -14,7 +14,7 @@ void main() {
     for (final MapEntry(key: name, value: icon) in VadivamIcons.all.entries) {
       expect(icon.name, name);
       var length = 0.0;
-      // Sampled points, since getBounds() includes curve control points.
+      // getBounds() includes curve control points.
       for (final metric in icon.path.computeMetrics()) {
         length += metric.length;
         for (var distance = 0.0; distance <= metric.length; distance += 0.25) {
@@ -34,8 +34,6 @@ void main() {
       expect(icon.name, name);
       expect(icon.filled, isTrue, reason: name);
       expect(icon.path.fillType, PathFillType.evenOdd, reason: name);
-      // Sampled points, since the control points of an arc's curves can
-      // reach past the view box while the edge itself stays inside.
       for (final metric in icon.path.computeMetrics()) {
         for (var distance = 0.0; distance <= metric.length; distance += 0.25) {
           final point = metric.getTangentForOffset(distance)!.position;

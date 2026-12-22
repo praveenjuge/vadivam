@@ -23,7 +23,6 @@ const registry = await readFontCodepoints(fontCodepointsPath);
 const currentNames = new Set(manifest.map(({ name }) => name));
 const retiredNames = Object.keys(registry).filter((name) => !currentNames.has(name));
 
-/** The `<symbol>` elements of a sprite, by id. */
 async function spriteSymbols(style) {
   const sprite = await Bun.file(path.join(packageRoot, packagePath(style, "sprite.svg"))).text();
   expect(sprite).not.toMatch(/<(?:script|style|foreignObject|image|use)\b/i);
@@ -31,7 +30,6 @@ async function spriteSymbols(style) {
   return new Map(asArray(parsed.svg.symbol).map((symbol) => [symbol["@id"], symbol]));
 }
 
-/** The codepoint each `::before` rule in a font stylesheet draws, by icon name. */
 function cssCodepoints(css) {
   return Object.fromEntries(
     [...css.matchAll(/\.vadivam-icon-([a-z0-9-]+)::before\s*\{\s*content:\s*"\\([0-9a-f]+)"/g)].map(([, name, hex]) => [
@@ -130,7 +128,6 @@ describe("font codepoints", () => {
 
 describe("WOFF2 font", () => {
   test("rebuilds every static asset deterministically", async () => {
-    // Rebuild into a scratch folder, so the shared dist other tests read stays put.
     await using scratch = await temporaryDirectory();
     const outputDirectory = scratch.path;
     await buildStaticAssets(manifest, { iconsDirectory: path.join(root, "icons"), outputDirectory });
@@ -165,7 +162,6 @@ describe("WOFF2 font", () => {
     const css = await Bun.file(path.join(fontDirectory, "vadivam.css")).text();
     expect(css).toContain('url("./vadivam.woff2") format("woff2")');
     expect(css).toContain(`font-family: "${styles.outline.font.fontFamily}"`);
-    // Every current icon draws its registered codepoint; retired ones have no rule.
     expect(cssCodepoints(css)).toEqual(expectedCodepoints);
     expect([...new Bun.Glob("*").scanSync(fontDirectory)].sort()).toEqual([
       "vadivam-solid.css",
@@ -199,7 +195,6 @@ describe("solid static assets", () => {
       const module = await import(`vadivam/solid/strings/${icon.name}`);
       expect(module.default).toBe(icon.solid.svg);
       expect(symbols.get(`${styles.solid.spriteIdPrefix}${icon.name}`)?.["@viewBox"]).toBe(canvasAttributes.viewBox);
-      // svgPath points at the SVG the package ships.
       expect(await Bun.file(path.join(packageDist, icon.solid.svgPath)).text()).toBe(icon.solid.svg);
     }
   });

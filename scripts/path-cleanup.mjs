@@ -1,25 +1,9 @@
-// Tidies the centerline paths Figma exports before corner smoothing runs.
-//
-// Figma splits a drawn outline into many subpaths wherever strokes meet, and
-// leaves debris behind: lone moveto commands, and zero-length stubs sitting on
-// another stroke. With round caps and joins, two strokes that end at the same
-// point render exactly like one stroke turning there (the round join covers
-// the same disc as the two round caps), so joining them changes no pixels. A
-// joined outline also lets corner smoothing see both sides of each corner.
-//
-// Exports also leave horizontal and vertical lines a few hundredths of a pixel
-// off the whole-pixel grid, which blurs them at 24px. Those are snapped onto it.
-
 import { parsePath, sampleSegment, sampleSubpath, segmentLength, serializePath } from "./icon-geometry.mjs";
 
-// Figma rounds coordinates to 3 decimals, so ends this close are one point.
+// Figma rounds coordinates to 3 decimals.
 const joinTolerance = 0.01;
-// A subpath shorter than this is a dot (Lucide draws them as `h.01`) or debris.
 const stubLength = 0.05;
-// A stub this close to another stroke is hidden under it.
 const coveredDistance = 0.05;
-// A horizontal or vertical line at least this long, and less than this far off
-// a whole pixel, is snapped onto it. Offsets of 0.1px or more are drawn on purpose.
 export const gridLineLength = 1;
 export const gridTolerance = 0.1;
 
@@ -45,7 +29,6 @@ function reverseSubpath(subpath) {
   return { ...subpath, start: endPoint(subpath), segments: subpath.segments.map(reverseSegment).reverse() };
 }
 
-// The unit direction pointing out of the subpath at its start or end.
 function outward(subpath, atEnd) {
   const segment = atEnd ? subpath.segments.at(-1) : subpath.segments[0];
   const points = sampleSegment(segment, 64);
@@ -55,7 +38,6 @@ function outward(subpath, atEnd) {
   return inner ? unit(sub(tip, inner)) : [0, 0];
 }
 
-/** Lone movetos, and stubs hidden under another stroke, which add nothing to the drawing. */
 function isDebris(subpath, others) {
   if (subpath.segments.length === 0 && !subpath.closed) return true;
   if (subpathLength(subpath) >= stubLength) return false;
@@ -63,10 +45,6 @@ function isDebris(subpath, others) {
   return others.some((samples) => points.every((point) => samples.some((sample) => distance(sample, point) <= coveredDistance)));
 }
 
-/**
- * Pair up open subpath ends that meet, preferring pairs that continue each
- * other smoothly so a stroke crossing a junction stays one stroke.
- */
 function pairEnds(subpaths) {
   const ends = subpaths.flatMap((subpath, index) =>
     subpath.closed || subpath.segments.length === 0
@@ -77,9 +55,7 @@ function pairEnds(subpaths) {
   for (let i = 0; i < ends.length; i += 1) {
     for (let j = i + 1; j < ends.length; j += 1) {
       const [a, b] = [ends[i], ends[j]];
-      // A subpath whose ends meet already renders as a loop, so it is left as is.
       if (a.index === b.index || distance(a.point, b.point) > joinTolerance) continue;
-      // Smooth continuation has opposite outward directions: score 0. A cusp scores 2.
       candidates.push({ a, b, score: 1 + a.out[0] * b.out[0] + a.out[1] * b.out[1] });
     }
   }
@@ -106,7 +82,6 @@ function joinSubpaths(subpaths) {
       output.push(subpath);
       return;
     }
-    // Walk back to the free end this chain starts from; a cycle starts here.
     let index = first;
     let startsAtEnd = false;
     let cyclic = false;
@@ -134,17 +109,12 @@ function joinSubpaths(subpaths) {
       index = next.index;
       startsAtEnd = next.atEnd;
     }
-    // A loop stays open, as SVGO would reopen it, with its last end snapped onto its start.
     if (cyclic) chain.segments.push({ ...chain.segments.pop(), to: chain.start });
     output.push(chain);
   });
   return { subpaths: output, joins: links.size / 2 };
 }
 
-// Straight runs split into pieces become one line, and lines shorter than a
-// stub inside a longer stroke go: they are stray nodes from the export. The
-// next segment starts where the stub did, so the lines around it keep their
-// direction and can still merge.
 function mergeLines(subpath) {
   const segments = [];
   let merges = 0;
@@ -175,7 +145,6 @@ function mergeLines(subpath) {
   return { subpath: { ...subpath, segments }, merges, nodes };
 }
 
-/** Coordinates of horizontal (axis 1) and vertical (axis 0) lines just off a whole pixel. */
 export function offGridLines(subpaths) {
   const lines = [];
   for (const segment of subpaths.flatMap((subpath) => subpath.segments)) {
@@ -189,8 +158,6 @@ export function offGridLines(subpaths) {
   return lines;
 }
 
-// Move every coordinate equal to an off-grid line's onto the whole pixel, so
-// strokes that meet the line move with it.
 function snapToGrid(subpaths, lines) {
   const snapValue = (value, axis) => {
     const line = lines.find((candidate) => candidate.axis === axis && Math.abs(candidate.value - value) <= 2e-3);
@@ -210,17 +177,10 @@ function snapToGrid(subpaths, lines) {
   }));
 }
 
-/**
- * Clean one icon's path data. `paths` is the `d` of each `<path>`, in order;
- * stubs are compared against every path, and joins stay within one path.
- * Returns the cleaned path data, with null for a path left with nothing to
- * draw, and how many fixes of each kind were made.
- */
 export function cleanPaths(paths) {
   const parsed = paths.map((d) => parsePath(d));
   const all = parsed.flat();
   const long = all.map((subpath) => subpathLength(subpath) >= stubLength);
-  // Only stubs need the other strokes sampled, to see whether they are hidden.
   const samples = long.every(Boolean) ? [] : all.map((subpath, index) => (long[index] ? sampleSubpath(subpath, 0.02) : null));
   const counts = { debris: 0, joins: 0, merges: 0, nodes: 0, snaps: 0 };
   const lines = offGridLines(all);
@@ -232,7 +192,6 @@ export function cleanPaths(paths) {
       if (debris) counts.debris += 1;
       return !debris;
     });
-    // A loop closed by one round leaves its meeting point free for another stroke.
     let joined = { subpaths: kept, joins: 1 };
     while (joined.joins > 0) {
       joined = joinSubpaths(joined.subpaths);

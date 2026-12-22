@@ -5,8 +5,6 @@ import { Activity, Icon } from "vadivam-react";
 import { DynamicIcon } from "vadivam-react/dynamic";
 import { expectSafeIconMarkup, svgAttributes, unsafeIconNode } from "../helpers.mjs";
 
-// Streams the page and waits for every Suspense boundary, as a server that
-// awaits lazy components would.
 async function renderComplete(element) {
   const stream = await renderToReadableStream(element);
   await stream.allReady;

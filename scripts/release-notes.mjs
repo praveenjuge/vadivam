@@ -6,7 +6,6 @@ import { releaseLink, targets } from "./packages.mjs";
 
 const packageLinks = new Map(targets.map((target) => [target.directory, releaseLink(target)]));
 
-// Each style's source folder; an icon is its outline, and the other styles hold its twins.
 const sourceDirectories = Object.values(styles).map((style) => style.sourceDirectory);
 const styleDirectory = (file) => sourceDirectories.find((directory) => file.startsWith(`${directory}/`));
 const releasePaths = [...sourceDirectories, "packages", "apps/docs", "apps/figma-plugin", "apps/figma-shared", "README.md", "scripts", ".github/workflows"];
@@ -16,8 +15,6 @@ const uniqueSorted = (values) => [...new Set(values)].sort();
 
 export function summarizeReleaseDiff(diff) {
   const icons = { added: [], changed: [], removed: [] };
-  // Each icon is listed once, whichever of its styles changed. A twin added
-  // or removed while its outline stays is an update to that icon.
   const twinOnly = { added: [], removed: [] };
   const record = (kind, file) =>
     (styleDirectory(file) !== styles.outline.sourceDirectory && kind !== "changed" ? twinOnly : icons)[kind].push(iconName(file));
@@ -84,12 +81,8 @@ export function renderReleaseNotes(summary, totalIcons, version) {
   return `${subject} ${totalIcons} Vadivam icons for the web, React Native, Flutter, and Jetpack Compose.\n\n## Icons\n\n${iconSection}\n\n## Updated surfaces\n\n${surfaces}\n`;
 }
 
-// GitHub's generated notes repeat pull request titles verbatim. A title such as
-// "Add <vadivam-icon>" is raw HTML to the docs changelog, where an unclosed
-// element swallows the rest of the page, so tag-like text is escaped. Code
-// spans already show tags literally, and an entity there would show as "&lt;".
+// The docs changelog reads a title such as "Add <vadivam-icon>" as raw HTML.
 export function escapeHtmlTags(markdown) {
-  // A code span closes with as many backticks as it opened with.
   return markdown.replace(/(`+)[^\n]*?\1(?!`)|<(?=\/?[A-Za-z])/g, (match) =>
     match.startsWith("`") ? match : "&lt;",
   );

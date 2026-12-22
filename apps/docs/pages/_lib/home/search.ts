@@ -1,8 +1,3 @@
-// Search and the category filter. Tags and categories load on first search
-// intent. Filtering never touches the full grid: it goes dormant (keeping its
-// rendering state) and only the matches render into a results grid, in chunks
-// sized like the grid's. More matches render as the reader scrolls near the
-// end, so a keystroke lays out tens of tiles instead of all of them.
 import { searchIcons, searchTerms } from "../../../../figma-shared/search";
 import { setUrlParams } from "../site";
 import type { Entry, Grid } from "./grid";
@@ -34,7 +29,6 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
         }
       })
       .catch(() => {
-        // Name search keeps working without the index; retry on next intent.
         indexPromise = null;
       }));
 
@@ -54,8 +48,6 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
 
   const renderBatch = (size: number) => {
     if (!matches) return;
-    // Each chunk is styled and contained like the full grid's, and
-    // `.icon-chunk` reserves the height of exactly one full chunk.
     const end = Math.min(matches.length, renderedCount + size);
     while (renderedCount < end) {
       const chunk = document.createElement("div");
@@ -66,8 +58,6 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
     }
     if (renderedCount < matches.length) {
       results.after(sentinel);
-      // Re-observing reports the sentinel's current state, so a sentinel
-      // that is still in view after this batch asks for the next one.
       sentinelObserver.unobserve(sentinel);
       sentinelObserver.observe(sentinel);
     } else sentinel.remove();
@@ -143,8 +133,7 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
     search.focus();
   });
 
-  // "/" jumps to icon search from anywhere on this page. Captured on the
-  // window so it wins over Blume's "/" docs search; ⌘K still opens that.
+  // Captured on the window to win over Blume's "/" docs search.
   addEventListener(
     "keydown",
     (event) => {
@@ -158,7 +147,6 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
     { capture: true, signal },
   );
 
-  // Deep links: `/?q=term&category=id` pre-fill and filter.
   const initial = new URLSearchParams(location.search);
   search.value = initial.get("q") ?? "";
   if (initial.get("category") && categorySelect.querySelector(`option[value="${CSS.escape(initial.get("category") ?? "")}"]`)) {
@@ -174,24 +162,19 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
     input: search,
     loadIndex,
     categoryTitle: (id: string) => categoryTitles[id] ?? id,
-    /** What's on screen, in order: the ranked matches, or the full grid. */
     visibleEntries: () => matches ?? grid.entries,
-    /** The match tiles rendered so far; none while the full grid shows. */
     shown: () => (matches ? matches.slice(0, renderedCount) : []),
     isMatch: (entry: Entry) => matches?.includes(entry) ?? false,
     filtering: () => matches !== null,
     cloneOf,
-    /** Render matches up to `index`, in whole chunks: a partial one would knock the rows after it out of line. */
     renderThrough(index: number) {
       if (matches && index >= renderedCount) renderBatch(Math.ceil((index - renderedCount + 1) / chunkSize) * chunkSize);
     },
-    /** Filter by a category or a tag, as the drawer's chips do. */
     filterBy({ category, query }: { category?: string; query?: string }) {
       if (category) categorySelect.value = category;
       if (query) search.value = query;
       filterNow();
     },
-    /** Call `listener` after every filter pass, once the matching tiles are on screen. */
     onFilter(listener: () => void) {
       filterListeners.add(listener);
     },

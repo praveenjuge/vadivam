@@ -36,7 +36,6 @@ Docs: ${siteUrl}/docs`;
 
 const formatIds = copyFormats.map((format) => format.id);
 
-// The core package, for raw SVG and JavaScript, then every framework package.
 const usageIds = ["core", ...frameworks.map((framework) => framework.id)];
 
 const readOnly = {
@@ -62,7 +61,6 @@ function errorResult(text) {
   return { content: [{ type: "text", text }], isError: true };
 }
 
-/** Code for one icon in one format and style, with any customization applied. */
 export function renderIcon(icon, format = "svg", options = {}) {
   const style = options.style ?? "outline";
   const svg = Object.hasOwn(styles, style) ? icon[svgField(styles[style])] : undefined;
@@ -73,7 +71,6 @@ export function renderIcon(icon, format = "svg", options = {}) {
 const coreExample = (entry) =>
   `import { Activity, createElement } from "${entry}";\nimport activitySvg from "${entry}/strings/activity";`;
 
-/** Install command, import example, and docs link for one framework (or "core"). */
 export function usageFor(frameworkId) {
   const { label, packageName, documentation, framework } = targetsById[frameworkId];
   return {
@@ -92,7 +89,6 @@ export function usageFor(frameworkId) {
   };
 }
 
-/** A fresh MCP server with the Vadivam tools. Shared by the stdio CLI and the remote endpoint. */
 export function createVadivamServer() {
   const server = new McpServer(
     {

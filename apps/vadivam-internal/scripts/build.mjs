@@ -12,8 +12,6 @@ async function inlineSvg(file, className) {
   return svg.trim().replace("<svg ", `<svg class="${className}" aria-hidden="true" `);
 }
 
-// The UI draws with the canonical icons: <!-- icon:name --> becomes that
-// outline SVG, and <!-- logo --> the site's mark.
 async function injectSvgs(template) {
   const pattern = /<!-- icon:(\S+) -->/g;
   const names = [...new Set([...template.matchAll(pattern)].map((match) => match[1]))];

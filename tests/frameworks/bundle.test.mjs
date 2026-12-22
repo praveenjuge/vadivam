@@ -2,10 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { frameworks } from "../../scripts/packages.mjs";
 import { bundle } from "../helpers.mjs";
 
-// Bun cannot bundle .svelte or .astro components without their compilers,
-// Angular ships one FESM file per entry that a bundler does not split by
-// export, and React Native draws only native primitives, so it ships no
-// runtime policy to leave out.
+// Bun can't compile .svelte or .astro, and ng-packagr ships one file per entry.
 const notBundled = new Set(["svelte", "astro", "angular", "react-native"]);
 const bundled = frameworks.filter((target) => target.registry === "npm" && !notBundled.has(target.id));
 const external = ["react", "react/*", "preact", "preact/*", "vue", "solid-js", "solid-js/*", "lit", "lit/*", "@qwik.dev/*"];

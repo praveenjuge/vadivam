@@ -66,9 +66,7 @@ async function validatePackage({
       throw new Error(`${name}: README is missing ${expected}`);
     }
   }
-  // publint opens every file its export globs match at once. Under Node, a
-  // package with more matches than the open-file limit reports the files it
-  // could not open as missing; Bun's runtime does not, so run it there.
+  // Under Node, publint reports files past the open-file limit as missing.
   await $`bun --bun x publint .`.cwd(cwd);
   const packed = await $`npm pack --dry-run --json`.cwd(cwd).quiet().json();
   const packResult = getPackResult(packed, name);
@@ -88,8 +86,6 @@ async function validatePackage({
   );
 }
 
-// Every style's font is in the core package's one font/ folder, as a
-// stylesheet and the WOFF2 file it loads.
 const fontFiles = Object.values(styles).flatMap(({ font }) => ["css", "woff2"].map((extension) => `dist/font/${font.fontName}.${extension}`));
 const fontStylesheets = fontFiles.filter((file) => file.endsWith(".css"));
 
@@ -123,8 +119,7 @@ function validateCorePackage(manifest, files) {
 
 async function validateMcpPackage(manifest, files) {
   const { name } = manifest;
-  // npm publish rewrites "./dist/cli.js" to this form and warns that the bin
-  // "was invalid and removed", so keep the published spelling in package.json.
+  // npm publish removes a bin spelled "./dist/cli.js".
   if (manifest.bin?.[name] !== "dist/cli.js") {
     throw new Error(`${name}: bin must map ${name} to dist/cli.js`);
   }
@@ -157,7 +152,6 @@ async function validateMcpPackage(manifest, files) {
   }
 }
 
-// What a package must ship besides what every package does, by target id.
 const packageChecks = { core: validateCorePackage, mcp: validateMcpPackage };
 
 await forEachConcurrently(npmPackages, 3, validatePackage);

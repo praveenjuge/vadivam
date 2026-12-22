@@ -20,7 +20,6 @@ if (command === "--version" || command === "-v") {
   console.log(version);
 } else if (command !== "migrate-lucide" || rest.includes("--help") || rest.includes("-h")) {
   console.log(usage);
-  // An unknown command is an error; asking for help is not.
   if (command && command !== "migrate-lucide" && command !== "--help" && command !== "-h") process.exitCode = 1;
 } else {
   const write = rest.includes("--write");

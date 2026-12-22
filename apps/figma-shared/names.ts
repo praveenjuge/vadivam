@@ -1,8 +1,3 @@
-// Designers name icon layers `arrow-right`, `ArrowRight`, `arrow_right`,
-// `Icon=ArrowRight`, `lucide/arrow-right`, or `arrow-right icon`; each of these
-// means the icon `arrow-right`.
-
-/** A layer name's last `/` or `=` segment in kebab case: `Icon=ArrowRight` → `arrow-right`. */
 export function layerNameKey(value: string): string {
   const segment = value.split(/[/=]/).pop() ?? value;
   return segment
@@ -14,7 +9,6 @@ export function layerNameKey(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** A layer name key without what Lucide and Figma add around names: `LucideSearchIcon copy` → `search`. */
 export function withoutAffixes(key: string): string {
   return key
     .replace(/^lucide-/, "")
@@ -22,13 +16,10 @@ export function withoutAffixes(key: string): string {
     .replace(/-icon$/, "");
 }
 
-// PascalCase drops the hyphens around digits and single letters, so
-// `ArrowDown01` only matches `arrow-down-0-1` with every separator removed.
 const compact = (key: string) => key.replace(/-/g, "");
 
 interface NameTable {
   exact: ReadonlyMap<string, string>;
-  /** `null` where two names compact to the same letters, like `letter-s` and `letters`. */
   compact: ReadonlyMap<string, string | null>;
 }
 
@@ -54,11 +45,8 @@ function lookUp(table: NameTable, value: string): string | null {
 }
 
 export interface IconNames {
-  /** The current icon a layer name spells, in any format: `ArrowRight` → `arrow-right`. */
   current(layerName: string): string | null;
-  /** The current icon for a deprecated name in any format: `AlertCircle` → `circle-exclamation-point`. */
   replacement(layerName: string): string | null;
-  /** The icon a layer name means: its current icon, else the replacement for a deprecated name. */
   icon(layerName: string): string | null;
 }
 
@@ -72,7 +60,6 @@ export function iconNames(names: Iterable<string>, deprecated: Readonly<Record<s
   };
 }
 
-/** Edit distance counting adjacent swaps as one edit; anything over `limit` is `limit + 1`. */
 export function editDistance(left: string, right: string, limit: number): number {
   if (Math.abs(left.length - right.length) > limit) return limit + 1;
   let beforePrevious: number[] = [];

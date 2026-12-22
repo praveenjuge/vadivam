@@ -10,8 +10,7 @@ const SecurityIcon = createVadivamIcon("security", [
   ["path", { d: "M2 2h2", onclick: "alert(1)" }],
 ] as any);
 
-// Lit templates can't spread arbitrary attributes, so each icon sits in a
-// wrapper that carries its id and click handler.
+// Lit templates can't spread attributes.
 render(
   html`
     <span id="static" @click=${() => ((globalThis as any).__vadivamFunctionEventCount = ((globalThis as any).__vadivamFunctionEventCount ?? 0) + 1)}>${Activity({ size: 48, color: "navy", strokeWidth: 2, absoluteStrokeWidth: true, label: "Activity chart", class: "consumer-icon context-icon" })}</span>

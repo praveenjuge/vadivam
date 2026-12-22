@@ -23,7 +23,6 @@ import {
 } from "./shared.mjs";
 import { buildStaticAssets } from "./static.mjs";
 
-/** The core package exports each icon under its component name only. */
 export const iconExportAliases = [["", ""]];
 
 const indexExports = (icons, style) => [
@@ -37,20 +36,12 @@ const indexExports = (icons, style) => [
   { from: `${style.shared}types.js`, types: ["IconName", "IconNode", "Icons", "SVGElementType", "SVGProps"] },
 ];
 
-/** Every name the root entry exports besides the icons. */
 export const apiExports = exportedNames(indexExports([], { shared: "./", entryDirectory: "" }));
 
-// The docs site serves the same skill at /skill.md; ship one copy with the package.
 const skillFile = "apps/docs/skills/vadivam-icons/SKILL.md";
 
-/** Data files the build reads here, for scripts/release-changes.mjs. */
 export const buildInputs = [skillFile];
 
-// What the migrate-lucide codemod needs to know about the packages, written
-// next to it as dist/package-exports.js: the names each package exports besides
-// its icons and the aliases each icon is exported under (`packageApis`, from
-// the generators), to tell real exports from names to look up, and the Lucide
-// packages each one replaces.
 function packageExportsSource(packageApis) {
   const byLucideName = (field) => Object.fromEntries(targets.flatMap(field));
   const constants = {
@@ -62,10 +53,6 @@ function packageExportsSource(packageApis) {
   return `// Generated with each package: its non-icon exports and the aliases ([prefix, suffix]) each icon is exported under,\n// the Lucide packages it replaces, and the ones that need a hand migration.\n${Object.entries(constants).map(([name, value]) => `export const ${name} = ${JSON.stringify(value, null, 2)};\n`).join("")}`;
 }
 
-// The package root holds what every style shares: types, the runtime policy,
-// the manifest, the fonts, the elements, and the CLI. Each style is an entry
-// with its icons, strings, sprite, and DOM helpers: outline at the root, solid
-// under solid/.
 export async function build({ iconsByStyle, directory, packageApis }) {
   const icons = iconsByStyle.outline;
   const dist = path.join(directory, "dist");
@@ -81,8 +68,6 @@ export async function build({ iconsByStyle, directory, packageApis }) {
   await buildElements(dist, iconsByStyle);
   await writeManifest(dist, iconsByStyle);
   await Bun.write(path.join(dist, "package-exports.js"), packageExportsSource(packageApis));
-  // The Lucide migration CLI is hand-written in src/ and reads the generated
-  // manifest, package exports, and deprecated Lucide aliases next to it.
   for (const file of ["cli.js", "migrate-lucide.js"]) {
     await Bun.write(path.join(dist, file), Bun.file(path.join(directory, "src", file)));
   }
@@ -96,16 +81,12 @@ export async function build({ iconsByStyle, directory, packageApis }) {
   await Bun.write(path.join(skills, "vadivam-icons/SKILL.md"), Bun.file(path.join(root, skillFile)));
 }
 
-// Deprecated Lucide names and the canonical icon each one now points to, by
-// icon name and by component name.
 function lucideAliasesSource(aliases, icons) {
   const componentNames = new Map(icons.map((icon) => [icon.name, icon.componentName]));
   const componentAliases = Object.fromEntries(Object.entries(aliases).map(([alias, name]) => [pascalCase(alias), componentNames.get(name)]));
   return `// Deprecated Lucide names and the canonical icon each one now points to.\nexport const lucideAliases = ${JSON.stringify(aliases)};\nexport const lucideComponentAliases = ${JSON.stringify(componentAliases)};\n`;
 }
 
-// Each icon is listed once, as its outline, with its twin in every other style
-// under that style's id.
 async function writeManifest(dist, iconsByStyle) {
   const twinStyles = Object.values(styles).filter((style) => style.entryDirectory);
   const twins = Object.fromEntries(twinStyles.map((style) => [style.id, new Map(iconsByStyle[style.id].map((icon) => [icon.name, icon]))]));
@@ -113,8 +94,6 @@ async function writeManifest(dist, iconsByStyle) {
     ...icon,
     ...Object.fromEntries(twinStyles.map((style) => {
       const twin = twins[style.id].get(icon.name);
-      // The package ships a style's SVGs in its entry, such as solid/icons,
-      // not under the repository's source folder.
       return [style.id, { svgPath: entryPath(style, `icons/${twin.fileName}`), svg: twin.svg, iconNode: twin.iconNode }];
     })),
   }));

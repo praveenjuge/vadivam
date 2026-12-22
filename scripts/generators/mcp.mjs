@@ -4,14 +4,8 @@ import { styleIds, styles, svgField } from "../icon-styles.mjs";
 import { iconCategories, lucideRankings } from "../icon-source.mjs";
 import { root } from "../lib/paths.mjs";
 
-/**
- * The browser-safe modules the server shares with the docs site: the copy
- * formats and the modules they read.
- */
 export const sharedModules = ["snippets.mjs", "packages.mjs", "package-names.mjs", "icon-styles.mjs"];
 
-// The MCP server's hand-written modules live in packages/vadivam-mcp/src and
-// import `./data.js` and the shared modules, which only exist in dist.
 export async function build({ iconsByStyle, directory }) {
   const dist = path.join(directory, "dist");
   const source = path.join(directory, "src");
@@ -34,7 +28,6 @@ export async function build({ iconsByStyle, directory }) {
     categories,
     ...Object.fromEntries(styleIds.filter((id) => svgsByStyle[id].has(name)).map((id) => [svgField(styles[id]), svgsByStyle[id].get(name)])),
   }));
-  // Lucide's popularity ranks break ties when suggest_icons ranks matches.
   const { icons: rankings } = await lucideRankings();
   const names = new Set(data.map((icon) => icon.name));
   const ranks = Object.fromEntries(

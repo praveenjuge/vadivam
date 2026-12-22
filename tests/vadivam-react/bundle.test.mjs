@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { bundle } from "../helpers.mjs";
 
-// tests/frameworks/bundle.test.mjs covers named imports, Icon, and
-// createVadivamIcon for every package; these are React's own entries.
 const policyBytes = (result) => result.bytesFrom(/vadivam-react\/dist\/runtimePolicy\.js$/);
 
 describe("vadivam-react bundles", () => {
@@ -23,8 +21,6 @@ describe("vadivam-react bundles", () => {
 
   test("the runtime shared by built-in icons stays within its size budget", async () => {
     const { bytesFrom } = await bundle(`export { Activity } from "vadivam-react";\n`, { external: ["react"], minify: true });
-    // About 5.2 KB minified while built-in icons carried the sanitizer; about
-    // 1.8 KB without it.
     const runtime = bytesFrom(/vadivam-react\/dist\/(?!icons\/)/);
     expect(runtime).toBeGreaterThan(0);
     expect(runtime).toBeLessThan(2500);

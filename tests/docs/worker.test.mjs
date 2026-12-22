@@ -12,13 +12,7 @@ import { mcpToolNames } from "../helpers.mjs";
 const clientDir = fromRoot(docsPaths.client);
 const serverDir = fromRoot(docsPaths.server);
 
-// Regression: a custom pages/404.astro makes Blume skip generating the
-// Markdown and JSON 404 twins, so agents that asked a missing URL for
-// text/markdown got the HTML shell. The deploy wrapper only swaps the 404
-// shell for dist/client/404.md and dist/client/404.json files that exist.
-// Verify the build output, not just source files: the agent-friendly-404
-// check needs a Markdown body with recovery links, and the JSON twin is
-// an RFC 9457 problem document.
+// Blume skips the Markdown and JSON 404 twins when pages/404.astro exists.
 describe("docs 404 twins", () => {
   test("Markdown twin explains the error and links to recovery targets", async () => {
     const file = path.join(clientDir, "404.md");
@@ -43,7 +37,6 @@ describe("docs 404 twins", () => {
     expect(config.assets.directory).toBe("../client");
     const routes = config.assets.run_worker_first;
     expect(routes).toContain("/*");
-    // The exclusion rules must not bypass the Worker for a missing page.
     expect(routes).not.toContain("!/*");
     expect(routes).not.toContain("!/**/*.html");
   });
@@ -68,7 +61,6 @@ describe("renamed icon pages", () => {
   });
 });
 
-// The root config, which `bun run deploy` and Cloudflare Workers Builds deploy.
 describe("built docs Worker", () => {
   let server;
   let origin;
@@ -94,7 +86,6 @@ describe("built docs Worker", () => {
   afterAll(async () => {
     if (!server) return;
     server.stdin.end();
-    // A server that never finished starting can't close itself.
     const timer = setTimeout(() => server.kill(), 10_000);
     await server.exited;
     clearTimeout(timer);

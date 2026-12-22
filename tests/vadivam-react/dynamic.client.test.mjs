@@ -19,11 +19,9 @@ describe("DynamicIcon (client)", () => {
       })
     );
 
-    // Fallback is shown before the lazy import resolves.
     expect(container.querySelector('[data-testid="fb"]')).not.toBeNull();
     expect(container.querySelector("svg")).toBeNull();
 
-    // The icon resolves and replaces the fallback.
     await waitFor(() => {
       expect(container.querySelector("svg")).not.toBeNull();
     });
@@ -31,7 +29,6 @@ describe("DynamicIcon (client)", () => {
   });
 
   test("renders the fallback for an unknown name and never an svg", async () => {
-    // A valid icon beside it shows when lazy loads have had time to finish.
     const { container } = render(
       createElement(
         "div",

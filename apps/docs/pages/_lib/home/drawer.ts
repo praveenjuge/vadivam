@@ -1,6 +1,3 @@
-// The drawer that opens over the grid for one icon: its code, previews,
-// customizer, and copy and download actions, with prev/next through what's
-// on screen.
 import { pascalCase, pathIconSvg, styles } from "../../../../../scripts/icon-styles.mjs";
 import {
   bindCustomizer,
@@ -63,8 +60,6 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
 
   const selectedEntry = () => (selected ? grid.entryByName.get(nameOf(selected)) : undefined);
 
-  // Rebuilt from the icon's path data; the build checks this matches the
-  // manifest. Null while the icon's solid paths are still loading.
   const currentIcon = (): IconRef | null => {
     const entry = selectedEntry();
     const paths = entry && grid.paths(entry);
@@ -84,8 +79,6 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
     showStrokeSettings(drawer, grid.style);
     const icon = currentIcon();
     if (!icon) {
-      // Stepping in solid can reach a chunk that hasn't loaded yet. Clear
-      // the last icon's code and previews so they never show under this name.
       drawerCode.replaceChildren();
       for (const preview of drawer.querySelectorAll("[data-icon-preview]")) preview.replaceChildren();
       const entry = selectedEntry();
@@ -98,8 +91,6 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
     for (const button of tabButtons) button.setAttribute("aria-selected", String(button.dataset.tab === activeTab));
   };
 
-  // Prev/next follow what's on screen by entry, so they never force
-  // unrendered matches into the DOM.
   const selectedIndex = () => {
     const entry = selectedEntry();
     return entry ? search.visibleEntries().indexOf(entry) : -1;
@@ -157,7 +148,6 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
 
   browser.addEventListener("click", (event) => {
     const mouse = event as MouseEvent;
-    // Modified clicks (new tab/window) follow the real /icons/<name> link.
     if (mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey || mouse.button !== 0) return;
     const card = cardFrom(event);
     if (!card) return;
@@ -221,7 +211,6 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
 
   wireMenus(drawer);
 
-  // Keep the grid's last rows reachable above the open drawer.
   const syncClearance = () => {
     explorer.style.paddingBottom = drawer.hasAttribute("data-open") ? `${drawer.offsetHeight + 24}px` : "";
   };
@@ -234,7 +223,6 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
     openObserver.disconnect();
   });
 
-  // Swipe the drawer down to close it on touch screens.
   let dragStart: number | null = null;
   for (const zone of [document.querySelector<HTMLElement>("#drawerHandle"), document.querySelector<HTMLElement>("#drawerHeader")]) {
     zone?.addEventListener("pointerdown", (event) => {
@@ -258,19 +246,15 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
     endDrag();
     if (distance > 80) close();
   }, { signal });
-  // The browser cancels the pointer when it takes the touch over as a
-  // scroll; reset without closing so no stale drag follows later touches.
+  // The browser cancels the pointer when a touch becomes a scroll.
   addEventListener("pointercancel", () => {
     if (dragStart !== null) endDrag();
   }, { signal });
 
-  // The customizer shares its settings with the icon pages through localStorage.
   const customizer = drawer.querySelector<HTMLElement>("[data-customizer]");
   if (customizer) bindCustomizer(customizer, store);
   document.querySelector<HTMLDetailsElement>("#drawerCustomize")!.open = matchMedia("(min-width: 768px)").matches;
 
-  // A filter swaps which grid is on screen, so move the selection to the
-  // matching tile there (or leave it alone when the icon is filtered out).
   const followSelection = () => {
     if (!selected) return;
     const entry = grid.entryByName.get(nameOf(selected));
@@ -288,13 +272,11 @@ export function createDrawer({ grid, search, store, templates, version, hideTool
     selectedEntry,
     render,
     followSelection,
-    /** A style change rebuilds the tile the drawer follows and the icon it shows. */
     restyle() {
       followSelection();
       if (selected) drawerOpenPage.href = iconPagePath(nameOf(selected), grid.style);
       render();
     },
-    /** `/?icon=name` opens the drawer on that icon. */
     openLinked() {
       const name = new URLSearchParams(location.search).get("icon");
       const card = name ? grid.entryByName.get(name)?.card : null;

@@ -11,10 +11,9 @@ import { eventually, expectSafeIconMarkup, svgAttributes, unsafeIconNode } from 
 
 const names = await iconNames();
 
-// Lit SSR output includes its hydration comments; assertions match around them.
+// Lit's SSR output includes hydration comments.
 const litMarkup = async (template) => collectResult(render(template));
 
-// A Qwik JSX node's children as a flat list of nodes.
 const childNodes = (node) => [node.children].flat(Infinity).filter(Boolean);
 
 describe("vadivam-lit", () => {

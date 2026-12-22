@@ -5,7 +5,7 @@ import { npmPackages } from "./packages.mjs";
 const registry = "https://registry.npmjs.org";
 const attempts = 3;
 const retryDelayMs = 15_000;
-// npm can take well over five minutes to serve a version it has accepted.
+// npm can take over five minutes to serve a version it has accepted.
 const verifyTimeoutMinutes = 30;
 const verifyIntervalMs = 15_000;
 
@@ -25,8 +25,8 @@ function failureReason({ stdout, stderr }) {
     .join("\n");
 }
 
-// Signing provenance sometimes fails with "an equivalent entry already exists
-// in the transparency log". A new `npm publish` signs with a new key and passes.
+// Signing can fail with "an equivalent entry already exists in the transparency
+// log". A new publish signs with a new key.
 export async function publishPackage(label, cwd, { publish = npmPublish, delayMs = retryDelayMs } = {}) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     let reason;

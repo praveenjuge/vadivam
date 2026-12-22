@@ -6,9 +6,7 @@ import { createEntries, searchIcons, type IconEntry } from "./catalog";
 import type { PluginToUiMessage, UiToPluginMessage } from "./protocol";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-// The grid's width; ui.css reads it as --columns.
 const COLUMNS = 6;
-// About three screens of icons; more render as the list scrolls near its end.
 const BATCH_SIZE = 180;
 const LOAD_MORE_DISTANCE = 480;
 
@@ -23,7 +21,6 @@ const lucideSwap = element<HTMLButtonElement>("#lucide-swap");
 const styleButtons = [...document.querySelectorAll<HTMLButtonElement>(".style-switch [data-style]")];
 
 const entries = createEntries(index.icons, new Map(index.categories));
-// Buttons are built once per icon and reused, so a keystroke only moves existing nodes.
 const buttons = new Map<string, HTMLButtonElement>();
 let visible: IconEntry[] = [];
 let renderedCount = 0;
@@ -44,7 +41,6 @@ const send: (message: UiToPluginMessage) => void = postToPlugin;
 
 const paintAttributes = [...new Set(Object.values(styles).flatMap((each) => Object.keys(each.paint)))];
 
-// Points a preview at its style's sprite symbol and paints it like that style's icon files.
 function drawPreview(svg: SVGElement, name: string): void {
   for (const attribute of paintAttributes) svg.removeAttribute(attribute);
   for (const [attribute, value] of Object.entries(styles[style].paint)) svg.setAttribute(attribute, String(value));

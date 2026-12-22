@@ -85,7 +85,6 @@ describe("vadivam browser API", () => {
     expect(root.querySelector("svg").getAttribute("aria-label")).toBe("Activity");
     expect(root.querySelector("svg").getAttribute("aria-hidden")).toBeNull();
 
-    // A label that will not be rendered does not count.
     root.innerHTML = '<i data-vadivam="activity"></i>';
     createIcons({ icons: { Activity }, root, attrs: { "aria-label": undefined } });
     expect(root.querySelector("svg").getAttribute("aria-label")).toBeNull();
@@ -130,7 +129,6 @@ describe("vadivam browser API", () => {
 });
 
 describe("<vadivam-icon>", () => {
-  // The element loads its icon module asynchronously, then swaps in the <svg>.
   const rendered = (element, check = (svg) => expect(svg.querySelector("path")).not.toBeNull()) =>
     eventually(() => {
       const svg = element.shadowRoot.querySelector("svg");

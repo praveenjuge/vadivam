@@ -24,8 +24,6 @@ async function choose(harness: Figma, iconName: string, style = "outline"): Prom
   return page(harness).selection[0];
 }
 
-// A layer as Lucide's Figma plugin or library leaves it: a square of red,
-// 1.5px strokes named after the icon.
 function lucideLayer(harness: Figma, type: string, name: string, size = 24): MockNode {
   const vector = harness.create("VECTOR", { strokes: red, strokeWeight: 1.5 });
   return harness.create(type, { name, width: size, height: size, children: [vector] }, page(harness));
@@ -98,7 +96,6 @@ describe("inserting and replacing icons", () => {
     const harness = start();
     const component = await choose(harness, "search");
     harness.instanceOf(component);
-    // Choosing while the icon just inserted is selected places the next one beside it, so reselect it.
     page(harness).selection = [];
     page(harness).selection = [component];
     await choose(harness, "star");
@@ -175,7 +172,6 @@ describe("swapping Lucide icons", () => {
     const label = harness.create("FRAME", { name: "search", children: [harness.create("TEXT")] }, page(harness));
     const notSquare = lucideLayer(harness, "FRAME", "heart");
     notSquare.width = 40;
-    // A square button with a filled background and an icon inside is UI, not an icon.
     const button = lucideLayer(harness, "FRAME", "search");
     button.insertChild(0, harness.create("RECTANGLE", { fills: [{ type: "SOLID", color: { r: 0, g: 0, b: 1 } }] }));
     Object.assign(arrow, { x: 12, layoutGrow: 1 });
@@ -263,8 +259,7 @@ describe("package", () => {
   });
 
   test("watch mode rebuilds ui.html when the stylesheet changes", async () => {
-    // esbuild compares the contents of a file saved seconds before the build,
-    // so touching one that was just edited or checked out goes unnoticed.
+    // esbuild can miss a touch on a file saved seconds before the build.
     const stylesheet = `${pluginRoot}/src/ui.css`;
     const { atime, mtime } = await Bun.file(stylesheet).stat();
     const minuteAgo = new Date(Date.now() - 60_000);
@@ -272,7 +267,6 @@ describe("package", () => {
     const child = Bun.spawn(["bun", "scripts/build.mjs", "--watch"], { cwd: pluginRoot, stdout: "pipe", stderr: "inherit" });
     const chunks = child.stdout.pipeThrough(new TextDecoderStream())[Symbol.asyncIterator]();
     let output = "";
-    // Resolves once `pattern` has appeared `times` times in the build's output.
     const seen = async (pattern: string, times: number) => {
       while (output.split(pattern).length - 1 < times) {
         const { done, value } = await chunks.next();
@@ -287,7 +281,6 @@ describe("package", () => {
       utimesSync(stylesheet, now, now);
       await seen("wrote dist/ui.html", 2);
     } finally {
-      // Restore the time only once the watcher is gone, or it would rebuild again.
       child.kill();
       await child.exited;
       utimesSync(stylesheet, atime, mtime);

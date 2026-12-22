@@ -321,7 +321,6 @@ describe("migrate-lucide", () => {
   });
 
   test("package-exports lists every name each package's type declarations export", async () => {
-    // The declarations of each package's root and /dynamic entries, as built.
     const declarations = {
       vadivam: ["index.d.ts"],
       "vadivam-angular": ["types/vadivam-angular.d.ts"],

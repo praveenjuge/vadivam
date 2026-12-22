@@ -1,6 +1,3 @@
-// The icon pipeline's commands: optimize the source SVGs, check them, and
-// build every package, the registry, and the web assets from them.
-// Usage: bun scripts/icons.mjs <optimize|check|build|font-codepoints|og|outputs>
 import path from "node:path";
 import { optimize } from "svgo";
 import { reattachEnds, smoothCorners } from "./corner-smoothing.mjs";
@@ -41,7 +38,6 @@ const categoryTablePattern =
 const packageReadmes = targets.map((target) => [target, path.join(root, target.directory, "README.md")]);
 const packageFamilyPattern = /(<!-- vadivam-packages:start -->\r?\n)[\s\S]*?(\r?\n<!-- vadivam-packages:end -->)/;
 
-/** Committed files the icon commands rewrite, which CI and the pre-commit hook check. */
 export const committedOutputs = [
   ...Object.values(styles).map(sourceDirectory),
   ...iconCountFiles,
@@ -70,9 +66,7 @@ const svgoConfig = {
   ],
 };
 
-// Solid icons take their paint from the root, so a shape the source leaves
-// unpainted is dropped before its fill="none" is stripped and it turns to ink.
-// Unused ids are cleaned up first, since SVGO skips a shape that has one.
+// SVGO skips a shape that has an id, so unused ids go first.
 const filledSvgoConfig = {
   ...svgoConfig,
   plugins: [
@@ -97,29 +91,22 @@ function optimizeSvg(svg, file, config = svgoConfig) {
 const pathPattern = /(<path\b[^>]*\sd=")([^"]*)("[^>]*>)/g;
 const mapPathData = (svg, map) => svg.replace(pathPattern, (_match, prefix, d, suffix) => `${prefix}${map(d)}${suffix}`);
 
-// SVGO drops the move after a closepath when the next subpath starts where
-// the last one began; WebKit draws some of those from the wrong point. A lineto
-// right after the move is written the way SVGO writes it, so optimizing again
-// changes nothing.
+// SVGO drops the move after a closepath, and WebKit then draws some subpaths
+// from the wrong point.
 function restoreSubpathMoves(d) {
   return d.replace(subpathWithoutMove, "$1m0 0").replace(/([zZ]m0 0)l(?=\d|\.)/g, "$1 ").replace(/([zZ]m0 0)l(?=-)/g, "$1");
 }
 
-// The optimized shapes inside the style's root, without the paint attributes
-// the root now sets, validated.
 function withStyleRoot(optimized, file, style, paint) {
-  // SVGO writes a self-closing root when every shape was dropped.
+  // SVGO writes a self-closing root when it drops every shape.
   assert(optimized.includes("</svg>"), `${file}: optimized SVG is missing root`);
   const normalized = iconSvg(style, svgInner(mapPathData(optimized, restoreSubpathMoves)).replace(paint, "").trim());
   validateSvgContent(normalized, file, style);
   return normalized;
 }
 
-// Outline artwork may not be filled, and solid artwork may not be stroked:
-// either would be lost when the root attributes are rewritten.
 function assertSourcePaint(svg, file, style) {
   const paint = style.stroked ? "@fill" : "@stroke";
-  // The root counts too: its paint is inherited by every shape.
   const visit = (current) => {
     const value = current[paint];
     assert(
@@ -143,11 +130,7 @@ export function normalizeSvg(svg, file, style = styles.outline) {
   return style.stroked ? normalizeStrokedSvg(svg, file, style) : normalizeFilledSvg(svg, file, style);
 }
 
-// SVGO turns Figma's circular curves into arcs, so rounded corners can be
-// found and smoothed; a last pass compacts the rewritten path data. Strokes
-// Figma split apart are joined first, and SVGO runs again on the joined
-// outline, so smoothing sees whole corners. Only path data is swapped; every
-// other attribute stays for validation to judge.
+// SVGO turns Figma's circular curves into arcs, so it runs before smoothing.
 function normalizeStrokedSvg(svg, file, style) {
   const replacePaths = (content, paths) => {
     let index = 0;
@@ -171,19 +154,15 @@ function normalizeStrokedSvg(svg, file, style) {
 
 const pathKit = await loadPathKit();
 
-// Filled artwork has no strokes to join or trim, so it is only compacted and
-// its rounded corners smoothed, like an outline's.
 function normalizeFilledSvg(svg, file, style) {
   let optimized = optimizeSvg(svg, file, filledSvgoConfig);
-  // The root's fill-rule replaces each shape's own, so a path Figma fills by
-  // nonzero winding is redrawn first to fill the same area by evenodd.
   const rootRule = optimized.match(/<svg\b[^>]*>/)?.[0].match(/\sfill-rule="([^"]*)"/)?.[1];
   optimized = optimized.replace(pathPattern, (match, prefix, d, suffix) => {
     const rule = match.match(/\sfill-rule="([^"]*)"/)?.[1] ?? rootRule ?? "nonzero";
     const converted = rule === "evenodd" ? null : evenOddPathData(pathKit, d);
     return converted ? `${prefix}${converted}${suffix}` : match;
   });
-  // SVGO can turn a smoothed curve back into an arc, so repeat until stable.
+  // SVGO can turn a smoothed curve back into an arc.
   for (let pass = 0; pass < 4; pass += 1) {
     const next = optimizeSvg(mapPathData(optimized, smoothCorners), file);
     if (next === optimized) break;
@@ -207,8 +186,6 @@ export function updateIconCountMarkers(content, count) {
   return updated;
 }
 
-// The categories table lists each category with its icon count, linked to the
-// homepage filter, so the docs page stays in step with the set.
 function categoryTable(names) {
   const rows = iconCategories.map(({ id, title, description = "" }) => {
     const count = names.filter((name) => lucideMetadata.icons[name]?.categories.includes(id)).length;
@@ -224,7 +201,6 @@ export function updateCategoryTableMarkers(content, names) {
   );
 }
 
-// Each package README links every other package in scripts/packages.mjs.
 export function updatePackageFamilyMarkers(content, target) {
   assert(packageFamilyPattern.test(content), `missing vadivam-packages markers in the ${target.packageName} README`);
   const family = targets.filter((other) => other !== target).map((other) => `[${other.label}](${registryUrl(other)})`);
@@ -287,7 +263,6 @@ async function build() {
   for (const style of Object.values(styles)) iconsByStyle[style.id] = await readIcons(style);
   const names = iconsByStyle.outline.map((icon) => icon.name);
   validateStyleTwins(Object.fromEntries(Object.entries(iconsByStyle).map(([id, icons]) => [id, icons.map((icon) => icon.name)])));
-  // The MCP data ranks icons by the Lucide rankings, so they must be for the pinned release.
   await validateLucidePins(names);
   await assertIconNodesPassRuntimePolicy(Object.values(iconsByStyle).flat());
   await synchronizeDocCounts(names);

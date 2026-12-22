@@ -37,7 +37,6 @@ const indexExports = (icons) => [
   { from: "./types.js", types: ["IconDefinition", "IconName", "IconNode", "SVGElementType", "VadivamIcon", "VadivamProps"] },
 ];
 
-/** Every name the root entry exports besides the icons; DynamicIcon is its own .astro module. */
 export const apiExports = exportedNames(indexExports([]));
 
 export async function build({ iconsByStyle, directory }) {
@@ -56,7 +55,6 @@ async function buildAstroEntry(dist, icons, style) {
     absolute: "absoluteStrokeWidth",
   }));
   const helpers = [mergeClassesSource, isLabelledSource, ...(style.stroked ? [scaledStrokeWidthSource] : [])].map((source) => `${source({ typeScript: true })}\n`).join("");
-  // Each style entry trusts the nodes generated with it.
   await writeTrustedIconNodes(dist);
   await write(dist, "types.d.ts", `import type { HTMLAttributes } from "astro/types";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? 'HTMLAttributes<"svg">' : 'Omit<HTMLAttributes<"svg">, "stroke-width">'} { name?: string; size?: string | number; color?: string;${style.stroked ? ' strokeWidth?: string | number; "stroke-width"?: string | number; absoluteStrokeWidth?: boolean;' : ""} title?: string; iconNode?: IconNode; }\nexport interface IconDefinition { name: string; iconNode: IconNode; }\nexport type VadivamIcon = (_props: VadivamProps) => unknown;\nexport type IconName = ${iconNameType(icons)};\n`);
   await write(dist, "defaultAttributes.js", `export default ${defaultAttributesSource(style)};\n`);

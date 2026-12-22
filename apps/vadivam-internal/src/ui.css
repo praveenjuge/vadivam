@@ -62,8 +62,6 @@ code {
 
 .subtle { color: var(--muted); }
 
-/* Header */
-
 .header {
   position: relative;
   display: grid;
@@ -127,8 +125,6 @@ h1 {
   transition: width 240ms ease-out;
 }
 
-/* Tabs */
-
 .tabs {
   display: flex;
   padding: 0 6px;
@@ -178,8 +174,6 @@ h1 {
   color: var(--on-brand);
   background: var(--danger-rule);
 }
-
-/* Panels */
 
 .panel {
   display: flex;
@@ -313,8 +307,6 @@ h1 {
   padding: 12px;
   border-top: 1px solid var(--rule);
 }
-
-/* Result lists */
 
 .results {
   flex: 1;
@@ -459,8 +451,6 @@ h1 {
   color: var(--danger);
 }
 
-/* Arrange preview */
-
 .preview-area {
   display: grid;
   gap: 8px;
@@ -491,7 +481,6 @@ h1 {
 
 .preview:empty { display: none; }
 
-/* ui.ts sizes each cell as one canvas grid step and --frame as the icon frame inside it. */
 .preview i {
   display: grid;
   place-items: start;
@@ -508,8 +497,6 @@ h1 {
 .preview i.ghost::before { background: none; box-shadow: inset 0 0 0 1px var(--rule); }
 
 .preview-area p { margin: 0; }
-
-/* Audit and library */
 
 .stats,
 .facts { margin: 0; }
@@ -563,8 +550,6 @@ h1 {
 .remote h2 { margin: 0; font-size: inherit; }
 
 .remote .row .secondary { height: 28px; }
-
-/* Status bar */
 
 .status {
   display: flex;

@@ -1,7 +1,3 @@
-// End-to-end: serve a freshly generated registry locally, install icons with
-// the pinned shadcn CLI into a scratch project, then typecheck and render
-// what it wrote. External network requests from the CLI are blocked; the one
-// shadcn asset the CLI always loads (the base color) is stubbed locally.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import path from "node:path";
 import { $ } from "bun";
@@ -13,7 +9,6 @@ import { repoRoot as root, svgAttributes, tagAttributes, temporaryDirectory } fr
 
 const cli = path.join(root, "node_modules/shadcn/dist/index.js");
 const tsc = path.join(root, "node_modules/typescript/bin/tsc");
-// The shadcn CLI runs on Node, as users run it.
 const node = Bun.which("node");
 if (!node) throw new Error("The shadcn CLI tests need Node on PATH.");
 const picked = icons.filter(({ name }) => ["activity", "arrow-right"].includes(name));
@@ -22,7 +17,6 @@ const pickedSolid = picked.map((icon) => ({ ...icon, svg: icon.solid.svg, iconNo
 let project;
 let server;
 let registryUrl;
-// CLI output of each install, run once before the tests that read it.
 const installs = {};
 
 const fetchGuard = `const realFetch = globalThis.fetch;
@@ -36,8 +30,7 @@ globalThis.fetch = (input, init) => {
 };
 `;
 
-// Async on purpose: the registry server runs in this process, so a
-// synchronous spawn would block it from answering the CLI.
+// A synchronous spawn would block the registry server in this process.
 async function shadcn(...args) {
   const child = Bun.spawn(
     [node, "--import", path.join(project, "fetch-guard.mjs"), cli, ...args, "--cwd", project],

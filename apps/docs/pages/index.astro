@@ -21,8 +21,6 @@ import { buildSnippetTemplates, serializeForScript } from "./_lib/snippet-templa
 const { config } = data;
 
 const codeTabs = [...frameworks.map(({ id, label }) => ({ id, label })), { id: "svg", label: "SVG" }];
-// The hero's sentence names the main packages, each with its logo from
-// public/frameworks, then the tools.
 type HeroLink = { label: string; href: string; logo?: string; logoClass?: string; icon?: "file-code" | "bot"; external?: boolean };
 const heroPackages = [
   ["react", "react"],
@@ -52,22 +50,15 @@ const iconButtonClass =
 const smallCopyClass =
   "grid size-5 flex-none place-items-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-// The vadivam "search" and "x" icons used as affordances in the search field.
-// Their stroke follows `currentColor`, so the wrapper's text color styles them.
 const searchIconSvg = iconsByName.search?.svg ?? "";
 const clearIconSvg = iconsByName.x?.svg ?? "";
 
-// Category filter options after "All": alphabetical, each with its icon count.
 const categoryCounts = new Map<string, number>();
 for (const icon of icons) {
   for (const id of icon.categories) categoryCounts.set(id, (categoryCounts.get(id) ?? 0) + 1);
 }
 const categoryOptions = [...categories].sort((left, right) => left.title.localeCompare(right.title));
 
-// Tiles carry only their path data; size, stroke, and caps come from CSS, and
-// the client rebuilds each icon's SVG from these paths, as does the Solid
-// toggle from the solid paths it fetches. Fail the build if that would not
-// reproduce the manifest exactly.
 const tilePaths = new Map<string, string>();
 for (const icon of icons) {
   if (!icon.solid) throw new Error(`${icon.name} has no solid twin`);
@@ -79,22 +70,16 @@ for (const icon of icons) {
   tilePaths.set(icon.name, svgInner(icon.svg));
 }
 
-// Search placeholder examples, cycled until the visitor types. Fail the build
-// if one is renamed or removed.
 const searchExamples = ["coffee", "rocket", "cat", "calendar", "heart", "cloud", "settings", "palette"];
 for (const name of searchExamples) {
   if (!tilePaths.has(name)) throw new Error(`Search example "${name}" is not in the set`);
 }
 const iconCount = icons.length.toLocaleString("en-US");
 
-// Chunks stack without ragged rows (see `.icon-chunk`), and each one names the
-// file holding its solid paths.
 const chunks = Array.from({ length: Math.ceil(icons.length / gridChunkSize) }, (_, index) =>
   icons.slice(index * gridChunkSize, (index + 1) * gridChunkSize),
 );
 
-// `bun run icons:build` writes these files from the same manifest, so a
-// missing one means the public folder is stale.
 const { searchIndex, solidChunks } = iconDataFiles(icons, categories);
 for (const file of [searchIndex, ...solidChunks]) {
   if (!existsSync(path.join(process.cwd(), "public", file.path))) {
@@ -103,16 +88,12 @@ for (const file of [searchIndex, ...solidChunks]) {
 }
 
 const snippetTemplates = serializeForScript(packStyles(await buildSnippetTemplates(config.codeThemes)));
-// One switch: a click anywhere flips the style, and the active half is shaded.
 const styleSegmentClass =
   "inline-flex items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors group-hover:text-foreground [&>svg]:size-3.5 [&>svg]:flex-none";
 const outlineStyleIcon = iconsByName.square?.svg ?? "";
 const solidStyleIcon = iconsByName.square?.solid?.svg ?? "";
 
-// PageLayout's built-in JSON-LD is disabled so this page can declare the site
-// identity plus the library's software entity in one graph.
 const site = config.site?.replace(/\/$/, "");
-// The catalog changes when an icon does, so date the page by its newest icon.
 const lastModified = [...iconLastmods().values()].sort().at(-1);
 const structuredData = site
   ? {
@@ -172,9 +153,7 @@ const structuredData = site
   structuredDataEnabled={false}
   page={{ title: "Vadivam — 24px outline icons", description: config.description }}
 >
-  {/* Keep the JSON-LD at the top of the body: the icon grid below inlines
-      roughly 1 MB of SVG, and crawlers that truncate the response would
-      otherwise never reach a script placed after it. */}
+  {/* Crawlers that truncate the response must still reach the JSON-LD. */}
   {structuredData && <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />}
 
   <main id="iconExplorer" class="w-full px-4 pb-8 md:px-6">
@@ -215,7 +194,6 @@ const structuredData = site
           <span class="hidden group-data-[state=failed]:inline">Your browser blocked copying. Copy it from below</span>
         </button>
         <span class="sr-only" id="agentPromptStatus" aria-live="polite"></span>
-        {/* Shown, with its text selected, only when the browser refuses the clipboard. */}
         <textarea
           class="mt-3 block h-40 w-full max-w-[62rem] resize-y rounded-lg border border-border bg-muted/40 p-3 font-mono text-[0.75rem] leading-relaxed text-foreground outline-none focus:border-accent"
           id="agentPromptText"
@@ -227,7 +205,6 @@ const structuredData = site
     </header>
 
     <section aria-label="Icon library">
-      {/* Sticky under Blume's 4rem header, so search stays at hand while browsing. */}
       <div class="sticky top-16 z-30 -mx-4 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur md:-mx-6 md:px-6">
         <div class="relative min-w-0 flex-1">
           <span
@@ -294,8 +271,6 @@ const structuredData = site
           {
             chunks.map((chunk, index) => (
               <div class="icon-chunk" data-solid={`/${solidChunks[index]!.path}`}>
-                {/* A click opens the drawer, so hovering a tile shouldn't
-                    prefetch its page the way Astro prefetches other links. */}
                 {chunk.map((icon) => (
                   <a href={`/icons/${icon.name}`} aria-label={icon.name} data-astro-prefetch="false"><svg viewBox="0 0 24 24" set:html={tilePaths.get(icon.name)} /></a>
                 ))}
@@ -442,9 +417,7 @@ const structuredData = site
     import { copyText, createSettingsStore, readTemplates } from "./_lib/icon-tools";
     import { styleFromUrl } from "./_lib/site";
 
-    // Astro's client router swaps pages without reloading, and a bundled
-    // script runs only once, so set the page up on every page load and tear
-    // down the window and document listeners before the next swap.
+    // Astro's client router swaps pages but runs a bundled script once.
     document.addEventListener("astro:page-load", () => {
       if (!document.querySelector("#iconExplorer")) return;
       const lifecycle = new AbortController();
@@ -453,7 +426,6 @@ const structuredData = site
 
       const browser = document.querySelector<HTMLElement>("#iconBrowser")!;
       const store = createSettingsStore();
-      // Search results render in chunks the size of the grid's.
       const chunkSize = Number(browser.style.getPropertyValue("--chunk-size"));
 
       const grid = createGrid(document.querySelector<HTMLElement>("#iconGrid")!, signal);
@@ -473,7 +445,6 @@ const structuredData = site
       search.onFilter(drawer.followSelection);
       styleSwitch.onChange(drawer.restyle);
 
-      // The grid previews the customizer's stroke width and color live.
       store.subscribe((settings) => {
         browser.style.setProperty("--icon-stroke", String(settings.strokeWidth));
         if (settings.color === iconDefaults.color) browser.style.removeProperty("--icon-color");
@@ -490,7 +461,6 @@ const structuredData = site
         try {
           await copyText(agentPromptText.value);
         } catch {
-          // Clipboard access can be refused; show the prompt selected so it can be copied by hand.
           copied = false;
           agentPromptText.hidden = false;
           agentPromptText.focus();
@@ -508,8 +478,6 @@ const structuredData = site
       });
       signal.addEventListener("abort", () => clearTimeout(agentPromptTimer));
 
-      // Deep links: `/?icon=name` opens the drawer on that icon, and
-      // `/?style=solid` shows the solid icons.
       drawer.openLinked();
       if (styleFromUrl() === "solid") styleSwitch.setStyle("solid", { updateUrl: false });
     });
@@ -522,12 +490,7 @@ const structuredData = site
     overflow-x: clip;
   }
 
-  /* Compact the Shiki-highlighted drawer snippet. The ID selector outranks the
-     shared `.prose` code rules for layout while leaving the theme's colors and
-     transparent background (set with !important) untouched. Blume keeps the code
-     block's horizontal padding on the inner `code` (so long lines scroll past a
-     static pre), so the pre carries only vertical padding — adding horizontal
-     padding here too would double the left inset. */
+  /* Blume pads the inner `code`, so the pre takes only vertical padding. */
   #drawerCode.prose pre.astro-code {
     margin: 0;
     max-height: 9rem;
@@ -539,7 +502,6 @@ const structuredData = site
     scrollbar-width: thin;
   }
 
-  /* The end padding leaves room for the copy button over the first line. */
   #drawerCode.prose pre.astro-code > code {
     padding: 0 4.5rem 0 0.75rem;
   }

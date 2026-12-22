@@ -25,8 +25,6 @@ describe("root wrangler config sync", () => {
   });
 
   test("anchors a relative generated path to the root, not the cwd", () => {
-    // Uses a non-default location so a cwd-anchored resolve would leak the
-    // test runner's working directory into the output paths.
     const config = toRootConfig(generated, {
       rootDir: "/repo",
       generatedPath: "build/server/wrangler.json",
@@ -70,7 +68,6 @@ describe("root wrangler config sync", () => {
     expect(runsWorkerFirst(rootConfig.assets.run_worker_first, MCP_ROUTE)).toBe(true);
     expect(rootConfig.assets.directory).toBe("apps/docs/dist/client");
 
-    // Needs the docs build, which writes the generated config.
     expect(rootConfig).toEqual(toRootConfig(await Bun.file(fromRoot(docsPaths.generatedConfig)).json()));
     expect(await Bun.file(fromRoot(rootConfig.main)).exists()).toBe(true);
     expect((await Bun.file(fromRoot(rootConfig.assets.directory)).stat()).isDirectory()).toBe(true);

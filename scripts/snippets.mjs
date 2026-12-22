@@ -1,6 +1,3 @@
-// Copy formats shared by the docs site, the shadcn registry, and the MCP
-// server, which ships this file with the modules it imports.
-// Browser-safe: imports only browser-safe modules.
 import { attributeString, canvasSize, entryPath, packagePath, paintAttribute, resizeSvg, styleIds, styleOf, styles } from "./icon-styles.mjs";
 import { angularSelectorPrefix, composePackage, dartIconName, iconsOwner, shadcnItemPath, styleEntry } from "./package-names.mjs";
 import { frameworks, siteUrl, targetsById } from "./packages.mjs";
@@ -14,7 +11,6 @@ export const iconDefaults = Object.freeze({
 
 const optionsStyle = (options) => styleOf(options?.style ?? "outline");
 
-/** Resolve options against the defaults, keeping only finite numbers and plain colors. */
 export function resolveOptions(options = {}) {
   const size = Number(options.size);
   const strokeWidth = Number(options.strokeWidth);
@@ -29,7 +25,6 @@ export function resolveOptions(options = {}) {
   };
 }
 
-/** The stroke width written into the SVG, matching the components' `absoluteStrokeWidth` math. */
 export function effectiveStrokeWidth(options = {}) {
   const { size, strokeWidth, absoluteStrokeWidth } = resolveOptions(options);
   const value = absoluteStrokeWidth ? (strokeWidth * canvasSize) / size : strokeWidth;
@@ -37,8 +32,6 @@ export function effectiveStrokeWidth(options = {}) {
 }
 
 /**
- * The command that adds a package, with its peers, such as `core` or a
- * framework id. npm packages honor `manager`.
  * @param {string} targetId
  * @param {{ manager?: string, version?: string }} [options]
  */
@@ -50,7 +43,6 @@ export function installCommand(targetId, { manager = "npm", version } = {}) {
   return `${manager} ${manager === "npm" ? "install" : "add"} ${[target.packageName, ...(target.peers ?? [])].join(" ")}`;
 }
 
-/** How to render an icon from a runtime name with a package, in one line for agents. */
 export function dynamicIconUsage(targetId) {
   const { packageName, dynamicIcon } = targetsById[targetId];
   const docs = `${siteUrl}/docs/dynamic-icons`;
@@ -60,7 +52,6 @@ export function dynamicIconUsage(targetId) {
   return `import ${binding} from "${packageName}/dynamic"${directive}. Validate runtime names against iconNames first. ${docs}`;
 }
 
-// Native color literals accept hex colors only; other CSS colors are left out.
 function argbHex(color) {
   const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
   if (!hex) return null;
@@ -81,7 +72,6 @@ function changedProps(options) {
 
 const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/** The non-default props in one framework's attribute syntax, e.g. ` size={32}`. */
 export function propsSource(frameworkId, options) {
   const props = changedProps(options);
   if (frameworkId === "flutter") {
@@ -107,8 +97,7 @@ export function propsSource(frameworkId, options) {
   return props
     .map(([name, value]) => {
       if (frameworkId === "vue") {
-        // The generated Vue components declare plain props, so a bare
-        // attribute would arrive as "" rather than true.
+        // Vue passes a bare attribute to these props as "".
         if (value === true) return `:${kebab(name)}="true"`;
         return typeof value === "number" ? `:${kebab(name)}="${value}"` : `${kebab(name)}="${value}"`;
       }
@@ -123,7 +112,6 @@ export function propsSource(frameworkId, options) {
     .join("");
 }
 
-/** Import-and-render source for one framework and style, given its props source. */
 export function componentSource(frameworkId, componentName, props, styleId = "outline") {
   const framework = targetsById[frameworkId];
   if (!framework?.framework) throw new Error(`Unknown framework: ${frameworkId}`);
@@ -149,12 +137,10 @@ export function componentSource(frameworkId, componentName, props, styleId = "ou
   }
 }
 
-/** Import-and-render snippet for one framework, with only the non-default props. */
 export function componentSnippet(frameworkId, componentName, options = {}) {
   return componentSource(frameworkId, componentName, propsSource(frameworkId, options), optionsStyle(options).id);
 }
 
-/** Apply size, color, and stroke settings to an icon's normalized SVG markup. */
 export function customizeSvg(svg, options = {}) {
   const { size, color } = resolveOptions(options);
   const style = optionsStyle(options);
@@ -171,7 +157,6 @@ const jsxAttributes = {
   class: "className",
 };
 
-/** Inline JSX for an SVG, for pasting into React without a package. */
 export function svgToJsx(svg) {
   return svg
     .trim()
@@ -182,7 +167,6 @@ export function svgToJsx(svg) {
     .replace(/\n\n+/g, "\n");
 }
 
-/** A compact `data:` URI that is safe inside CSS `url("…")`. */
 export function svgDataUri(svg) {
   const encoded = svg
     .trim()
@@ -199,15 +183,13 @@ export function svgBase64(svg) {
   return `data:image/svg+xml;base64,${btoa(binary)}`;
 }
 
-/** A CSS mask so the icon takes the element's text color, at the chosen size and stroke. */
 export function cssMaskSnippet(name, svg, options = {}) {
   const { size } = resolveOptions(options);
-  // The mask only reads alpha, so the stroke color just has to be opaque.
+  // A CSS mask only reads alpha.
   const mask = svgDataUri(customizeSvg(svg, { ...options, color: "#000" }));
   return `.icon-${name} {\n  display: inline-block;\n  width: ${size}px;\n  height: ${size}px;\n  background-color: currentColor;\n  mask: url("${mask}") no-repeat center / contain;\n}`;
 }
 
-// A Tailwind arbitrary-property class: base64 keeps spaces and quotes out of the class name.
 export function tailwindMaskSnippet(svg, options = {}) {
   const { size } = resolveOptions(options);
   const mask = svgBase64(customizeSvg(svg, { ...options, color: "#000" }));
@@ -216,7 +198,6 @@ export function tailwindMaskSnippet(svg, options = {}) {
 
 const iconFile = (name) => `icons/${name}.svg`;
 
-/** An icon's SVG file as the vadivam package exports it, such as `solid/icons/house.svg`. */
 export function iconAssetPath(name, style = "outline") {
   return entryPath(styleOf(style), iconFile(name));
 }
@@ -225,8 +206,6 @@ export function cdnUrl(name, version, style = "outline") {
   return `https://cdn.jsdelivr.net/npm/${targetsById.core.packageName}@${version}/${packagePath(styleOf(style), iconFile(name))}`;
 }
 
-// Points at the package's sprite served from the app's root, with the solid
-// sprite saved as sprite-solid.svg, as the core docs show.
 export function spriteSnippet(name, style = "outline") {
   const { paint, spriteIdPrefix } = styleOf(style);
   const file = style === "outline" ? "sprite.svg" : `sprite-${style}.svg`;
@@ -238,7 +217,7 @@ export function fontSnippet(name, style = "outline") {
   return `<i class="${baseClass} ${glyphClassPrefix}${name}" aria-hidden="true"></i>`;
 }
 
-// Iconify publishes the outline icons only; the copy formats below say so.
+// Iconify publishes the outline icons only.
 export function iconifySnippet(name) {
   return `vadivam:${name}`;
 }
@@ -253,13 +232,6 @@ export function shadcnAddCommand(name, style = "outline") {
 
 const styledSvg = (icon, options) => customizeSvg(icon.svg, options);
 
-/**
- * Every format an icon can be copied as, in the order the MCP server lists
- * them. The docs site's Copy as menu shows the ones that aren't framework
- * snippets; its framework tabs show the rest. `render(icon, options, version)`
- * takes `{ name, componentName, svg }`, where `svg` is the uncustomized markup
- * of `options.style`. `install` is the package the output needs, if any.
- */
 export const copyFormats = Object.freeze(
   [
     { id: "svg", label: "SVG", render: styledSvg },
@@ -285,14 +257,12 @@ export const copyFormats = Object.freeze(
 
 export const copyFormatsById = Object.freeze(Object.fromEntries(copyFormats.map((format) => [format.id, format])));
 
-/** Why a format can't show an icon in a style, or null when it can. */
 export function unsupportedStyle(format, style = "outline") {
   return format.styles.includes(style)
     ? null
     : `${format.label} has ${format.styles.join(" and ")} icons only; use another format for ${style} icons.`;
 }
 
-/** One icon in one copy format; throws for an unknown format or a style the format lacks. */
 export function renderCopyFormat(formatId, icon, options = {}, version) {
   const format = copyFormatsById[formatId];
   if (!format) throw new Error(`Unknown format "${formatId}". Use one of: ${copyFormats.map(({ id }) => id).join(", ")}.`);

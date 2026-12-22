@@ -38,7 +38,6 @@ const indexExports = (icons, shared) => [
   { from: "./types.js", types: ["IconDefinition", "IconName", "IconNode", "SVGElementType", "VadivamIcon", "VadivamProps"] },
 ];
 
-/** Every name the root entry exports besides the icons; DynamicIcon is its own .svelte module. */
 export const apiExports = exportedNames(indexExports([], "./"));
 
 async function writeSvelte(dist, relativePath, source) {
@@ -50,7 +49,6 @@ export async function build({ iconsByStyle, directory }) {
   const dist = path.join(directory, "dist");
   await prepareDist(dist);
   await writeRuntimePolicy(dist);
-  // Provider props come from the outline types, which include stroke props.
   await write(dist, "context.js", `import { getContext, setContext } from "svelte";\nexport const VADIVAM_CONTEXT = Symbol("vadivam-icons");\nexport function setVadivamProps(props) { setContext(VADIVAM_CONTEXT, props); return props; }\nexport function getVadivamContext() { return getContext(VADIVAM_CONTEXT) ?? {}; }\n`);
   await write(dist, "context.d.ts", `import type { VadivamProps } from "./types.js";\nexport declare const VADIVAM_CONTEXT: unique symbol;\nexport declare function setVadivamProps(props: Partial<VadivamProps>): Partial<VadivamProps>;\nexport declare function getVadivamContext(): Partial<VadivamProps>;\n`);
   await writeSvelte(dist, "VadivamProvider.svelte", `<script lang="ts">\n  import { setVadivamProps } from "./context.js";\n  import type { Snippet } from "svelte";\n  import type { VadivamProps } from "./types.js";\n  let { children, size, color, strokeWidth, absoluteStrokeWidth, class: className }: Partial<VadivamProps> & { children: Snippet } = $props();\n  setVadivamProps({\n    get size() { return size; },\n    get color() { return color; },\n    get strokeWidth() { return strokeWidth; },\n    get absoluteStrokeWidth() { return absoluteStrokeWidth; },\n    get class() { return className; }\n  });\n</script>\n{@render children()}\n`);
@@ -67,7 +65,6 @@ async function buildSvelteEntry(dist, icons, style) {
     absolute: "absoluteStrokeWidth ?? context.absoluteStrokeWidth ?? false",
   }).map(([name, value]) => `${name}={${value}}`).join(" ");
   const helpers = [mergeClassesSource, isLabelledSource, ...(style.stroked ? [scaledStrokeWidthSource] : [])].map((source) => `  ${source({ typeScript: true })}\n`).join("");
-  // Each style entry trusts the nodes generated with it.
   await writeTrustedIconNodes(dist);
   await write(dist, "types.d.ts", `import type { Component, Snippet } from "svelte";\nimport type { SVGAttributes } from "svelte/elements";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? "SVGAttributes<SVGSVGElement>" : 'Omit<SVGAttributes<SVGSVGElement>, "stroke-width">'} { name?: string; size?: string | number; color?: string;${strokePropTypes(style)} title?: string; iconNode?: IconNode; children?: Snippet; }\nexport interface IconDefinition { name: string; iconNode: IconNode; }\nexport type VadivamIcon = Component<VadivamProps>;\nexport type IconName = ${iconNameType(icons)};\n`);
   await write(dist, "defaultAttributes.js", `export default ${defaultAttributesSource(style)};\n`);

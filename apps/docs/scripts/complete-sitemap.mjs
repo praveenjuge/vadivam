@@ -64,7 +64,6 @@ export function completeLlmsIndex(markdown, site) {
 }
 
 
-/** Add every icon page to Blume's sitemap.xml and the icon catalog to its llms.txt. */
 export async function completeSitemapFiles() {
   const sitemapPath = path.join(fromRoot(docsPaths.client), "sitemap.xml");
   const llmsPath = path.join(fromRoot(docsPaths.client), "llms.txt");

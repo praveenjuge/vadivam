@@ -1,5 +1,3 @@
-// Client helpers shared by the homepage drawer and the icon pages: customizer
-// settings, highlighted snippets, copy formats, downloads, and menus.
 import { resizeSvg, styleIds, styles, svgPathData } from "../../../../scripts/icon-styles.mjs";
 import { dartIconName } from "../../../../scripts/package-names.mjs";
 import {
@@ -26,15 +24,12 @@ export interface IconSettings {
 export interface IconRef {
   name: string;
   componentName: string;
-  /** The canonical, uncustomized SVG markup. */
   svg: string;
-  /** Default outline. A solid icon is filled, so stroke settings don't apply. */
   style?: IconStyle;
 }
 
 const styleOfIcon = (icon: IconRef) => icon.style ?? defaultStyle;
 
-/** The settings as snippet options for this icon's style. */
 const optionsFor = (icon: IconRef, settings: IconSettings) => ({ ...settings, style: styleOfIcon(icon) });
 
 const urlKeys = { size: "size", strokeWidth: "stroke", color: "color", absoluteStrokeWidth: "absolute" } as const;
@@ -60,14 +55,7 @@ function readUrlSettings(): Partial<IconSettings> {
   return settings;
 }
 
-/**
- * One settings store per page. Settings persist across pages in localStorage;
- * pages that opt into `url` also mirror them into shareable query parameters,
- * which win over the stored values on load.
- */
 export function createSettingsStore({ url = false } = {}) {
-  // A shared link carries the sender's non-default settings, so the values it
-  // leaves out are defaults, not the recipient's saved settings.
   const linked = url ? readUrlSettings() : {};
   let settings: IconSettings = resolveOptions(Object.keys(linked).length > 0 ? linked : readStoredSettings());
   const listeners = new Set<(settings: IconSettings) => void>();
@@ -80,8 +68,6 @@ export function createSettingsStore({ url = false } = {}) {
     }
     history.replaceState(history.state, "", next);
   };
-  // Settings restored from storage show on the page, so the address must carry
-  // them too, or a copied link would show the default icon.
   if (url && !isDefaultSettings(settings)) syncUrl();
 
   return {
@@ -116,13 +102,11 @@ export function readTemplates(id: string): SnippetTemplates | null {
 export const escapeHtml = (value: unknown) =>
   String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char);
 
-/** Text snippet for copying: an SVG for the `svg` tab, else a component snippet. */
 export function snippetText(tab: string, icon: IconRef, settings: IconSettings) {
   const options = optionsFor(icon, settings);
   return tab === "svg" ? customizeSvg(icon.svg, options) : componentSnippet(tab, icon.componentName, options);
 }
 
-/** Highlighted snippet HTML from the build-time templates, with a plain fallback. */
 export function snippetHtml(templates: SnippetTemplates | null, tab: string, icon: IconRef, settings: IconSettings) {
   const fallback = () => `<pre class="astro-code"><code>${escapeHtml(snippetText(tab, icon, settings))}</code></pre>`;
   if (!templates) return fallback();
@@ -147,7 +131,6 @@ export function snippetHtml(templates: SnippetTemplates | null, tab: string, ico
     .split(templates.dartComponent).join(dartIconName(icon.componentName));
 }
 
-/** The Copy as menu: the shared copy formats the framework tabs don't cover, then the names. */
 export const menuFormats = [
   ...copyFormats.filter((format) => !format.framework),
   { id: "name", label: "Icon name", styles: styleIds, render: (icon: { name: string }) => icon.name },
@@ -156,7 +139,6 @@ export const menuFormats = [
 
 const styled = (icon: IconRef, settings: IconSettings) => customizeSvg(icon.svg, optionsFor(icon, settings));
 
-/** The color an exported image uses: the page's text color stands in for `currentColor`. */
 function resolvedColor(settings: IconSettings, element: Element) {
   return settings.color === iconDefaults.color ? getComputedStyle(element).color : settings.color;
 }
@@ -192,7 +174,6 @@ function downloadBlob(blob: Blob, fileName: string) {
 
 export const copyText = (value: string) => navigator.clipboard.writeText(value);
 
-/** Run a Copy as / Download menu action. Returns a status message. */
 export async function runAction(action: string, icon: IconRef, settings: IconSettings, version: string, element: Element) {
   const style = styleOfIcon(icon);
   const baseName = style === defaultStyle ? icon.name : `${icon.name}-${style}`;
@@ -218,7 +199,6 @@ export async function runAction(action: string, icon: IconRef, settings: IconSet
   return `${format.label} copied.`;
 }
 
-/** Anchor every `[popover]` menu under `root` to the button that opened it. */
 export function wireMenus(root: ParentNode) {
   for (const menu of root.querySelectorAll<HTMLElement>("[popover][data-menu]")) {
     menu.addEventListener("toggle", (event) => {
@@ -248,13 +228,11 @@ export function wireMenus(root: ParentNode) {
   }
 }
 
-/** `rgb(…)` to `#rrggbb`, so a color input can show what `currentColor` resolves to. */
 function toHex(color: string) {
   const channels = color.match(/\d+(\.\d+)?/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
   return `#${channels.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Two-way bind a `<Customizer>` element to the settings store. */
 export function bindCustomizer(element: HTMLElement, store: SettingsStore) {
   const input = (name: string) => element.querySelector<HTMLInputElement>(`[data-setting="${name}"]`);
   const output = (name: string) => element.querySelector<HTMLOutputElement>(`[data-output="${name}"]`);
@@ -296,33 +274,22 @@ export function bindCustomizer(element: HTMLElement, store: SettingsStore) {
   });
 }
 
-/** Hide the stroke controls under `root` while a filled (solid) icon is shown. */
 export function showStrokeSettings(root: ParentNode, style: IconStyle = defaultStyle) {
   for (const control of root.querySelectorAll<HTMLElement>("[data-stroke-setting]")) control.hidden = !styles[style].stroked;
 }
 
-/**
- * Paint every `[data-<attribute>]` inside `root` with the customized icon; the
- * attribute value is the preview's pixel size. Icon pages paint Lucide's
- * drawing into `data-lucide-preview` slots the same way.
- */
 export function renderPreviews(root: ParentNode, icon: IconRef, settings: IconSettings, attribute = "icon-preview") {
   for (const preview of root.querySelectorAll<HTMLElement>(`[data-${attribute}]`)) {
     const pixels = Number(preview.getAttribute(`data-${attribute}`)) || settings.size;
-    // A zoomed preview magnifies the icon at the chosen size; a sized preview
-    // renders it at that size, so `absoluteStrokeWidth` adjusts its stroke.
     const options = optionsFor(icon, settings);
     const markup = "zoom" in preview.dataset
       ? resizeSvg(customizeSvg(icon.svg, options), pixels)
       : customizeSvg(icon.svg, { ...options, size: pixels });
-    // Parse as SVG rather than assigning HTML, so URL-provided settings can
-    // only ever become attribute values of this one element.
+    // Settings come from the URL, so they must only ever become attribute values.
     svgParser ??= new DOMParser();
     const svg = svgParser.parseFromString(markup, "image/svg+xml").documentElement;
     preview.replaceChildren(document.importNode(svg, true));
   }
 }
 
-// Created on first use: this module is also imported at build time, where
-// there is no DOM.
 let svgParser: DOMParser | undefined;

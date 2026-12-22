@@ -4,9 +4,6 @@ import { docsPaths, fromRoot, repoRoot } from "./paths.mjs";
 
 export const WORKER_ENTRY = "vadivam-worker.mjs";
 
-// Blume's generated config points at its own Worker and ships it unbundled.
-// Point it at the wrapper instead and make sure the MCP route reaches the
-// Worker before the static assets layer.
 export function withWorkerEntry(config) {
   const next = structuredClone(config);
   if (next.main !== blumeWorkerEntry && next.main !== WORKER_ENTRY) {
@@ -18,8 +15,7 @@ export function withWorkerEntry(config) {
   }
   const routes = next.assets.run_worker_first.filter((rule) => rule !== mcpRoute);
   next.assets.run_worker_first = routes;
-  // Wrangler rejects a rule that another rule already covers, so only add
-  // the route when Blume's rules do not already send it to the Worker.
+  // Wrangler rejects a rule that another rule already covers.
   if (!runsWorkerFirst(routes, mcpRoute)) routes.unshift(mcpRoute);
   if (!runsWorkerFirst(routes, mcpRoute)) {
     throw new Error(`${mcpRoute} is excluded from assets.run_worker_first`);
@@ -27,7 +23,6 @@ export function withWorkerEntry(config) {
   return next;
 }
 
-/** Whether `pathname` matches a Wrangler route glob, where `*` matches any run of characters. */
 function matchesRoute(rule, pathname) {
   const [first = "", ...rest] = rule.replace(/^!/, "").split("*");
   if (!pathname.startsWith(first)) return false;
@@ -42,14 +37,12 @@ function matchesRoute(rule, pathname) {
   return false;
 }
 
-/** Whether `pathname` reaches the Worker before static assets under these rules. */
 export function runsWorkerFirst(routes, pathname) {
   const included = routes.some((rule) => !rule.startsWith("!") && matchesRoute(rule, pathname));
   const excluded = routes.some((rule) => rule.startsWith("!") && matchesRoute(rule, pathname));
   return included && !excluded;
 }
 
-/** Bundle the docs Worker next to Blume's and point the generated config at it. */
 export async function buildDocsWorker() {
   const blumeImport = `./${blumeWorkerEntry}`;
   const result = await Bun.build({
@@ -83,8 +76,6 @@ export async function buildDocsWorker() {
   );
 }
 
-// Keys Wrangler writes into its generated config that only make sense next to
-// that generated file; keeping them at the root would point back into dist.
 export const GENERATED_ONLY_KEYS = [
   "configPath",
   "userConfigPath",
@@ -92,9 +83,7 @@ export const GENERATED_ONLY_KEYS = [
   "definedEnvironments",
 ];
 
-// Cloudflare Workers Builds and `bun run deploy` run `wrangler deploy` from
-// the repository root, so the root config must mirror Blume's generated
-// config with paths rewritten relative to the root.
+// Cloudflare Workers Builds runs `wrangler deploy` from the repository root.
 export function toRootConfig(
   generated,
   { rootDir = repoRoot, generatedPath = docsPaths.generatedConfig, pathModule = path } = {},
@@ -102,7 +91,6 @@ export function toRootConfig(
   const config = structuredClone(generated);
   for (const key of GENERATED_ONLY_KEYS) delete config[key];
 
-  // Anchor relative paths to rootDir, never process.cwd().
   const generatedDirectory = pathModule.dirname(pathModule.resolve(rootDir, generatedPath));
   const toRootRelative = (target) =>
     pathModule

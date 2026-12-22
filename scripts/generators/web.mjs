@@ -5,8 +5,6 @@ import { iconCategories, sourceDirectory } from "../icon-source.mjs";
 import { docsPublicDirectory } from "../lib/paths.mjs";
 import { iconDataDir, iconDataFiles } from "../web-data.mjs";
 
-// The docs site serves each style's SVGs under its source folder's name, plus
-// the homepage's lazily loaded search index and solid path chunks.
 export async function buildWebAssets(iconsByStyle) {
   for (const style of Object.values(styles)) {
     const directory = path.join(docsPublicDirectory, style.sourceDirectory);

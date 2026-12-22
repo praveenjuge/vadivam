@@ -4,13 +4,8 @@ import { lucideAliases, lucideComponentAliases } from "./lucide-aliases.js";
 import { icons } from "./manifest.js";
 import { lucidePackages, manualLucidePackages, packageExports, siteUrl } from "./package-exports.js";
 
-// Every Vadivam icon keeps its Lucide name, and each framework package mirrors
-// the matching Lucide package's API with Lucide renamed to Vadivam. So moving
-// over is a package rename plus `Lucide` -> `Vadivam` in imported identifiers.
-// The package names come from scripts/packages.mjs, through package-exports.js.
 export const packageMap = lucidePackages;
 
-// Packages whose API differs enough that they need a hand migration.
 const manualPackages = manualLucidePackages;
 
 export const guideUrl = `${siteUrl}/docs/migrate-from-lucide`;
@@ -27,7 +22,6 @@ const skippedDirectories = new Set([
 const dependencyFields = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 
 const iconNames = new Set(icons.map((icon) => icon.name));
-// Every name each package exports, from the lists its generator wrote.
 const componentNames = icons.map((icon) => icon.componentName);
 const exportsByPackage = new Map(
   Object.entries(packageExports).map(([packageName, { names, iconAliases }]) => [
@@ -41,8 +35,6 @@ const exportsByPackage = new Map(
 );
 
 const specifierPattern = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\.mock\s*\(\s*)(["'])([^"'\n]+)\2/g;
-// Named bindings taken from a Vadivam package: imports, re-exports, and
-// destructured require() calls. `separator` joins a name to its local name.
 const bindingLists = [
   { kind: "import", separator: " as ", pattern: /\bimport\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']/g },
   { kind: "export", separator: " as ", pattern: /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']/g },
@@ -56,7 +48,6 @@ function splitSpecifier(specifier) {
   return { name: parts.slice(0, length).join("/"), subpath: parts.slice(length).join("/") };
 }
 
-/** The Vadivam specifier for a Lucide one, or a reason it cannot be mapped. */
 export function mapSpecifier(specifier) {
   const { name, subpath } = splitSpecifier(specifier);
   if (manualPackages[name]) return { manual: `${name}: ${manualPackages[name]}` };
@@ -75,7 +66,6 @@ export function mapSpecifier(specifier) {
   return { manual: `${specifier}: no Vadivam equivalent for this subpath` };
 }
 
-/** The canonical export for a deprecated Lucide one: AlertCircleIcon -> CircleExclamationPointIcon. */
 function canonicalExport(name) {
   const [, prefix, base, suffix] = name.match(/^(Vadivam)?(\w+?)(Icon)?$/) ?? [];
   const canonical = base && Object.prototype.hasOwnProperty.call(lucideComponentAliases, base) && lucideComponentAliases[base];
@@ -89,16 +79,10 @@ const renameIdentifier = (identifier) =>
 
 const blank = (span) => span.replace(/[^\n]/g, " ");
 
-// The text with strings, template-literal text, and comments blanked out, at
-// the same offsets, so their brackets and commas don't count as code. Code in
-// a template's `${...}` stays, so an object there is still checked.
 function blankQuoted(text) {
   return scanCode(text, 0, false).output;
 }
 
-// Where the ' or " string opening at text[position] ends, or -1 when that
-// quote can't open one: a string never follows a name (`Don't` in JSX text),
-// and one without a closing quote on its line is JSX text too.
 function stringEnd(text, position) {
   if (position > 0 && /[\w$]/.test(text[position - 1])) return -1;
   const quote = text[position];
@@ -107,8 +91,6 @@ function stringEnd(text, position) {
   return stop < text.length && text[stop] === quote ? stop + 1 : -1;
 }
 
-// Where the regular expression opening at text[position] ends, or -1 when
-// it doesn't close on its line (so the `/` is division or JSX text).
 function regexEnd(text, position) {
   let inClass = false;
   for (let stop = position + 1; stop < text.length && text[stop] !== "\n"; stop += 1) {
@@ -120,23 +102,15 @@ function regexEnd(text, position) {
   return -1;
 }
 
-// Whether a `/` after `previous`, the last code character, opens a regular
-// expression: at the start, after an operator or opening bracket, or after a
-// keyword such as `return`, but not after a value (`total / 2`, `count++ / 2`,
-// TypeScript's `size! / 2`) or JSX `<`.
 const regexCanStart = (previous, output) =>
   previous === "" ||
   (/[(,=:[!&|?{;+\-*%~^]/.test(previous) && !/(?:\+\+|--|[\w$)\]]!)\s*$/.test(output.slice(-64))) ||
   (/[\w$]/.test(previous) &&
     /(?:^|[^\w$.])(?:return|typeof|case|do|else|in|of|void|yield|await|delete|new|instanceof)\s*$/.test(output.slice(-64)));
 
-// Scans code from `position`, blanking strings, regular expressions, and
-// comments. Inside a template's `${...}` (`expression`), it stops after the
-// `}` that closes it.
 function scanCode(text, position, expression) {
   let output = "";
   let depth = 0;
-  // The last code character, "" at the start; a string or regex is a value.
   let previous = "";
   while (position < text.length) {
     const character = text[position];
@@ -174,8 +148,6 @@ function scanCode(text, position, expression) {
   return { output, position };
 }
 
-// Blanks the template literal opening at text[position], keeping the code in
-// its `${...}` expressions.
 function scanTemplate(text, position) {
   let output = " ";
   position += 1;
@@ -199,20 +171,11 @@ function scanTemplate(text, position) {
   return { output, position };
 }
 
-// Whether the identifier at text[start, end) sits where a shorthand property
-// would (`{ LucideBell }`, `{ a, LucideBell = X }`), where renaming it also
-// renames the key. Telling an object from JSX or a template expression needs a
-// parser, so this only flags it; a JSX attribute (`icon={LucideBell}`) and a
-// template expression (`${LucideBell}`) are left out. `text` has its strings
-// and comments blanked (blankQuoted), so `{ /* icon */ LucideBell }` and
-// `{ face: ":)", LucideBell }` still count.
 function looksLikeShorthand(text, start, end) {
-  // A name inside a blanked string or comment isn't code.
   if (text.slice(start, end).trim() === "") return false;
   const before = text.slice(0, start).match(/([{,])\s*$/);
   if (!before || !/^\s*(?:[},]|=(?![=>]))/.test(text.slice(end))) return false;
   if (before[1] === ",") {
-    // Only inside braces: `[LucideBell, LucideHome]` and call arguments aren't objects.
     let depth = 0;
     for (let position = start - 1; position >= 0; position -= 1) {
       const character = text[position];
@@ -227,14 +190,10 @@ function looksLikeShorthand(text, start, end) {
   return !/(?:[\w$-]=|\$)$/.test(text.slice(0, start - before[0].length));
 }
 
-/**
- * Rewrite one source file. Returns the new text, how many edits it made, and
- * warnings for anything left to migrate by hand.
- */
 export function migrateSource(text, { styles = false } = {}) {
   const warnings = [];
   let changes = 0;
-  // Lucide renders `lucide lucide-<name>` classes; Vadivam renders `vadivam vadivam-<name>`.
+  // Lucide renders `lucide lucide-<name>` classes.
   const migrateCss = (css) =>
     css.replace(/\.lucide(?=[\s.,:#[>+~{)-]|$)/g, () => {
       changes += 1;
@@ -242,7 +201,6 @@ export function migrateSource(text, { styles = false } = {}) {
     });
   if (styles) return { text: migrateCss(text), changes, warnings };
   let migrated = false;
-  // Vue, Svelte, Astro, and HTML files carry their own <style> blocks.
   let output = text.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (match, open, css, close) => `${open}${migrateCss(css)}${close}`);
   output = output.replace(specifierPattern, (match, prefix, quote, specifier) => {
     const mapped = mapSpecifier(specifier);
@@ -256,11 +214,6 @@ export function migrateSource(text, { styles = false } = {}) {
     return `${prefix}${quote}${mapped.specifier}${quote}`;
   });
   if (migrated) {
-    // Only names taken from Lucide are renamed. An imported `LucideBell` becomes
-    // `VadivamBell` here and in the file's uses; a deprecated name imports the
-    // canonical icon under the old local name (`House as Home`) so the file's
-    // strings and JSX text stay as written. A re-export keeps its public name
-    // (`VadivamBell as LucideBell`) so the module's importers keep working.
     const renames = new Map();
     for (const { kind, separator, pattern } of bindingLists) {
       output = output.replace(pattern, (statement, names) =>
@@ -279,11 +232,6 @@ export function migrateSource(text, { styles = false } = {}) {
     if (renames.size > 0) {
       const shorthands = new Set();
       const code = blankQuoted(output);
-      // Rewritten import and export statements, quoted strings, and object or
-      // destructuring keys (`{ LucideBell: x }`) stay as they are. A local
-      // `export { LucideBell }` keeps its public name (`VadivamBell as
-      // LucideBell`); other identifier uses, but not property reads, take the
-      // new name.
       output = output.replace(
         /\bimport\s+(?:type\s+)?(?:[\w$]+\s*,?\s*)?(?:\*\s+as\s+[\w$]+|\{[^}]*\})?\s*from\s*["'][^"']*["']|\bexport\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*["'][^"']*["']|\bexport\s*(?:type\s*)?\{([^}]*)\}|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|(?<=[{,]\s*)[A-Za-z_$][\w$]*(?=\s*:(?!:))|(?<![\w$.])([A-Za-z_$][\w$]*)/g,
         (match, exportList, identifier, offset) => {
@@ -309,13 +257,10 @@ export function migrateSource(text, { styles = false } = {}) {
       );
       warnings.push(...shorthands);
     }
-    // A mock factory lists the module's export names, which this can't safely rewrite.
     if (/\.mock\s*\(\s*["']vadivam[^"']*["']\s*,/.test(output)) {
       warnings.push("a test mock factory for a Vadivam package: check that its keys use Vadivam export names");
     }
   }
-  // The core package's createIcons() reads data-vadivam instead of data-lucide,
-  // and only knows current names (`home` is `house`).
   output = output.replace(/\bdata-lucide=(?:(["'])([a-z0-9-]+)\1)?/g, (match, quote, name) => {
     changes += 1;
     return name ? `data-vadivam=${quote}${lucideAliases[name] ?? name}${quote}` : "data-vadivam=";
@@ -333,7 +278,6 @@ export function migrateSource(text, { styles = false } = {}) {
   return { text: output, changes, warnings };
 }
 
-/** Rename Lucide dependencies in a package.json, keeping key order and formatting. */
 export function migratePackageJson(text, version) {
   let manifest;
   try {
@@ -385,7 +329,6 @@ async function* walk(target) {
   }
 }
 
-/** Migrate every supported file under `targets`. Writes only when `write` is true. */
 export async function migrateLucide(targets, { write = false, version }) {
   const files = [];
   for (const target of targets) {

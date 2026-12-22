@@ -6,10 +6,9 @@ import { metadataFiles, root } from "./lib/paths.mjs";
 const lucideMetadataPath = path.join(root, metadataFiles.lucide);
 const lucideAliasesPath = path.join(root, metadataFiles.aliases);
 
-// Lucide 1.25 renamed this canonical SVG without retaining alias metadata.
+// Lucide 1.25 renamed this icon without an alias.
 const missingDeprecatedAliases = { "circle-euro-sign": "circle-euro" };
 
-/** Every deprecated Lucide name and the canonical icon it now points to, sorted. */
 export function lucideAliases({ deprecatedAliases }) {
   return new Map(
     [...Object.entries(missingDeprecatedAliases), ...deprecatedAliases].sort(([left], [right]) => left.localeCompare(right)),
@@ -41,9 +40,8 @@ async function readLucideGroups(checkout) {
   return groups;
 }
 
-// Since 1.65, Lucide metadata can inherit tags and categories with
-// `$extends:<icon>`, and pull shared tags with `$group:<group>`. Expand them in
-// place the way Lucide's build does, keeping the first occurrence of each value.
+// Since 1.65, Lucide metadata inherits tags and categories with `$extends:<icon>`
+// and pulls shared tags with `$group:<group>`.
 function resolveField(name, field, allMetadata, groups, stack = new Set()) {
   if (stack.has(name)) throw new Error(`Lucide metadata extends itself in a cycle: ${name}`);
   stack.add(name);
@@ -65,12 +63,6 @@ function resolveField(name, field, allMetadata, groups, stack = new Set()) {
   return [...new Set(expanded)];
 }
 
-/**
- * Read canonical names, tags, categories, and deprecated aliases from a Lucide
- * release checkout. Only canonical names are published as icons; the deprecated
- * aliases feed the Figma maintenance plugin's rename tooling and the
- * `vadivam migrate-lucide` codemod, which renames alias imports.
- */
 export async function readLucideCheckout(checkout) {
   const directory = path.resolve(checkout);
   const iconsDirectory = path.join(directory, "icons");
@@ -106,8 +98,6 @@ export async function readLucideCheckout(checkout) {
       tags: [...new Set(tags.map((tag) => tag.trim().toLowerCase()))],
       categories: [...new Set(iconCategories)],
     };
-    // Lucide also keeps a few live aliases, such as `bold` for `letter-b`.
-    // Vadivam publishes canonical names only, so those rename the same way.
     for (const alias of metadata.aliases ?? []) {
       if (nameSet.has(alias.name)) {
         throw new Error(`Deprecated Lucide alias is also canonical: ${alias.name}`);
@@ -123,13 +113,9 @@ export async function readLucideCheckout(checkout) {
   return { version: await checkoutVersion(directory), names: canonicalNames, categories, icons, deprecatedAliases };
 }
 
-/** Writes the tags and categories of the drawn icons, and every deprecated alias. */
 export async function writeLucideMetadata(catalog) {
   const { version, categories, icons } = catalog;
-  // Only drawn icons get an entry, so a Lucide release can be pinned before
-  // every new name has a Vadivam drawing. Rerun after adding icons.
   const drawn = new Set(names(path.join(root, styles.outline.sourceDirectory), "svg"));
-  // One line per icon keeps diffs reviewable when Lucide retags an icon.
   const iconLines = Object.keys(icons)
     .filter((name) => drawn.has(name))
     .sort()

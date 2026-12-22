@@ -20,7 +20,6 @@ const PLUGIN_DATA_KEY = "vadivam";
 const PLUGIN_DATA_SCHEMA = 1;
 const catalog = new Map(icons.map((icon) => [icon.name, icon]));
 const names = iconNames(catalog.keys(), lucideAliases);
-// Selections are scanned on every change, so stop after this many layers.
 const MAX_SCAN_NODES = 5000;
 const SHAPE_TYPES = new Set(["VECTOR", "LINE", "ELLIPSE", "RECTANGLE", "POLYGON", "STAR", "BOOLEAN_OPERATION"]);
 const ICON_LAYER_TYPES = new Set(["FRAME", "GROUP", "COMPONENT", "INSTANCE"]);
@@ -54,17 +53,14 @@ function reportError(error: unknown): void {
   post({ type: "error" });
 }
 
-// Outline components carry no style, as before solid icons existed.
 function iconMetadata(name: string, style: IconStyle): string {
   return JSON.stringify({ schema: PLUGIN_DATA_SCHEMA, iconName: name, ...(style === "solid" ? { style } : {}) });
 }
 
-// A solid component is named after its icon with a `-solid` suffix.
 function componentName(name: string, style: IconStyle): string {
   return style === "solid" ? `${name}-solid` : name;
 }
 
-// Plugin data is private to this plugin, so it is always JSON this plugin wrote.
 function taggedIconName(node: BaseNode & PluginDataMixin): string | null {
   const value = node.getPluginData(PLUGIN_DATA_KEY);
   if (!value) return null;
@@ -117,8 +113,6 @@ function applyStrokePaint(node: ChildrenMixin, paints: readonly Paint[] | null):
   for (const child of geometryNodes(node)) child.strokes = clonePaints(paints);
 }
 
-// An icon's color is its stroke when outline and its fill when solid, so a
-// replacement moves the color across when the style changes.
 function iconPaint(node: ChildrenMixin): Paint[] | null {
   return uniformPaint(node, "strokes") ?? uniformPaint(node, "fills");
 }
@@ -166,7 +160,7 @@ function copyLayoutContext(
   target.y = source.y;
   target.visible = source.visible;
   target.locked = source.locked;
-  // Groups carry no constraints, so copy each property the source has.
+  // Groups have no constraints.
   if ("rotation" in source) target.rotation = source.rotation;
   if ("opacity" in source) target.opacity = source.opacity;
   if ("blendMode" in source) target.blendMode = source.blendMode;
@@ -258,13 +252,9 @@ function applyStrokeWeight(node: ChildrenMixin, weight: number | null): void {
 
 const visiblePaints = (node: BaseNode, key: "fills" | "strokes"): boolean => {
   const paints = key in node ? (node as unknown as Record<string, unknown>)[key] : [];
-  // Mixed paints are something drawn, so they count as visible.
   return !Array.isArray(paints) || paints.some((paint: Paint) => paint.visible !== false && paint.opacity !== 0);
 };
 
-// A square, stroke-only drawing, like an icon pasted from Lucide or placed
-// from its Figma library. A button or tile named "search" has a filled
-// background somewhere, so it is never mistaken for one.
 function isOutlineIcon(node: SceneNode & ChildrenMixin): boolean {
   if (Math.abs(node.width - node.height) > 0.5 || node.width < 8 || node.width > 256) return false;
   if (visiblePaints(node, "fills")) return false;
@@ -303,11 +293,6 @@ interface LucideMatch {
   iconName: string;
 }
 
-/**
- * Lucide icons in or under the selection, in layer order, outermost first.
- * Instances of a local Lucide component that is also selected are left out:
- * redrawing the component updates them.
- */
 async function findLucideIcons(roots: readonly SceneNode[]): Promise<LucideMatch[]> {
   const matches: LucideMatch[] = [];
   const seen = new Set<string>();
@@ -319,14 +304,13 @@ async function findLucideIcons(roots: readonly SceneNode[]): Promise<LucideMatch
     seen.add(node.id);
     visited += 1;
     if (ICON_LAYER_TYPES.has(node.type) && "children" in node) {
-      // Deprecated Lucide names, such as `home`, still name icons in older designs.
       const iconName = names.icon(node.name);
       if (iconName && isOutlineIcon(node) && !insideInstance(node) && !(await isVadivamIcon(node))) {
         matches.push({ node, iconName });
         continue;
       }
     }
-    // Layers inside an instance can't be replaced on their own.
+    // Figma can't replace a layer inside an instance.
     if (node.type !== "INSTANCE" && "children" in node) {
       for (let index = node.children.length - 1; index >= 0; index -= 1) stack.push(node.children[index]!);
     }
@@ -354,8 +338,6 @@ figma.on("selectionchange", () => {
   postLucideSelection().catch(reportError);
 });
 
-// Each Lucide layer becomes the first Vadivam component for its icon or an
-// instance of it, keeping the layer's size, stroke color and weight, and place.
 function swapLayer(
   node: SceneNode & ChildrenMixin,
   icon: CatalogIcon,
@@ -375,7 +357,6 @@ function swapLayer(
       replacement.resize(node.width, node.height);
     } else {
       resizeIcon(replacement, node.width, node.height);
-      // Instances of other sizes scale the glyph rather than pin it to a corner.
       for (const child of replacement.children) {
         if ("constraints" in child) child.constraints = { horizontal: "SCALE", vertical: "SCALE" };
       }
@@ -389,7 +370,6 @@ function swapLayer(
     if (!replacement.removed) replacement.remove();
     throw error;
   }
-  // Only a component that made it into the document is reused for repeats.
   if (replacement.type === "COMPONENT") components.set(icon.name, replacement);
   return replacement;
 }
@@ -401,14 +381,11 @@ async function swapLucideIcons(): Promise<void> {
   const swapped: SceneNode[] = [];
   const failed: string[] = [];
   let firstError: unknown;
-  // A layer that can't be swapped is skipped and reported; the rest still
-  // swap, and the whole batch is one undo step.
   for (const { node, iconName } of matches) {
     const icon = catalog.get(iconName)!;
     const name = node.name;
     try {
       if (node.type === "COMPONENT") {
-        // A local Lucide component keeps its instances: its glyph is redrawn in place.
         const weight = uniformStrokeWeight(node);
         replaceComponentGlyph(node, icon, "outline");
         applyStrokeWeight(node, weight);

@@ -9,20 +9,14 @@ const resolve = (specifier) => Bun.resolveSync(specifier, import.meta.dir);
 const exists = (file) => Bun.file(file).exists();
 const packageName = (id) => targetsById[id].packageName;
 const aliases = (name) => [pascalCase(name), `${pascalCase(name)}Icon`, `Vadivam${pascalCase(name)}`];
-// The names a module exports, read without running it, for entries that
-// import .svelte or .astro components only their compilers can load.
 const exportedNames = async (specifier) =>
   new Set(new Bun.Transpiler({ loader: "js" }).scan(await Bun.file(resolve(specifier)).text()).exports);
-// The declaration file a package's export map names for one icon subpath.
 async function iconTypes(name, subpath) {
   const manifestPath = resolve(`${name}/package.json`);
   const { exports } = await Bun.file(manifestPath).json();
   return (icon) => path.join(path.dirname(manifestPath), exports[subpath].types.replaceAll("*", icon));
 }
 
-// How this file checks each npm framework package: plain ESM it can import,
-// or component files a compiler loads. Angular gets its own checks below, and
-// React, React Native, Lit, and Qwik have their own test files.
 const importable = ["vue", "preact", "solid"];
 const componentFiles = ["svelte", "astro"];
 const testedElsewhere = ["angular", "react", "react-native", "lit", "qwik"];

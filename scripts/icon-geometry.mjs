@@ -1,11 +1,3 @@
-// Geometry helpers for Vadivam's 24px icons.
-//
-// The path parser is a small, dependency-free implementation of the SVG path
-// grammar (M L H V C S Q T A Z, absolute and relative). Every source icon is
-// SVGO output made only of <path> elements, so a full SVG library would add a
-// dependency for no extra coverage. Relative commands, shorthand curves, and
-// H/V lines are normalized to absolute L, C, Q, and A segments.
-
 
 const argCounts = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
 const numberPattern = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
@@ -29,7 +21,7 @@ function tokenize(d) {
       continue;
     }
     if (!command) throw new Error(`Path data must start with a command: ${d}`);
-    // Arc flags are single characters and may be written without separators.
+    // The SVG grammar lets an arc flag run into the next number.
     const isFlag = command.toUpperCase() === "A" && (argIndex % 7 === 3 || argIndex % 7 === 4);
     if (isFlag) {
       if (char !== "0" && char !== "1") throw new Error(`Invalid arc flag in: ${d}`);
@@ -46,10 +38,6 @@ function tokenize(d) {
   return tokens;
 }
 
-/**
- * Parse path data into subpaths of absolute segments.
- * Each segment is { type: "L" | "C" | "Q" | "A", from, to, ... } with points as [x, y].
- */
 export function parsePath(d) {
   const tokens = tokenize(d);
   const subpaths = [];
@@ -186,7 +174,6 @@ const format = (value) => {
 };
 const point = ([x, y]) => `${format(x)} ${format(y)}`;
 
-/** Path data for subpaths in the form `parsePath` returns. */
 export function serializePath(subpaths) {
   return subpaths
     .map((subpath) => {
@@ -206,7 +193,7 @@ export function serializePath(subpaths) {
     .join("");
 }
 
-// SVG arc endpoint parameterization to center parameterization (SVG 1.1 F.6.5).
+// SVG 1.1 F.6.5.
 export function arcCenter(segment) {
   const [x1, y1] = segment.from;
   const [x2, y2] = segment.to;
@@ -251,7 +238,6 @@ function polylineLength(points) {
   return total;
 }
 
-/** Points along a segment, including both endpoints. */
 export function sampleSegment(segment, steps = 32) {
   const points = [];
   if (segment.type === "L") return [segment.from, segment.to];
@@ -288,7 +274,6 @@ export function sampleSegment(segment, steps = 32) {
   return points;
 }
 
-/** Points along a subpath spaced no more than `spacing` apart. */
 export function sampleSubpath(subpath, spacing = 0.1) {
   const points = [subpath.start];
   for (const segment of subpath.segments) {
@@ -334,7 +319,6 @@ function numbers(value) {
     .map(Number);
 }
 
-/** Path data for any allowed shape element, so stroke checks see every element alike. */
 export function elementPathData(tag, attrs) {
   const value = (name) => Number(attrs[name] ?? 0);
   if (tag === "path") return String(attrs.d ?? "");
@@ -353,10 +337,6 @@ export function elementPathData(tag, attrs) {
   return "";
 }
 
-/**
- * Centerline points that bound one SVG shape element, given its tag and
- * geometry attributes (unprefixed names such as `d`, `cx`, or `points`).
- */
 function elementPoints(tag, attrs) {
   const value = (name) => Number(attrs[name] ?? 0);
   if (tag === "path") {
@@ -394,11 +374,6 @@ function elementPoints(tag, attrs) {
   return [];
 }
 
-/**
- * Bounding box of the ink for a list of [tag, attrs] shape elements. With round
- * caps and joins, the stroke reaches exactly half the stroke width past the
- * centerline in every direction.
- */
 export function inkBounds(elements, strokeWidth = 2) {
   const points = elements.flatMap(([tag, attrs]) => elementPoints(tag, attrs));
   if (points.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) {
@@ -409,7 +384,6 @@ export function inkBounds(elements, strokeWidth = 2) {
   return { minX: box.minX - half, minY: box.minY - half, maxX: box.maxX + half, maxY: box.maxY + half };
 }
 
-/** Classify a coordinate as on the integer grid, on a half pixel, or elsewhere. */
 export function gridClass(value, tolerance = 0.01) {
   const fraction = Math.abs(value - Math.round(value));
   if (fraction <= tolerance) return "integer";
@@ -419,7 +393,6 @@ export function gridClass(value, tolerance = 0.01) {
 
 const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
 
-/** Detect a closed subpath that is a circle; returns { cx, cy, r } or null. */
 export function detectCircle(subpath, tolerance = 0.06) {
   if (!subpath.closed && !samePoint(subpath.start, lastPoint(subpath))) return null;
   if (subpath.segments.some((segment) => segment.type === "L" && segmentLength(segment) > 0.05)) return null;
@@ -456,10 +429,6 @@ function roundedRectDistance(x, y, box, r) {
   return outside + Math.min(Math.max(qx, qy), 0) - r;
 }
 
-/**
- * Detect a closed, axis-aligned rectangle with equal corner radii (a circle is
- * excluded). Returns { x, y, width, height, r } or null.
- */
 export function detectRoundedRect(subpath, tolerance = 0.06) {
   if (!subpath.closed && !samePoint(subpath.start, lastPoint(subpath))) return null;
   const straight = subpath.segments.filter((segment) => segment.type === "L" && segmentLength(segment) > 0.05);
@@ -469,12 +438,10 @@ export function detectRoundedRect(subpath, tolerance = 0.06) {
   const width = box.maxX - box.minX;
   const height = box.maxY - box.minY;
   if (width < 0.5 || height < 0.5) return null;
-  // A smoothed corner can use a whole side, leaving no straight run on it.
   if (straight.length === 0) {
     const smoothed = smoothedRectCorners(subpath, box, [width / 2, height / 2], tolerance);
     return smoothed ? { x: box.minX, y: box.minY, width, height, ...smoothed } : null;
   }
-  // Each straight side lies on the box edge; the gap to the corner is the radius.
   const radii = [];
   for (const { from, to } of straight) {
     if (near(from[1], to[1], 1e-3) && (near(from[1], box.minY, 1e-3) || near(from[1], box.maxY, 1e-3))) {
@@ -495,11 +462,6 @@ export function detectRoundedRect(subpath, tolerance = 0.06) {
   return smoothed ? { ...rect, ...smoothed } : null;
 }
 
-/**
- * Corners of a rectangle drawn with smoothed corners (cubic, arc, cubic): four
- * equal arcs, each centered r in from its box corner, whose straight sides stop
- * (1 + smoothing) × r short of the corner. Returns { r, smoothing } or null.
- */
 function smoothedRectCorners(subpath, box, gaps, tolerance) {
   const arcs = subpath.segments.filter((segment) => segment.type === "A");
   const cubics = subpath.segments.filter((segment) => segment.type === "C");
@@ -522,12 +484,6 @@ function smoothedRectCorners(subpath, box, gaps, tolerance) {
   return { r, smoothing: Math.round(smoothing * 100) / 100 };
 }
 
-/**
- * Stroke ends that stop 0.3–2px short of another stroke's centerline. With a
- * 2px stroke the two overlap without meeting and render as a blob. An end
- * already past the other centerline is an overhang drawn on purpose, and is
- * not counted. Returns [{ point, distance }].
- */
 export function shortStrokeEnds(subpaths) {
   const samples = subpaths.map((subpath) => sampleSubpath(subpath, 0.05));
   const lengths = samples.map((points) => points.length * 0.05);
@@ -543,7 +499,6 @@ export function shortStrokeEnds(subpaths) {
         if (lengths[other] < 0.1) return;
         points.forEach((sample, position) => {
           const d = Math.hypot(sample[0] - point[0], sample[1] - point[1]);
-          // The stroke's own body counts only where it folds back toward this end.
           if (other === index) {
             const along = (atStart ? position : points.length - 1 - position) * 0.05;
             if (along <= Math.max(4, 3 * d)) return;

@@ -38,17 +38,12 @@ const LIBRARY_PADDING = 24;
 const LIBRARY_NAME = "Vadivam Icons";
 const LIBRARY_DATA_KEY = "vadivam-internal";
 const LIBRARY_SCHEMA = 1;
-// The manifest's relaunch button; Figma starts the plugin with it as figma.command.
 const SYNC_COMMAND = "sync-library";
 const allowedIconNames = new Set(lucideIconNames);
 
 let settings: PluginSettings = DEFAULT_SETTINGS;
-// The last catalog read from GitHub or npm, reused when its icons are added.
 let remoteCatalog: RemoteCatalog | null = null;
-// Ranked Lucide icons with no frame yet, most popular first.
 let candidates: readonly LucideIconRanking[] = [];
-// The style the catalog was last scanned for; the drawn icons change when the
-// current page moves to the other style.
 let scannedStyle: IconStyle | null = null;
 
 figma.showUI(__html__, { width: UI_WIDTH, height: UI_HEIGHT, themeColors: true });
@@ -59,7 +54,6 @@ function pluginData(value: Record<string, unknown>): string {
   return JSON.stringify({ schema: LIBRARY_SCHEMA, ...value });
 }
 
-// Plugin data is private to this plugin, so it is always JSON this plugin wrote.
 function readPluginData(node: BaseNode): Record<string, unknown> | null {
   const value = node.getPluginData(LIBRARY_DATA_KEY);
   if (!value) return null;
@@ -86,7 +80,6 @@ async function loadSettings(): Promise<PluginSettings> {
   try {
     stored = (await figma.clientStorage.getAsync(SETTINGS_KEY)) ?? {};
   } catch {
-    // Settings are a convenience, so unreadable storage must not keep the plugin from opening.
   }
   return {
     batchSize: clampCount("batchSize", stored.batchSize) ?? DEFAULT_SETTINGS.batchSize,
@@ -102,15 +95,11 @@ async function saveSettings(next: Partial<PluginSettings>): Promise<void> {
 
 type IconContainer = FrameNode | ComponentNode | InstanceNode;
 
-// Solid icons live on their own page, one whose name contains "Solid", with
-// frames named like their outline twins. Names, missing icons, and the audit
-// are scoped to the pages of the current page's style.
 function pageStyle(page: PageNode): IconStyle {
   return /\bsolid\b/i.test(page.name) ? "solid" : "outline";
 }
 
 declare const loaded: unique symbol;
-/** The current style's pages, once their content is loaded; only `loadStylePages` makes one. */
 type LoadedPages = readonly PageNode[] & { readonly [loaded]: true };
 
 async function loadStylePages(): Promise<LoadedPages> {
@@ -131,12 +120,10 @@ function isIconFrame(node: SceneNode): node is IconContainer {
   return isIconContainer(node) && isIconSized(node);
 }
 
-// Top-level 24×24 icon frames on this page, whether or not their names are current.
 function pageIconFrames(): IconContainer[] {
   return figma.currentPage.children.filter(isIconFrame);
 }
 
-/** The icon a frame or file name means: its Lucide icon, or else its kebab-case name. */
 function iconKey(name: string): string {
   return lucideNames.icon(name) ?? layerNameKey(name);
 }
@@ -153,8 +140,6 @@ function publishPageStatus(): void {
   });
 }
 
-// Icon frames on the style's pages, by the icon each one is. Synchronous, so
-// callers can check and then edit without another message running in between.
 function iconFramesByName(pages: LoadedPages): Map<string, IconContainer[]> {
   const frames = new Map<string, IconContainer[]>();
   for (const page of pages) {
@@ -185,7 +170,6 @@ function missingIcons(pages: LoadedPages): LucideIconRanking[] {
   return rankedLucideIcons.filter((icon) => !drawn.has(icon.name));
 }
 
-// Recounts the drawn icons after anything that adds or renames frames.
 function publishCatalog(pages: LoadedPages, scan = false): void {
   candidates = missingIcons(pages);
   postCatalog(scan);
@@ -218,7 +202,6 @@ interface LibraryTag {
   style: IconStyle;
 }
 
-// Components tagged before solid icons existed have no style and are outline.
 function libraryTag(node: ComponentNode): LibraryTag | null {
   const data = readPluginData(node);
   if (data?.kind !== "icon" || typeof data.name !== "string") return null;
@@ -263,7 +246,6 @@ function createLibraryComponent(icon: CatalogIcon, style: IconStyle): ComponentN
   return createIconComponent(icon, style, (component) => tagLibraryComponent(component, icon, style));
 }
 
-// Swaps a node's layers for a 24×24 SVG's layers; the node itself and its settings stay.
 function replaceArtwork(target: FrameNode | ComponentNode, svg: string): void {
   const source = figma.createNodeFromSvg(svg);
   if (!isIconSized(source)) {
@@ -312,8 +294,6 @@ function createIconLibrary(): ComponentSetNode {
 }
 
 function updateIconLibrary(componentSet: ComponentSetNode): { added: number; retained: number } {
-  // Keyed by icon and style; existing outline components keep their identity
-  // and gain the Style property, and each solid variant is added beside them.
   const existing = new Map<string, ComponentNode>();
   for (const child of componentSet.children) {
     if (child.type !== "COMPONENT") continue;
@@ -366,8 +346,6 @@ async function readRemoteCatalog(source: RemoteSource, reuse: boolean): Promise<
   return remoteCatalog;
 }
 
-// Every name an icon frame of this style answers to, in any spelling, so
-// "ArrowRight", "arrow_right", and a deprecated alias all count as that icon.
 function fileIconNames(pages: LoadedPages): Set<string> {
   const names = new Set(iconFramesByName(pages).keys());
   for (const page of pages) {
@@ -376,7 +354,6 @@ function fileIconNames(pages: LoadedPages): Set<string> {
   return names;
 }
 
-// Lists icons on GitHub main or npm latest that no icon frame in this file has yet.
 async function checkRemote(sourceValue: unknown): Promise<void> {
   const source = requireRemoteSource(sourceValue);
   const remote = await readRemoteCatalog(source, false);
@@ -384,12 +361,8 @@ async function checkRemote(sourceValue: unknown): Promise<void> {
   post({ type: "remote-checked", source, version: remote.version, missing: remote.names.filter((name) => !present.has(name)) });
 }
 
-// Adds a frame on this page for every icon from the checked source that the file
-// lacks, then sorts the page A–Z like Replace, as one undo step. Existing frames
-// keep their artwork, so edits made in Figma are never overwritten.
 async function addRemote(sourceValue: unknown): Promise<void> {
   const source = requireRemoteSource(sourceValue);
-  // The artwork downloaded is for this page's style, so it lands only here.
   const page = figma.currentPage;
   const remote = await readRemoteCatalog(source, true);
   const pages = await loadStylePages();
@@ -401,7 +374,6 @@ async function addRemote(sourceValue: unknown): Promise<void> {
 
   const added: string[] = [];
   const frames: FrameNode[] = [];
-  // Read again after the downloads; the file may have changed meanwhile.
   const present = fileIconNames(pages);
   for (const icon of icons) {
     if (present.has(icon.name)) continue;
@@ -431,7 +403,6 @@ async function generateFrames(countValue: unknown): Promise<void> {
   if (figma.currentPage !== page) {
     throw new Error(`The page changed while pages loaded; go back to ${page.name} and generate again`);
   }
-  // Recounted from the loaded pages, so icons drawn since the last catalog are skipped.
   const selected = missingIcons(pages).slice(0, count);
   if (selected.length === 0) throw new Error("No missing ranked icons remain");
   const names = selected.map((icon) => icon.name);
@@ -448,9 +419,7 @@ async function generateFrames(countValue: unknown): Promise<void> {
   post({ type: "generated", names });
 }
 
-// Sorts this page's icon frames A–Z into a grid that starts at their top-left corner.
 function layOutIconFrames(columns: number): IconContainer[] {
-  // By the name as spelled, so a deprecated name sorts where it reads until it is renamed.
   const sortKey = (node: SceneNode) => lucideNames.current(node.name) ?? layerNameKey(node.name);
   const icons = pageIconFrames().sort((left, right) => sortKey(left).localeCompare(sortKey(right)));
   if (icons.length === 0) return icons;
@@ -486,7 +455,6 @@ function parseSvgFiles(value: unknown): SvgFile[] {
   });
 }
 
-// Creates an icon frame for an SVG with no matching frame. The caller lays the page out again.
 function addIconFrame(name: string, svg: string): FrameNode {
   const [position] = getBatchPositions(1, settings.columns, pageIconFrames(), figma.viewport.center);
   const frame = createIconFrame(name, position!);
@@ -499,10 +467,6 @@ function addIconFrame(name: string, svg: string): FrameNode {
   return frame;
 }
 
-// Each file replaces the artwork of the 24×24 frames on this page for the same
-// icon; "ArrowRight.svg", "arrow_right.svg", and "arrow-right.svg" all match
-// "arrow-right". Files with no frame get a new one, and the page is sorted A–Z
-// so it lands in place.
 async function replaceIcons(filesValue: unknown): Promise<void> {
   const files = parseSvgFiles(filesValue);
   const pages = await loadStylePages();
@@ -607,7 +571,6 @@ async function renameIcons(renames: unknown): Promise<void> {
   publishRenameIdeas(pages, updates.length);
 }
 
-// Audit issues can point at frames of any size, so look through every top-level node.
 function selectIcon(id: unknown): void {
   const node = figma.currentPage.children.find((child) => child.id === id);
   if (!node) throw new Error("That icon is no longer on this page");
@@ -627,7 +590,6 @@ function nameViolation(name: string): string | null {
   const replacement = lucideNames.replacement(name);
   if (replacement) return `Deprecated Lucide name; use "${replacement}"`;
   const current = lucideNames.current(name);
-  // The frame's name becomes the exported file's name, which must be the exact Lucide name.
   return current ? `Name must be "${current}"` : "Name is not in Lucide";
 }
 
@@ -637,8 +599,6 @@ interface IconAuditResult {
   rounded: number;
 }
 
-// Outline artwork is 2 px round strokes with no fill; solid artwork is filled
-// shapes with no stroke, so a solid page is audited for fills instead.
 function auditIcon(icon: IconContainer, style: IconStyle): IconAuditResult {
   const violations = new Set<string>();
   const check = (failed: boolean, message: string) => {

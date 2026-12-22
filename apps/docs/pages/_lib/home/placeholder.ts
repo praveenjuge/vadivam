@@ -1,6 +1,3 @@
-// Type example queries into the search placeholder until the visitor first
-// focuses or types (or a filter fills the field), then rest for good. Reduced
-// motion, at load or switched on later, keeps it plain.
 export function animatePlaceholder(search: HTMLInputElement, signal: AbortSignal) {
   const examples = search.dataset.examples?.split(" ") ?? [];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -16,7 +13,6 @@ export function animatePlaceholder(search: HTMLInputElement, signal: AbortSignal
   const wait = (ms: number, next: () => void) => {
     if (!stopped) timer = window.setTimeout(next, ms);
   };
-  // Shows the first `length` letters of an example, or the resting text at 0.
   const show = (exampleIndex: number, length: number) => {
     if (search.value) return stop();
     const word = examples[exampleIndex % examples.length]!;

@@ -35,15 +35,12 @@ const indexExports = (icons) => [
   { from: "./types.js", types: ["IconName", "IconNode", "SVGElementType", "VadivamIcon", "VadivamProps"] },
 ];
 
-/** Every name the root and dynamic entries export besides the icons. */
 export const apiExports = [...exportedNames(indexExports([])), ...dynamicExports];
 
 function escapeAttribute(value) {
   return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
-// Built-in icons become static `svg` template literals, so Lit parses each icon
-// once and never sees runtime data inside the geometry.
 function iconMarkup(icon) {
   return icon.iconNode
     .map(([tag, attrs]) => {

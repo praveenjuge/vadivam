@@ -4,9 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { VadivamProvider, createIcon } from "vadivam-react";
 import dynamicIconImports from "vadivam-react/dynamicIconImports";
 
-// Built-in icons render their build-validated nodes without the runtime
-// sanitizer. createIcon still renders through the sanitizing Icon, the path
-// every built-in icon used before, so it is the reference markup.
 const names = Object.keys(dynamicIconImports);
 const sample = [...new Set(["activity", "a-arrow-down", names.at(-1), ...names.filter((_, index) => index % 97 === 0)])];
 const propSets = [

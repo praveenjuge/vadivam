@@ -1,5 +1,3 @@
-// Exercises every public entry point of vadivam-react in a Vite + React build:
-// named exports, aliases, provider, generic Icon, subpaths and dynamic loader.
 import {
   Activity,
   ActivityIcon,

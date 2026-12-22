@@ -1,11 +1,7 @@
-// Skia path ops for icon geometry: loading PathKit, measuring filled areas,
-// and writing path data the way icons:optimize does. Shared by the optimizer
-// (even-odd conversion of filled exports) and the solid drafter.
 import PathKitInit from "pathkit-wasm/bin/pathkit.js";
 
 
-// Skia's stroker and path ops work to a fixed absolute tolerance, which is
-// coarse on a 24px canvas, so every path is worked on at this scale.
+// Skia works to a fixed tolerance, too coarse for a 24px canvas.
 export const scale = 64;
 
 let pathKit;
@@ -27,7 +23,6 @@ function point(cmd) {
   return [cmd[cmd.length - (cmd[0] === CONIC ? 3 : 2)], cmd[cmd.length - (cmd[0] === CONIC ? 2 : 1)]];
 }
 
-// Samples every contour of a command list into polylines.
 export function flatten(cmds, steps = 12) {
   const contours = [];
   let current = null;
@@ -100,9 +95,7 @@ export function insidePolygon([x, y], points) {
   return inside;
 }
 
-// Skia's simplify and path ops return even-odd paths whose contours all wind
-// the same way, so a contour's role comes from how deeply it is nested: even
-// depths are filled, odd depths are holes.
+// Skia's path ops wind every contour the same way.
 export function contourDepths(contours) {
   return contours.map((contour, index) => {
     const probe = contour[0];
@@ -110,7 +103,6 @@ export function contourDepths(contours) {
   });
 }
 
-// The filled area of a simplified path.
 export function area(path) {
   if (!path) return 0;
   const contours = flatten(path.toCmds()).filter((contour) => contour.length > 2);
@@ -123,8 +115,6 @@ export function area(path) {
 }
 
 
-// Path data that fills under the evenodd rule what `d` fills under nonzero, or
-// null when the two rules already fill the same area.
 export function evenOddPathData(PK, d) {
   const nonzero = PK.FromSVGString(d).transform(scale, 0, 0, 0, scale, 0, 0, 0, 1);
   nonzero.setFillType(PK.FillType.WINDING);
@@ -139,7 +129,6 @@ const round = (value) => {
   return Object.is(rounded, -0) ? 0 : rounded;
 };
 
-// Path data with three decimals, as icons:optimize writes it.
 export function toPathData(path) {
   const parts = [];
   const unscaled = path.copy().transform(1 / scale, 0, 0, 0, 1 / scale, 0, 0, 0, 1);
@@ -151,8 +140,6 @@ export function toPathData(path) {
     else if (verb === QUAD) parts.push(`Q${values(4)}`);
     else if (verb === CUBIC) parts.push(`C${values(6)}`);
     else if (verb === CONIC) {
-      // A conic is a rational quadratic; draw it as the cubic that matches
-      // its ends, end tangents, and midpoint.
       const [x1, y1, x2, y2, w] = args;
       const previous = parts.lastPoint;
       const k = (4 * w) / (3 * (1 + w));

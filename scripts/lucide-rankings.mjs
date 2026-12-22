@@ -1,7 +1,3 @@
-// Ranks every canonical Lucide icon by its lucide.dev popularity, for the
-// maintenance plugin's catalog and the MCP server's tie-breaks. Writes
-// metadata/lucide-rankings.json for the Lucide release a checkout is on.
-// Usage: bun run icons:rankings -- /path/to/lucide-checkout
 import path from "node:path";
 import { metadataFiles, root } from "./lib/paths.mjs";
 import { lucideAliases, readLucideCheckout } from "./lucide-metadata.mjs";
@@ -10,8 +6,7 @@ const LUCIDE_ICONS_URL = "https://lucide.dev/icons/";
 const POPULARITY_RANKING = "Lucide icon-page visitors over the last 12 months";
 const rankingsPath = path.join(root, metadataFiles.rankings);
 
-// lucide.dev can trail the newest release by a few days. More unlisted icons
-// than this means the site data changed shape rather than just lagging.
+// lucide.dev trails the newest release by a few days.
 export const MAX_UNLISTED_ICONS = 25;
 
 export function decodeStringLiteral(literal) {
@@ -26,10 +21,8 @@ export function decodeStringLiteral(literal) {
   return Bun.JSON5.parse(`"${json5}"`);
 }
 
-// Ranks every canonical icon by lucide.dev popularity, most popular first.
 export function rankLucideIcons(canonicalNames, deprecatedAliases, sitePopularity) {
   const popularity = new Map(sitePopularity);
-  // A lagging site still lists a renamed icon under its deprecated alias.
   for (const [alias, canonicalName] of deprecatedAliases) {
     const aliasPopularity = popularity.get(alias);
     if (!popularity.has(canonicalName) && aliasPopularity !== undefined) {
@@ -41,7 +34,6 @@ export function rankLucideIcons(canonicalNames, deprecatedAliases, sitePopularit
     throw new Error(`Lucide site is missing ${unlisted.length} canonical icons: ${unlisted.join(", ")}`);
   }
   const icons = canonicalNames
-    // Icons released after the site's last deploy have no visitors yet.
     .map((name) => ({ name, popularity: popularity.get(name) ?? 0 }))
     .sort(
       (left, right) =>

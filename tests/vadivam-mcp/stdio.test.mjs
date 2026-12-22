@@ -6,7 +6,6 @@ import manifest from "../../packages/vadivam-mcp/package.json";
 import { mcpToolNames, repoRoot } from "../helpers.mjs";
 
 const cli = `${repoRoot}/packages/vadivam-mcp/${manifest.bin["vadivam-mcp"]}`;
-// Run the bin the way npx does: with Node when it is installed.
 const runtime = Bun.which("node") ?? process.execPath;
 
 describe("vadivam-mcp CLI", () => {

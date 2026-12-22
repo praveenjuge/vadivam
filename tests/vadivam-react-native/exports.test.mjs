@@ -24,7 +24,7 @@ describe("vadivam-react-native exports", () => {
     expect(Object.keys(iconsBarrel).sort()).toEqual(aliases.sort());
   });
 
-  // Metro does not tree-shake, so a direct import must not reach an icon barrel.
+  // Metro does not tree-shake.
   test("a direct icon import reaches no other icon", async () => {
     const { modules } = await bundle('export { default } from "vadivam-react-native/icons/activity";\n', {
       external: ["react", "react-native-svg"],
@@ -47,7 +47,6 @@ describe("vadivam-react-native exports", () => {
       const alias = await import(`vadivam-react-native/${icon.name}`);
       expect(subpath.default.displayName).toBe(icon.componentName);
       expect(alias.default).toBe(subpath.default);
-      // React keys each element; the geometry is the icon's own.
       const keys = subpath.__iconNode.map(([, attrs]) => attrs.key);
       expect(new Set(keys).size).toBe(keys.length);
       expect(keys.every((key) => typeof key === "string" && key.length > 0)).toBe(true);

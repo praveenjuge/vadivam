@@ -14,7 +14,6 @@ const unsafeRootProps = { // nosemgrep
   dangerouslySetInnerHTML: "<script>alert(1)</script>",
   onload: "alert(1)",
 } as any;
-// Qwik has no lazy DynamicIcon; runtime names resolve through the registry.
 const Dynamic = icons.Airplay;
 
 const App = component$(() => {

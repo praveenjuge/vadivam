@@ -71,10 +71,6 @@ function similarMatches(name: string): string[] {
     .map((match) => match.candidate);
 }
 
-/**
- * Suggests current Lucide names for a layer name. Returns no ideas when the
- * name is already canonical, and only exact ideas when one exists.
- */
 export function suggestRenameIdeas(value: string): RenameIdea[] {
   if (iconNameSet.has(value)) return [];
 
@@ -91,8 +87,6 @@ export function suggestRenameIdeas(value: string): RenameIdea[] {
 
   const key = withoutAffixes(layerNameKey(value));
   if (!key) return [];
-  // Take the best match from each kind first so one kind can't crowd out the
-  // others; loosely similar names only fill the slots left over.
   const groups: Array<[RenameReason, string[]]> = [
     ["reordered", [...(namesByTokenKey.get(tokenKey(key)) ?? [])].sort(byPopularity)],
     ["tag", [...(namesByTag.get(key) ?? [])].sort(byPopularity)],

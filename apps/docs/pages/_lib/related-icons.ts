@@ -9,7 +9,6 @@ interface Profile {
   categories: Set<string>;
 }
 
-// Built once per build and shared by every icon page.
 let profiles: Profile[] | undefined;
 
 const profile = (icon: Icon): Profile => ({
@@ -25,11 +24,6 @@ const overlap = (left: Set<string>, right: Set<string>) => {
   return count;
 };
 
-/**
- * Icons a reader of `name`'s page is likely to want next: variants sharing its
- * base word (`bell`, `bell-ring`, `bell-off`) rank first, then icons sharing
- * name words, tags, and categories.
- */
 export function relatedIcons(name: string, limit = 18): Icon[] {
   profiles ??= icons.map(profile);
   const source = profiles.find((entry) => entry.icon.name === name);

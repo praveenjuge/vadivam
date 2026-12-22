@@ -5,8 +5,7 @@ import { transformAsync } from "@babel/core";
 import solidPreset from "babel-preset-solid";
 import { repoRoot } from "../helpers.mjs";
 
-// The package ships JSX for the app's own Solid compiler, so compile and
-// bundle it as a browser app would.
+// The package ships JSX for the app's own Solid compiler.
 const entry = path.join(import.meta.dir, "app.js");
 const iconBase = path.join(repoRoot, "packages/vadivam-solid/dist/source/IconBase.jsx");
 const { outputs } = await Bun.build({

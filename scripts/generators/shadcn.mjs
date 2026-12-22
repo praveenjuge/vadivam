@@ -1,6 +1,3 @@
-// shadcn/ui registry: one self-contained React component per icon, served
-// flat at /r/<name>.json with a /r/registry.json index. Solid icons are a
-// second registry at /r/solid/, installed under components/icons/solid/.
 import path from "node:path";
 import { $ } from "bun";
 import { styleOf, styles } from "../icon-styles.mjs";
@@ -22,8 +19,6 @@ const author = `Praveen Juge <${siteUrl}>`;
 const itemSchema = "https://ui.shadcn.com/schema/registry-item.json";
 const registrySchema = "https://ui.shadcn.com/schema/registry.json";
 
-// The base component every icon item renders through, following the render
-// contract in shared.mjs.
 function baseComponentSource(style) {
   const bindings = [
     ["width", "size"],
@@ -100,7 +95,6 @@ export default ${componentName};
 `;
 }
 
-// A style's items install into its own folder, as its package entry does.
 function componentFile(name, content, style) {
   const folder = ["icons", style.entryDirectory].filter(Boolean).join("/");
   return {
@@ -152,7 +146,7 @@ export function registryItems(icons, options = {}) {
   return [baseItem(styleOf(options.style)), ...icons.map((icon) => iconItem(icon, options))];
 }
 
-/** The registry index lists every item; per the directory rules its files carry no content. */
+/** The shadcn directory's rules want no file contents in the index. */
 function registryIndex(items, style) {
   return {
     $schema: registrySchema,
@@ -165,7 +159,6 @@ function registryIndex(items, style) {
   };
 }
 
-/** Writes each style's registry: outline at `outDir`, the others in their entry's folder under it. */
 export async function buildShadcnRegistry(iconsByStyle, outDir, options = {}) {
   for (const style of Object.values(styles)) {
     const icons = iconsByStyle[style.id];

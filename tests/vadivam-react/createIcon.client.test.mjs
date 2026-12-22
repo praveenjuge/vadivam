@@ -11,7 +11,6 @@ import {
 } from "vadivam-react";
 import { expectSafeIconMarkup, unsafeIconNode } from "../helpers.mjs";
 
-// Render an icon and return its root <svg> element.
 function renderIcon(props, children) {
   const { container } = render(createElement(Activity, props, children));
   const svg = container.querySelector("svg");
@@ -32,7 +31,6 @@ describe("createIcon rendering (client)", () => {
     expect(svg.getAttribute("stroke-linejoin")).toBe("round");
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.getAttribute("role")).toBeNull();
-    // The icon node geometry is present.
     expect(svg.querySelector("path")).not.toBeNull();
   });
 
@@ -60,7 +58,6 @@ describe("createIcon rendering (client)", () => {
 
   test("absoluteStrokeWidth rescales by size", () => {
     const { svg } = renderIcon({ absoluteStrokeWidth: true, size: 48 });
-    // 2 * 24 / 48 = 1
     expect(svg.getAttribute("stroke-width")).toBe("1");
   });
 

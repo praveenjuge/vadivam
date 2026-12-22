@@ -4,17 +4,15 @@ import { canvasAttributes, iconNamePattern, styles, svgInner } from "../icon-sty
 import { root } from "../lib/paths.mjs";
 import { siteUrl } from "../packages.mjs";
 
-// Append-only: each icon keeps its font codepoint for good once published.
+// Append-only: a published codepoint never changes.
 const fontCodepointsFile = "scripts/font-codepoints.json";
 export const fontCodepointsPath = path.join(root, fontCodepointsFile);
 
-/** Data files the build reads here, for scripts/release-changes.mjs. */
 export const buildInputs = [fontCodepointsFile];
 
 export const privateUseStart = 0xe000;
 export const privateUseEnd = 0xf8ff;
 
-// One font per style (its `font` in icon-styles.mjs).
 const fontCacheVersion = "2";
 
 function codepointHex(codepoint) {
@@ -22,8 +20,6 @@ function codepointHex(codepoint) {
 }
 
 function assertValidRegistry(registry) {
-  // Keep allocations append-only: names for retired icons remain here so their
-  // published codepoints can never be reassigned to a different glyph.
   const allocated = new Map();
   for (const [name, codepoint] of Object.entries(registry)) {
     if (!iconNamePattern.test(name)) {
@@ -103,8 +99,6 @@ async function buildStrings(icons, outputDirectory) {
   );
 }
 
-// Solid symbols carry their style in the id, so both sprites can be inlined
-// into one page.
 export function spriteSource(icons, style) {
   const symbols = icons
     .map(
@@ -223,8 +217,6 @@ async function generateFont(icons, registry, { iconsDirectory, outputPath, root,
   }
 }
 
-// Strings and the sprite go in the style's entry; every style's font goes in
-// the package's one font/ folder.
 export async function buildStaticAssets(
   icons,
   { iconsDirectory, outputDirectory, fontDirectory = path.join(outputDirectory, "font"), registryPath = fontCodepointsPath, style = styles.outline },

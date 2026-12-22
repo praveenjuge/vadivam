@@ -32,8 +32,6 @@ const svg = icon.svg;
 const solidSvg = icon.solid?.svg ?? "";
 const c = icon.componentName;
 
-// Every icon page shares one template set; each page ships only the SVG
-// shells for its own path counts.
 const templates = iconTemplates(await buildSnippetTemplates(config.codeThemes), { outline: svg, solid: solidSvg });
 const iconRef: IconRef = { name: icon.name, componentName: c, svg };
 const solidRef: IconRef = { name: icon.name, componentName: c, svg: solidSvg, style: "solid" };
@@ -41,8 +39,6 @@ const iconStyles = [
   { id: "outline", label: "Outline" },
   { id: "solid", label: "Solid" },
 ] as const;
-// Each tab installs its framework's package; the SVG tab, the core package.
-// The client rewrites the lines for the chosen package manager.
 const snippetTabs = [
   ...frameworks.map(({ id, label, packageName }) => ({ id, label, packageName, target: id })),
   { id: "svg", label: "SVG", packageName: "vadivam", target: "core" },
@@ -53,7 +49,6 @@ const previous = icons[index - 1];
 const next = icons[index + 1];
 const related = relatedIcons(icon.name);
 const lucide = lucideSvg(c);
-// How the zoomed preview draws the icon; the last three need Lucide's drawing.
 const compareModes = [
   { id: "vadivam", label: "Vadivam", title: "Vadivam's drawing" },
   { id: "lucide", label: "Lucide", title: `Lucide ${lucideVersion}'s drawing` },
@@ -90,9 +85,7 @@ const iconButtonClass =
 const menuClass =
   "m-0 min-w-52 rounded-md border border-border bg-background p-3 text-foreground shadow-lg [position:fixed] [inset:auto]";
 
-// PageLayout's built-in JSON-LD is disabled so this page can describe the icon,
-// its image, and its breadcrumb trail in one graph (blume's default would emit
-// an article node colliding with this page's #page entity).
+// PageLayout's own JSON-LD would reuse this page's #page id.
 const site = config.site?.replace(/\/$/, "");
 const iconUrl = site ? `${site}/icons/${icon.name}` : `/icons/${icon.name}`;
 const structuredData = site
@@ -446,8 +439,7 @@ const structuredData = site
       type IconStyle,
     } from "../_lib/site";
 
-    // Astro's client router swaps pages without reloading and runs a bundled
-    // script once, so set each icon page up on every page load.
+    // Astro's client router swaps pages but runs a bundled script once.
     document.addEventListener("astro:page-load", () => {
       if (!document.querySelector("#iconDetail")) return;
 
@@ -466,12 +458,9 @@ const structuredData = site
         lucide: string | null;
         version: string;
       };
-      // The style switch picks which drawing the previews, the export actions,
-      // and the code snippets use.
       let icon = outline;
       const store = createSettingsStore({ url: true });
 
-      // The framework choice is remembered across pages.
       const selectTab = (id: string) => {
         const buttons = Array.from(frameworkTabs.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
         if (!buttons.some((button) => button.dataset.tab === id)) return;
@@ -490,8 +479,6 @@ const structuredData = site
       });
       selectTab(recall(storageKeys.tab) ?? defaultTab);
 
-      // One package manager choice rewrites every tab's install line; only npm
-      // packages follow it.
       const managerSelect = detail.querySelector<HTMLSelectElement>("#packageManager")!;
       const install = (target: string) => installCommand(target, { manager: managerSelect.value, version });
       const setManager = (manager: string) => {
@@ -521,8 +508,6 @@ const structuredData = site
       });
       setBackground(recall(storageKeys.previewBackground) ?? "auto");
 
-      // The zoomed preview shows Vadivam, Lucide, both overlaid, or a split
-      // with a draggable divider.
       const setCompare = (mode: string) => {
         const buttons = Array.from(detail.querySelectorAll<HTMLElement>("[data-compare-mode]"));
         if (!buttons.some((button) => button.dataset.compareMode === mode)) return;
@@ -550,9 +535,6 @@ const structuredData = site
       gridToggle.checked = recall(storageKeys.pixelGrid) !== "false";
       showGrid();
 
-      // Paint the previews, the customize summary, and the snippets for the
-      // chosen style. Lucide is always the outline drawing, so it never takes
-      // solid options.
       const render = (settings = store.get()) => {
         renderPreviews(detail, icon, settings);
         if (lucide) renderPreviews(detail, { ...outline, svg: lucide }, settings, "lucide-preview");
@@ -606,8 +588,7 @@ const structuredData = site
 
       wireMenus(detail);
 
-      // PageLayout does not ship RootLayout's code-block copy island, so add a
-      // copy button to each Blume CodeBlock (the SVG tab's asset imports).
+      // PageLayout ships no copy button for a CodeBlock.
       for (const pre of detail.querySelectorAll<HTMLElement>(".prose pre")) {
         const code = pre.querySelector("code");
         if (!code || pre.closest("[data-snippet]") || pre.querySelector("[data-action]")) continue;
@@ -627,7 +608,6 @@ const structuredData = site
 </PageLayout>
 
 <style is:global>
-  /* A 24 × 24 grid over the zoomed preview: each cell is one icon pixel. */
   #iconDetail .pixel-grid {
     background-image:
       linear-gradient(to right, color-mix(in oklab, currentColor 14%, transparent) 1px, transparent 1px),
@@ -685,8 +665,6 @@ const structuredData = site
     white-space: nowrap;
   }
 
-  /* The zoomed preview stacks Lucide under Vadivam; the stage's
-     data-compare picks which drawings show and how. */
   #iconDetail .compare-layer {
     position: absolute;
     inset: 0;
@@ -729,8 +707,6 @@ const structuredData = site
     right: 0;
   }
 
-  /* Overlay: Vadivam in the accent over Lucide's faded drawing. Each label
-     doubles as the legend for its color. */
   #previewStage[data-compare="overlay"] [data-layer="vadivam"] svg,
   #previewStage[data-compare="overlay"] .compare-label-start {
     stroke: var(--color-accent);
@@ -742,7 +718,6 @@ const structuredData = site
     stroke: color-mix(in oklab, currentColor 30%, transparent);
   }
 
-  /* Split: Vadivam left of the divider, Lucide right of it. */
   #previewStage[data-compare="split"] [data-layer="vadivam"] {
     clip-path: inset(0 calc(100% - var(--split)) 0 0);
   }
@@ -780,8 +755,6 @@ const structuredData = site
     outline-offset: 2px;
   }
 
-  /* An invisible range input covers the drawing, so dragging anywhere on it,
-     or the arrow keys, move the divider. */
   #iconDetail .compare-range {
     position: absolute;
     inset: 0;
@@ -792,8 +765,6 @@ const structuredData = site
     cursor: ew-resize;
   }
 
-  /* Real sizes under the zoomed drawing: one row for Vadivam, plus a
-     labelled Lucide row in the compare modes. */
   #iconDetail .size-strip {
     display: grid;
     grid-template-columns: 3.5rem repeat(var(--sizes), minmax(0, 1fr));
@@ -833,7 +804,6 @@ const structuredData = site
     font-size: 0.78rem;
   }
 
-  /* Leave room for the copy button so it never covers the first line. */
   #iconDetail .snippet-panel pre.astro-code > code {
     padding-inline-end: 4.5rem;
   }

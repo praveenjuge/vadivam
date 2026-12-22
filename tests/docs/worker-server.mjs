@@ -1,8 +1,6 @@
-// Serves the built docs Worker for tests/docs/worker.test.mjs and prints its
-// URL. Runs on Node, because Wrangler's test harness can't answer requests
-// under Bun. Unlike `wrangler dev`, the harness doesn't watch the built files:
-// there are over 10,000, and macOS refuses to start workerd with that many open.
-// The server stops when its stdin closes, so it never outlives the tests.
+// Wrangler's test harness can't answer requests under Bun, so this runs on Node.
+// Unlike `wrangler dev`, it doesn't watch the built files, which are more than
+// macOS lets a process open.
 import { createTestHarness } from "wrangler";
 
 const server = createTestHarness({ root: process.cwd(), workers: [{ configPath: "wrangler.jsonc" }] });

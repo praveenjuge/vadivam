@@ -108,7 +108,6 @@ input:focus, select:focus {
   outline: none;
 }
 .icon-button:disabled { cursor: default; opacity: 0.4; }
-/* ui.ts paints each preview for its style. */
 .icon-button svg {
   width: 24px;
   height: 24px;

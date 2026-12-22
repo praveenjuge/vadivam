@@ -32,11 +32,8 @@ const indexExports = (icons) => [
   { from: "./types.js", types: ["IconName", "IconNode", "SVGElementType", "VadivamIcon", "VadivamProps"] },
 ];
 
-/** Every name the root entry exports besides the icons. */
 export const apiExports = exportedNames(indexExports([]));
 
-// Icons are Qwik inline components: plain functions that render during SSR and
-// ship no client JavaScript, so they need no component$ boundary or QRLs.
 export async function build({ iconsByStyle, directory }) {
   const dist = path.join(directory, "dist");
   await prepareDist(dist);
@@ -46,11 +43,9 @@ export async function build({ iconsByStyle, directory }) {
 
 async function buildQwikEntry(dist, icons, style) {
   const shared = style.shared;
-  // Solid icons take no stroke props, so they are dropped before the root attributes.
   const strokeProps = style.stroked ? `strokeWidth = ${defaultStrokeWidth}, absoluteStrokeWidth = false, ` : "strokeWidth: _strokeWidth, absoluteStrokeWidth: _absoluteStrokeWidth, ";
   const paint = objectEntries(paintBindings(style, { color: "sanitizePaint(color)", strokeWidth: "strokeWidth", size: "size", absolute: "absoluteStrokeWidth" }));
-  // PublicProps lets callers pass plain functions to onClick$ and other $
-  // props, which the Qwik optimizer turns into QRLs.
+  // PublicProps accepts plain functions, which the Qwik optimizer makes QRLs.
   await write(dist, "types.d.ts", `import type { FunctionComponent, PropsOf, PublicProps } from "@qwik.dev/core";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends Omit<PropsOf<"svg">, "color" | "size"${style.stroked ? "" : ' | "stroke-width"'}> { size?: string | number; color?: string;${strokePropTypes(style)} title?: string; }\nexport type VadivamIcon = FunctionComponent<PublicProps<VadivamProps>>;\nexport type IconName = ${iconNameType(icons)};\n`);
   await write(dist, "defaultAttributes.js", `export default ${defaultAttributesSource(style)};\n`);
   await write(dist, "IconBase.js", `import { jsx } from "@qwik.dev/core";

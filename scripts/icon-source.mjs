@@ -1,6 +1,3 @@
-// Reads and validates the canonical icon source: icons/, icons-solid/, and
-// the Lucide metadata in metadata/. `validateSvgContent` is the source of
-// truth for what an icon file may contain.
 import path from "node:path";
 import { elementPathData, inkBounds, parsePath, shortStrokeEnds } from "./icon-geometry.mjs";
 import { findUnsmoothedCorners } from "./corner-smoothing.mjs";
@@ -10,7 +7,6 @@ import { metadataFiles, readJson, root } from "./lib/paths.mjs";
 
 export { root, styles };
 
-/** Data files the build reads here, for scripts/release-changes.mjs. */
 export const buildInputs = [metadataFiles.lucide, metadataFiles.aliases, metadataFiles.rankings];
 
 export const lucideMetadata = await readJson(metadataFiles.lucide);
@@ -32,17 +28,12 @@ export function validateIconName(name, file = `${name}.svg`) {
   assert(iconNamePattern.test(name), `${file}: icon filename must use lowercase kebab-case`);
 }
 
-/** Names of the SVG files in a style's folder, sorted. */
 export async function iconNames(style = styles.outline) {
   return (await Array.fromAsync(new Bun.Glob("*.svg").scan(sourceDirectory(style))))
     .sort()
     .map((file) => file.slice(0, -".svg".length));
 }
 
-// Tags and categories come from Lucide's metadata for the pinned release, so
-// each icon's search terms match the canonical name it is drawn for. The
-// metadata only has entries for canonical names, so an entry for every icon
-// also means every file name is canonical.
 export function validateIconMetadata(names, metadata = lucideMetadata) {
   const known = new Set(names);
   const missing = names.filter((name) => !metadata.icons[name]);
@@ -62,17 +53,10 @@ export function validateIconMetadata(names, metadata = lucideMetadata) {
   }
 }
 
-/** Lucide's icons ranked by popularity, for the release the file was written for. */
 export function lucideRankings() {
   return readJson(metadataFiles.rankings);
 }
 
-/**
- * Every Lucide-derived file is for the release metadata/lucide.json pins, and
- * every icon has a canonical name in that release. The rankings list every
- * canonical name, so a deprecated name fails here even if its metadata entry
- * was renamed with it.
- */
 export async function validateLucidePins(names, { rankings, docs } = {}) {
   rankings ??= await lucideRankings();
   assert(
@@ -93,10 +77,6 @@ export async function validateLucidePins(names, { rankings, docs } = {}) {
   );
 }
 
-/**
- * Deprecated Lucide names that point at a drawn icon and are not icons
- * themselves. Read on each call, so watch-mode rebuilds see alias edits.
- */
 export async function lucideAliasesFor(names) {
   const drawn = new Set(names);
   return Object.fromEntries(
@@ -104,7 +84,6 @@ export async function lucideAliasesFor(names) {
   );
 }
 
-// Every icon is drawn in every style, under the same name.
 export function validateStyleTwins(namesByStyle) {
   const [[firstStyle, expected], ...others] = Object.entries(namesByStyle);
   const expectedSet = new Set(expected);
@@ -138,7 +117,6 @@ const attributes = (node) => Object.keys(node).filter((key) => key.startsWith("@
 const children = (node) => Object.entries(node).filter(([key]) => !key.startsWith("@"));
 
 const maxClosedSubpathsPerPath = 8;
-// A closepath followed straight by a drawing command, with no move to start the next subpath.
 export const subpathWithoutMove = /([zZ])\s*(?=[a-ln-yA-LN-Y])/g;
 
 export function validateSvgContent(svg, file = "inline.svg", style = styles.outline) {
@@ -186,13 +164,11 @@ export function validateSvgContent(svg, file = "inline.svg", style = styles.outl
   const paths = shapes.filter(([tag]) => tag === "path").map(([, attrs]) => attrs.d);
   const unmoved = paths.filter((d) => d.search(subpathWithoutMove) >= 0).length;
   assert(unmoved === 0, `${file}: ${unmoved} path(s) start a subpath after "z" without a move; WebKit draws it from the wrong point, so add "m0 0" after the "z"`);
-  // Flutter and Compose join every shape into one even-odd path, so two
-  // overlapping solid shapes would cancel out there; draw one path instead.
+  // Flutter and Compose join every shape into one even-odd path.
   assert(
     style.stroked || (shapes.length === 1 && shapes[0][0] === "path"),
     `${file}: a solid icon must be a single <path>; unite overlapping shapes into one path`,
   );
-  // Path cleanup joins and trims strokes, which only applies to outlines.
   if (style.stroked) {
     assertCleanPaths(paths, file);
     assertStrokesMeet(shapes.map(([tag, attrs]) => elementPathData(tag, attrs)), file);
@@ -201,8 +177,6 @@ export function validateSvgContent(svg, file = "inline.svg", style = styles.outl
 
 const format = (value, digits = 3) => Number(value.toFixed(digits));
 
-// Every rounded corner between two straight lines must use the smoothed
-// corner from scripts/corner-smoothing.mjs, never a plain circular arc.
 function assertSmoothCorners(pathData, file) {
   if (typeof pathData !== "string") return;
   let corners;
@@ -217,9 +191,6 @@ function assertSmoothCorners(pathData, file) {
   );
 }
 
-// With round caps and joins the 2px stroke reaches 1px past the centerline, so
-// keeping the ink inside the 1px padding keeps every point of the geometry at
-// least 2px inside the canvas edge. Solid shapes are their own ink.
 function assertInkInsidePadding(shapes, file, style) {
   const { padding } = style;
   let box;
@@ -228,9 +199,6 @@ function assertInkInsidePadding(shapes, file, style) {
   } catch (error) {
     throw new Error(`${file}: ${error.message}`);
   }
-  // Path data keeps 3 decimals, so curves may overshoot the padding line by a
-  // hair. Solid outlines are offset curves that SVGO refits as arcs, which
-  // can overshoot a little more.
   const epsilon = style.stroked ? 0.01 : 0.05;
   const inside =
     box.minX >= padding - epsilon &&
@@ -246,8 +214,6 @@ function assertInkInsidePadding(shapes, file, style) {
   );
 }
 
-// Path data must be what bun run icons:optimize writes: no stray subpaths, no
-// strokes split where they meet, and no lines just off the whole-pixel grid.
 function assertCleanPaths(paths, file) {
   if (paths.length === 0) return;
   const { debris, joins, merges, nodes, snaps } = cleanPaths(paths);
@@ -261,7 +227,6 @@ function assertCleanPaths(paths, file) {
   assert(problems.length === 0, `${file}: ${problems.join(", ")}; run bun run icons:optimize to clean the path data`);
 }
 
-// A stroke that stops just short of another overlaps it without meeting it.
 function assertStrokesMeet(paths, file) {
   const ends = shortStrokeEnds(paths.flatMap((d) => parsePath(d)));
   assert(
@@ -282,7 +247,6 @@ function iconNodeFromSvg(svg, file) {
   return iconNode;
 }
 
-/** Every icon of a style, validated, with its metadata and icon node. */
 export async function readIcons(style = styles.outline) {
   const icons = [];
   for (const name of await iconNames(style)) {

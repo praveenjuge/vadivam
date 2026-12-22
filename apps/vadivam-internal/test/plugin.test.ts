@@ -9,7 +9,6 @@ const names = (await canonicalIcons("outline")).map(({ name }) => name).sort();
 const iconCount = names.length;
 const stroke = [{ type: "SOLID", visible: true, opacity: 1 }];
 
-/** Starts the plugin once `setup` has drawn the file, and waits for its first scan. */
 async function start(
   options: FigmaOptions = {},
   setup: (harness: Figma) => void = () => {},
@@ -26,7 +25,6 @@ async function start(
 const page = (harness: Figma, name?: string) =>
   name ? harness.pages.find((each: MockNode) => each.name === name) : harness.figma.currentPage;
 
-/** A top-level 24×24 icon frame with one stroked vector, as drawn in the source file. */
 function iconFrame(harness: Figma, name: string, props: Record<string, unknown> = {}, parent = page(harness)): MockNode {
   const vector = harness.create("VECTOR", { name: "Path", strokes: stroke });
   return harness.create("FRAME", { name, children: [vector], ...props }, parent);
@@ -286,13 +284,11 @@ describe("Replace", () => {
         { file: "trash.svg", reason: '"trash" is on the "Drafts" page' },
       ],
     });
-    // Matched frames keep their node; only their layers change.
     expect(arrow.children.map((child: MockNode) => child.name)).toEqual(["Vector", "Vector"]);
     expect(check.children.map((child: MockNode) => child.name)).toEqual(["Path"]);
     expect(instance.children.map((child: MockNode) => child.name)).toEqual(["Path"]);
     expect(added).toMatchObject({ width: 24, height: 24 });
     expect(added.children).toHaveLength(2);
-    // New frames land in A–Z order on the grid, and a failed add leaves nothing behind.
     expect(page(harness).children).toEqual([arrow, check, instance, added]);
     expect(positions([arrow, added, check, instance])).toEqual([
       ["arrow-right", 40, 72],
@@ -338,8 +334,6 @@ describe("Library", () => {
     expect(outline.documentationLinks).toEqual([{ uri: `https://vadivam.praveenjuge.com/icons/${names[0]}` }]);
     expect(JSON.parse(solid.getPluginData("vadivam-internal"))).toEqual({ schema: 1, kind: "icon", name: names[0], style: "solid" });
 
-    // A library from before solid icons: an outline component with no style
-    // and no solid variant. Updating keeps the component and adds the variant.
     outline.setPluginData("vadivam-internal", JSON.stringify({ schema: 1, kind: "icon", name: names[0] }));
     outline.name = `Icon=${names[0]}`;
     solid.remove();
@@ -367,7 +361,6 @@ describe("Library", () => {
 describe("New from GitHub or npm", () => {
   test("adds icons that no frame in the file has, leaving existing frames alone", async () => {
     const harness = createFigma({ pages: ["Icons", "Drafts"] });
-    // Frames match in any spelling, deprecated names included, and on any page of the style.
     iconFrame(harness, "trash", {}, page(harness, "Drafts"));
     const existing = ["arrow-right", "Check", "alert-circle"].map((name) => iconFrame(harness, name, { x: 40, y: 72 }));
 
@@ -392,7 +385,6 @@ describe("New from GitHub or npm", () => {
     runPlugin(new URL("../dist/code.js", import.meta.url), harness, { fetch });
     await loaded;
 
-    // The artwork downloaded is for the first page's style, so a page change stops the add.
     onFetch = () => {
       harness.figma.currentPage = page(harness, "Drafts");
     };
@@ -420,7 +412,6 @@ describe("New from GitHub or npm", () => {
       added: ["bell", "circle-chevrons-down"],
       failed: [],
     });
-    // Adding reuses the checked catalog instead of downloading it again.
     expect(fetched).toHaveLength(fetches);
 
     for (const frame of existing) expect(frame.children.map((child: MockNode) => child.name)).toEqual(["Path"]);

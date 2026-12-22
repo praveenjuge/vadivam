@@ -34,11 +34,9 @@ const indexExports = (icons, shared) => [
   { from: "./types.js", types: ["IconName", "IconNode", "SVGElementType", "VadivamIcon", "VadivamProps"] },
 ];
 
-/** Every name the root and dynamic entries export besides the icons. */
 export const apiExports = [...exportedNames(indexExports([], "./")), ...dynamicExports];
 
-// react-native-svg's component for each element an icon draws with. It has no
-// <title>, so a title becomes the Svg's accessibility label instead.
+// react-native-svg has no <title>.
 const primitives = `{ ${svgElementTypes.map((tag) => `${tag}: NativeSvg.${pascalCase(tag)}`).join(", ")} }`;
 
 export async function build({ iconsByStyle, directory }) {
@@ -51,7 +49,7 @@ export async function build({ iconsByStyle, directory }) {
 
 async function buildReactNativeEntry(dist, icons, style) {
   const shared = style.shared;
-  // Shapes repeat the root's paint, since react-native-svg children don't inherit it from the Svg.
+  // react-native-svg shapes don't inherit the Svg's paint.
   const childDefaults = Object.keys(style.paint).map((name) => camelCase(name)).map((name) => `${name}: defaultAttributes.${name}`).join(", ");
   const paint = objectEntries(paintBindings(style, {
     color: `color ?? context.color ?? "currentColor"`,

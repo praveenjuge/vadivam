@@ -30,10 +30,6 @@ import {
   writeRuntimePolicy,
 } from "./shared.mjs";
 
-// Each JSX module is compiled into dist and kept as written under source/,
-// which mirrors dist with .jsx modules. Templates take the paths they import
-// so both copies resolve: a style entry's source/ under solid/ reaches the
-// root's context and runtime policy two folders up.
 function modulePaths(style, source) {
   if (!source) return { context: `${style.shared}context.js`, runtimePolicy: `${style.shared}runtimePolicy.js`, local: (name) => `./${name}.js` };
   const nested = style.shared !== "./";
@@ -65,7 +61,6 @@ const indexExports = (icons, paths, location) => [
   { from: paths.context, types: ["VadivamProviderProps"] },
 ];
 
-/** Every name the root and dynamic entries export besides the icons. */
 export const apiExports = [...exportedNames(indexExports([], modulePaths({ shared: "./" }, false))), ...dynamicExports];
 
 export async function build({ iconsByStyle, directory }) {

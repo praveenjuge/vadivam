@@ -1,10 +1,3 @@
-// The docs build, in the order its steps depend on:
-// 1. The 404 page's Markdown and JSON twins go into public/, because Blume
-//    wires them into its Worker only when they are in the build output.
-// 2. `blume build` writes dist/client and dist/server.
-// 3. The docs Worker (MCP endpoint, then Blume) is bundled into dist/server.
-// 4. The root wrangler.jsonc mirrors the generated config, Worker included.
-// 5. The sitemap and llms.txt gain the icon pages.
 import path from "node:path";
 import { siteUrl } from "../../../scripts/packages.mjs";
 import { notFound } from "../pages/_lib/site.ts";
@@ -24,7 +17,6 @@ async function writeNotFoundTwins() {
     ...links.map(({ href, label }) => `- [${label}](${href})`),
     "",
   ].join("\n");
-  // An RFC 9457 problem document, like the one Blume writes for its own 404.
   const problem = {
     type: "about:blank",
     title: notFound.title,

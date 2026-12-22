@@ -5,8 +5,7 @@ import { dartIconName, iconsOwner } from "../package-names.mjs";
 import { repositoryUrl, siteUrl, targetsById } from "../packages.mjs";
 import { iconSubpaths, round, write } from "./shared.mjs";
 
-// Opcodes match VadivamPathOp in packages/vadivam-flutter/lib/src/vadivam_icon.dart,
-// which decodes them; change both together.
+// Decoded by VadivamPathOp in packages/vadivam-flutter/lib/src/vadivam_icon.dart.
 const ops = { move: 0, line: 1, cubic: 2, quad: 3, arc: 4, close: 5 };
 
 function commands(icon) {
@@ -26,8 +25,7 @@ function commands(icon) {
 }
 
 export async function build({ iconsByStyle, directory: packageDirectory }) {
-  // pub.dev wants the changelog to name the version being published; the full
-  // notes live on the docs site, shared by every package.
+  // pub.dev wants the changelog to name the version being published.
   const { versionFile, versionPattern } = targetsById.flutter;
   const version = (await Bun.file(path.join(packageDirectory, path.basename(versionFile))).text()).match(versionPattern)[1].trim();
   await write(packageDirectory, "CHANGELOG.md", `# Changelog\n\n## ${version}\n\nVadivam releases every package together. See the notes for [v${version}](${repositoryUrl}/releases/tag/v${version}) and the full [changelog](${siteUrl}/changelog).\n`);
@@ -38,8 +36,6 @@ export async function build({ iconsByStyle, directory: packageDirectory }) {
   }
 }
 
-// One class of constants per style: VadivamIcons, VadivamSolidIcons. The docs
-// site serves each style's SVGs under its source folder's name.
 function iconsClass(icons, style) {
   const className = iconsOwner(style);
   const description = style.stroked ? "Every Vadivam icon" : `The ${style.id} twin of every Vadivam icon, filled instead of stroked`;

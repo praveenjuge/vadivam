@@ -1,8 +1,3 @@
-// One generator per package in scripts/packages.mjs, keyed by its id. Each
-// module exports `build`; the ones the migrate-lucide codemod covers also
-// export `apiExports`, the names the package exports besides its icons, and
-// may export `iconExportAliases` when icons aren't exported under the usual
-// aliases.
 import { targets } from "../packages.mjs";
 import * as angular from "./angular.mjs";
 import * as astro from "./astro.mjs";
@@ -37,7 +32,6 @@ export const generators = Object.freeze({
   mcp,
 });
 
-/** Throws unless the packages and the generators are the same set, and the codemod knows every package it maps to. */
 export function assertGeneratorsMatchPackages(list = targets, registry = generators) {
   const ids = new Set(list.map((target) => target.id));
   const problems = [
@@ -50,7 +44,6 @@ export function assertGeneratorsMatchPackages(list = targets, registry = generat
   if (problems.length) throw new Error(`scripts/generators/index.mjs and scripts/packages.mjs disagree: ${problems.join("; ")}`);
 }
 
-/** Each package's non-icon exports and icon aliases by target id, for the generators that declare them. */
 export const packageApis = Object.freeze(
   Object.fromEntries(
     Object.entries(generators)

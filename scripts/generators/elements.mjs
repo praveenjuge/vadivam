@@ -1,11 +1,6 @@
 import { paintAttribute, styles } from "../icon-styles.mjs";
 import { defaultSize, defaultStrokeWidth, dynamicEntries, mergeClassesSource, write } from "./shared.mjs";
 
-// <vadivam-icon> for plain HTML, htmx, Alpine, and any framework that renders
-// custom elements. It ships inside the core package as `vadivam/elements` and
-// lazy-loads the icon-node modules of each style's entry, which must already
-// be built, so one CDN script covers every icon. `variant` picks the style:
-// outline by default, or `variant="solid"` for the solid twin.
 export async function buildElements(dist, iconsByStyle) {
   const entries = Object.values(styles).map((style) => ({ style, folder: style.entryDirectory ? `./${style.entryDirectory}/` : "./" }));
   const [defaultStyle] = entries;

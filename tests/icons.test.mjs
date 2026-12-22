@@ -311,16 +311,13 @@ describe("icon geometry", () => {
   });
 });
 
-// Corner radius r, width w, and height h rectangle drawn as Figma exports it after SVGO.
 const roundedRect = (x, y, w, h, r) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1-${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1-${r}-${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r}-${r}z`;
 
 describe("corner smoothing", () => {
   test("draws Figma's 60% smoothed corner on the square keyline", () => {
     const smoothed = smoothCorners("M8 22h8a6 6 0 0 0 6-6V8a6 6 0 0 0-6-6H8a6 6 0 0 0-6 6v8a6 6 0 0 0 6 6");
-    // Figma's construction for r 6 at 60%: the curve starts 9.6px from the
-    // corner, with handles at a = 3.3603 and a + b = 5.0405, and meets the
-    // 36° arc 0.6540px in from the edge.
+    // Figma's own numbers for r 6 at 60%.
     expect(smoothed.startsWith("M11.6 22L12.4 22C15.7603 22 17.4405 22 18.7239 21.346A6 6 0 0 0 21.346 18.7239")).toBe(true);
     expect(measureCorners(smoothed).map(({ r, smoothing }) => [r, Number(smoothing.toFixed(4))])).toEqual(
       Array(4).fill([6, 0.6]),
@@ -363,7 +360,6 @@ describe("corner smoothing", () => {
   });
 
   test("keeps a stroke that ended on a corner attached to the smoothed curve", () => {
-    // coffee: the handle's bottom line ends on the cup's r6 corner.
     const cup = "M3 10h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z";
     const handle = "M17 12h1a3 3 0 0 1 0 6h-1.803";
     const [, attached] = reattachEnds([cup, handle], [smoothCorners(cup), handle]);
@@ -439,7 +435,6 @@ describe("OG icon selection", () => {
 
 describe("path cleanup", () => {
   test("joins strokes that meet into one, preferring the straight continuation", () => {
-    // A T-junction: the bar continues straight through and the stem stays separate.
     const { paths, joins } = cleanPaths(["M4 6h8M12 6h8M12 6v12"]);
     expect(joins).toBe(1);
     expect(paths).toEqual(["M4 6L20 6M12 6L12 18"]);

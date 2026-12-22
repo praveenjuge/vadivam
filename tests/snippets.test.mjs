@@ -121,7 +121,6 @@ describe("copy formats", () => {
 });
 
 describe("hand-written docs", () => {
-  // The agent skill is plain Markdown, so check its setup block against the registry.
   test("the agent skill installs every package with its peers", async () => {
     const skill = await Bun.file(new URL("../apps/docs/skills/vadivam-icons/SKILL.md", import.meta.url)).text();
     for (const target of targets.filter(({ id }) => id !== "mcp")) {
