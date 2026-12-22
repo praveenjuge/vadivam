@@ -328,12 +328,7 @@ describe("Library", () => {
     expect(componentSet.descriptionMarkdown).toStartWith(`${iconCount} open-source icons on a 24 px grid`);
 
     const names = readdirSync(new URL("../../../icons/", import.meta.url)).filter((file) => file.endsWith(".svg")).map((file) => file.replace(/\.svg$/, "")).sort();
-    expect(variants(componentSet).slice(0, 4)).toEqual([
-      `Icon=${names[0]}, Style=Outline`,
-      `Icon=${names[0]}, Style=Solid`,
-      `Icon=${names[1]}, Style=Outline`,
-      `Icon=${names[1]}, Style=Solid`,
-    ]);
+    expect(variants(componentSet)).toEqual(names.flatMap((name) => [`Icon=${name}, Style=Outline`, `Icon=${name}, Style=Solid`]));
     const [outline, solid] = componentSet.children;
     const { tags, categories } = metadata.icons[names[0]!];
     const titles = categories.map((id: string) => metadata.categories[id].title);
