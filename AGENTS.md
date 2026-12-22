@@ -18,7 +18,7 @@ The public docs in `apps/docs/docs` (published at https://vadivam.praveenjuge.co
 
 - `bun install`, `bun run dev` (docs on port 4321), `bun run build`.
 - `bun run test` before committing; the focused commands are listed on the contributing page. `bun run test:native` checks the Flutter and Compose packages and needs the Flutter SDK, a JDK, Gradle 9, and the Android SDK.
-- Icon changes: `bun run icons:optimize`, then `bun run icons:check`.
+- Icon changes: `bun run icons:optimize`, then `bun run icons:check`. Then run `bun run icons:preview` and `bun run icons:og` and commit both images, or the pull request check fails.
 - MCP endpoint smoke test: `bun run docs:build`, `node tests/docs-worker-server.mjs`, then `bun run mcp:smoke <url>/mcp` with the URL it prints. `bun run dev` does not serve `/mcp`, and on macOS `wrangler dev` can't start with this many built files.
 - Deploy: `bun run deploy`, or `bun run deploy:worker` for the docs Worker only.
 
