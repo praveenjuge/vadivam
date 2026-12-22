@@ -55,6 +55,8 @@ const packageReadmes = targets.map((target) => [
 const packageFamilyPattern =
   /(<!-- vadivam-packages:start -->\r?\n)[\s\S]*?(\r?\n<!-- vadivam-packages:end -->)/;
 
+export const buildInputs = ["LICENSE"];
+
 export const committedOutputs = [
   ...Object.values(styles).map(sourceDirectory),
   ...iconCountFiles,
