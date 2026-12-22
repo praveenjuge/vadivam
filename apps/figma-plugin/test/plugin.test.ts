@@ -293,7 +293,12 @@ describe("package", () => {
       utimesSync(stylesheet, now, now);
       await seen("wrote dist/ui.html", 2);
     } finally {
-      child.kill("SIGTERM");
+      // Restore the time only once the watcher is gone, or it would rebuild again.
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise((resolve) => child.once("exit", resolve));
+        child.kill("SIGTERM");
+        await exited;
+      }
       utimesSync(stylesheet, atime, mtime);
     }
     expect(output).not.toContain("Could not resolve");

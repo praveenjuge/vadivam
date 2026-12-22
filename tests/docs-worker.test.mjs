@@ -96,10 +96,13 @@ describe("built docs Worker", () => {
   }, 60_000);
 
   afterAll(async () => {
-    if (!server || server.exitCode !== null) return;
+    if (!server || server.exitCode !== null || server.signalCode !== null) return;
     const closed = new Promise((resolve) => server.once("close", resolve));
     server.stdin.end();
+    // A server that never finished starting can't close itself.
+    const timer = setTimeout(() => server.kill(), 10_000);
     await closed;
+    clearTimeout(timer);
   }, 30_000);
 
   test("serves negotiated 404s for missing pages", async () => {

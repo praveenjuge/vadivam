@@ -287,8 +287,12 @@ describe("website SEO", () => {
     expect(committed.size).toBeGreaterThan(0);
     const undated = iconEntries.filter(({ lastmod }) => lastmod === undefined).map(({ loc }) => loc.split("/").at(-1));
     expect(undated.filter((name) => committed.has(name))).toEqual([]);
+    // Dates are in the committer's time zone, which can be a day ahead of UTC.
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     for (const { lastmod } of iconEntries) {
-      if (lastmod !== undefined) expect(lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      if (lastmod === undefined) continue;
+      expect(lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(lastmod <= tomorrow).toBe(true);
     }
   });
 
