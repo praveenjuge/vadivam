@@ -18,8 +18,10 @@ async function isPublished(name, version) {
   throw new Error(`Could not query ${name}@${version}: HTTP ${response.status}`);
 }
 
+// npm lists every file it packs. For vadivam that is over 1 MB, the default
+// `maxBuffer`, and going past the limit kills npm before it uploads.
 function publish(cwd) {
-  return spawnSync("npm", ["publish", "--access", "public"], { cwd, encoding: "utf8" });
+  return spawnSync("npm", ["publish", "--access", "public"], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
 // A re-run can reach a version npm accepted earlier but does not serve yet.
@@ -55,6 +57,7 @@ for (const { packageName: name, directory } of npmPackages) {
   }
   process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);
+  if (result.error) console.error(result.error.message);
   failed.push(`${name}@${version}`);
 }
 
