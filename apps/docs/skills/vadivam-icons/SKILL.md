@@ -5,7 +5,7 @@ description: "Use Vadivam, an open-source set of pixel-perfect 24px outline and 
 
 # Vadivam Icons
 
-Vadivam is an open-source set of pixel-perfect 24px icons, each in an outline and a solid style. Every npm package is ESM-only and has tree-shakeable named and per-icon exports.
+Vadivam is an open-source set of pixel-perfect 24px icons, each in an outline and a solid style. Every npm icon package is ESM-only and has tree-shakeable named and per-icon exports.
 
 ## Setup
 
@@ -41,7 +41,7 @@ Peer ranges: React 18 or newer; React Native 0.71+ with React 18–19 and `react
 
 - **Names**: icon names are kebab case in data APIs (`activity`, `arrow-right`, `trash`) and PascalCase for component imports (`Activity`, `ArrowRight`).
 - **Visual defaults**: a `24 24` view box, no fill, `currentColor`, a stroke width of `2`, and round caps and joins. See [Usage](https://vadivam.praveenjuge.com/docs/usage.md).
-- **Shared props**: `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`, plus native SVG attributes. Lit takes `label` instead of `title`, and no native attributes.
+- **Shared props** (web and React Native): `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`, plus native SVG attributes. Lit takes `label` instead of `title`, and no native attributes. Label icons with `semanticLabel` in Flutter and `contentDescription` in Compose.
 - **Solid style**: every icon has a filled twin with the same name in the package's `/solid` entry, such as `import { Bell } from "vadivam-react/solid"`. It takes no stroke props. Flutter and Compose use `VadivamSolidIcons`.
 - **Core icon nodes**: named exports of `vadivam` are icon-node arrays, not DOM elements or SVG strings.
 

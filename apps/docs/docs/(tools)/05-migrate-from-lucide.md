@@ -58,7 +58,7 @@ It does not rename icon names in strings, such as a `DynamicIcon` name from data
 
 - Icon names: `arrow-right`, `ArrowRight`, and `ArrowRightIcon`.
 - Props: `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, `className`, and any native SVG attribute.
-- Dynamic icons: `DynamicIcon`, `iconNames`, and `dynamicIconImports`.
+- [Dynamic icons](/docs/dynamic-icons) in the framework packages: `DynamicIcon`, `iconNames`, and `dynamicIconImports`.
 - Browser JavaScript: `createIcons({ icons })`, with `data-vadivam` in place of `data-lucide`.
 
 Rendered icons have `vadivam vadivam-<name>` classes instead of `lucide lucide-<name>`.

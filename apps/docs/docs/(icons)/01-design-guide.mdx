@@ -129,7 +129,7 @@ An arrow is an open shape, so one drawn to the padding looks larger than a circl
 
 ### Corner smoothing
 
-- **Checked.** Every rounded corner is smoothed at 60%, the same curve as iOS and Figma's iOS preset. `bun run icons:optimize` smooths every circular arc that meets two straight lines tangentially.
+- **Checked.** Rounded corners are smoothed at up to 60%, the same curve as iOS and Figma's iOS preset. `bun run icons:optimize` smooths every circular arc that meets two straight lines tangentially.
 - Leave room for it. A 60% corner reaches 1.6 times its radius along each edge, so the radius can be at most the edge ÷ 3.2. That is 6.25 on a 20px side and 2.5 on an 8px side.
 - When a corner doesn't fit on an edge of 8px or more, optimize tightens the radius to the largest 0.25px step that does. A 20×18 frame gets r 5.5, and an 8×8 tile gets r 2.5.
 - On edges under 8px, and at corners sharper than 90°, optimize keeps the radius and applies as much smoothing as the edge allows. A corner with room for less than 5% keeps its plain arc.
