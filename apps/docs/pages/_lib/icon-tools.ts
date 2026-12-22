@@ -12,6 +12,7 @@ import {
   resolveOptions,
   unsupportedStyle,
 } from "../../../../scripts/snippets.mjs";
+import { unpackStyles } from "./packed-styles";
 import { defaultStyle, recall, remember, storageKeys, type IconStyle } from "./site";
 import type { SnippetTemplates } from "./snippet-templates";
 
@@ -106,7 +107,7 @@ export type SettingsStore = ReturnType<typeof createSettingsStore>;
 
 export function readTemplates(id: string): SnippetTemplates | null {
   try {
-    return JSON.parse(document.getElementById(id)?.textContent ?? "null");
+    return unpackStyles(JSON.parse(document.getElementById(id)?.textContent ?? "null"));
   } catch {
     return null;
   }

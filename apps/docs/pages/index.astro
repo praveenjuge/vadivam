@@ -14,6 +14,7 @@ import ActionMenus from "./_lib/ActionMenus.astro";
 import Customizer from "./_lib/Customizer.astro";
 import VIcon from "./_lib/VIcon.astro";
 import { agentPrompt } from "./_lib/agent-prompt";
+import { packStyles } from "./_lib/packed-styles";
 import { sizePresets } from "./_lib/site";
 import { buildSnippetTemplates, serializeForScript } from "./_lib/snippet-templates";
 
@@ -101,7 +102,7 @@ for (const file of [searchIndex, ...solidChunks]) {
   }
 }
 
-const snippetTemplates = serializeForScript(await buildSnippetTemplates(config.codeThemes));
+const snippetTemplates = serializeForScript(packStyles(await buildSnippetTemplates(config.codeThemes)));
 // One switch: a click anywhere flips the style, and the active half is shaded.
 const styleSegmentClass =
   "inline-flex items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors group-hover:text-foreground [&>svg]:size-3.5 [&>svg]:flex-none";
