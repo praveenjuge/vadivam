@@ -90,7 +90,7 @@
     },
     "apps/figma-plugin": {
       "name": "@vadivam/figma-plugin",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "devDependencies": {
         "@figma/plugin-typings": "1.143.0",
         "@types/bun": "^1.5.0",
@@ -108,14 +108,14 @@
     },
     "packages/vadivam": {
       "name": "vadivam",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "bin": {
         "vadivam": "dist/cli.js",
       },
     },
     "packages/vadivam-angular": {
       "name": "vadivam-angular",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "dependencies": {
         "tslib": "^2.9.1",
       },
@@ -126,21 +126,21 @@
     },
     "packages/vadivam-astro": {
       "name": "vadivam-astro",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "astro": ">=7 <8",
       },
     },
     "packages/vadivam-lit": {
       "name": "vadivam-lit",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "lit": ">=3 <4",
       },
     },
     "packages/vadivam-mcp": {
       "name": "vadivam-mcp",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "bin": {
         "vadivam-mcp": "dist/cli.js",
       },
@@ -151,28 +151,28 @@
     },
     "packages/vadivam-preact": {
       "name": "vadivam-preact",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "preact": ">=10.29 <11",
       },
     },
     "packages/vadivam-qwik": {
       "name": "vadivam-qwik",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "@qwik.dev/core": ">=2.0.0-rc.4 <3",
       },
     },
     "packages/vadivam-react": {
       "name": "vadivam-react",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "react": ">=18",
       },
     },
     "packages/vadivam-react-native": {
       "name": "vadivam-react-native",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "react": ">=18 <20",
         "react-native": ">=0.71",
@@ -181,21 +181,21 @@
     },
     "packages/vadivam-solid": {
       "name": "vadivam-solid",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "solid-js": ">=1.9 <2",
       },
     },
     "packages/vadivam-svelte": {
       "name": "vadivam-svelte",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "svelte": ">=5.56 <6",
       },
     },
     "packages/vadivam-vue": {
       "name": "vadivam-vue",
-      "version": "0.0.89",
+      "version": "0.0.90",
       "peerDependencies": {
         "vue": ">=3.5 <4",
       },

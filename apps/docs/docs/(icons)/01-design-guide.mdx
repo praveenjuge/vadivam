@@ -62,7 +62,7 @@ A 2px stroke centered on a whole-number coordinate covers exactly two pixel rows
   - a symmetric shape stays symmetric
   - a mark inside a frame stays centered in it
   - no curve picks up a kink
-- Leave the off-grid lines in the `bell`, `corner-*` arrow, `pencil`, `user-group`, and `zoom-*` families. No move passes these checks for them.
+- Leave the off-grid lines in the `bell`, `corner-*` arrow, `pencil`, and `zoom-*` families. No move passes these checks for them.
 - **Checked.** A horizontal or vertical line at least 1px long can't sit less than 0.1px off a whole pixel. `bun run icons:optimize` snaps it, along with every point that shares its coordinate. Lines 0.1px or more off stay as drawn.
 - Start rectangles on whole pixels.
 - Center circles on whole pixels, or on half pixels when an odd-sized detail needs it.
@@ -91,7 +91,7 @@ Start from these base shapes:
 | Tall landscape | 20×18 at (2, 4), r 5.5 | `calendar` family |
 | Small landscape | 16×12 at (2, 6), r 3.75 | smaller frames |
 
-Small circles use radius 2, 3, 1, 3.5, or 2.5, most common first.
+Small circles use radius 2, 3, 2.5, 1, or 3.5, most common first.
 
 ### Arrows
 
@@ -163,7 +163,7 @@ Separate parts of an icon either join or leave a gap. A gap is the distance betw
 - Aim for ink on 15–36% of the canvas. The median is 26.7%. Simplify an icon above 36%. The densest icons, such as `grid-3x3` and `fence`, are around 44–46%.
 - Reuse base shapes exactly. `square-plus` draws the `square` frame unchanged. When you break a frame for dashes or a badge, keep its geometry.
 - Put modifiers, such as a plus or a slash, in the same place and at the same size across a family.
-- Keep icons simple. The median icon is 1 `<path>` with 3 subpaths and 13 segments, and most icons use 1 or 2 paths.
+- Keep icons simple. The median icon is 1 `<path>` with 3 subpaths and 14 segments, and most icons use 1 or 2 paths.
 
 ## Solid
 

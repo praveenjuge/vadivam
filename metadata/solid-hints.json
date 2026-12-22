@@ -134,12 +134,9 @@
     "zodiac-virgo"
   ],
   "letters": [
-    "ad",
     "badge-cent",
     "badge-euro",
     "badge-percent",
-    "book-a",
-    "book-type",
     "calendar-1",
     "captions",
     "captions-off",
@@ -219,6 +216,7 @@
     "ticket-percent"
   ],
   "manual": [
+    "ad",
     "align-center-horizontal",
     "align-center-vertical",
     "align-end-horizontal",
@@ -254,6 +252,7 @@
     "archive-arrow-down",
     "archive-arrow-up",
     "archive-x",
+    "armchair",
     "arrow-big-down-dash",
     "arrow-big-left-dash",
     "arrow-big-right-dash",
@@ -263,11 +262,17 @@
     "arrows-to-axis-horizontal",
     "arrows-to-axis-vertical",
     "asterism",
+    "baby",
+    "backpack",
     "balcony",
+    "barrel",
     "baseball",
     "basketball",
+    "bath",
     "beach-ball",
+    "beaker",
     "bean",
+    "bed",
     "bell",
     "bell-check",
     "bell-dot",
@@ -276,12 +281,36 @@
     "bell-off",
     "bell-plus",
     "bell-ring",
+    "biceps-flexed",
+    "birdhouse",
     "blend",
     "blocks",
     "bomb",
+    "book",
+    "book-a",
+    "book-audio",
+    "book-bookmark",
+    "book-check",
+    "book-down",
+    "book-exclamation-point",
+    "book-headphones",
+    "book-heart",
+    "book-image",
+    "book-key",
+    "book-lock",
+    "book-minus",
     "book-open",
     "book-open-check",
     "book-open-text",
+    "book-plus",
+    "book-search",
+    "book-text",
+    "book-type",
+    "book-up",
+    "book-up-2",
+    "book-user",
+    "book-x",
+    "boom-box",
     "bot-check",
     "bot-minus",
     "bot-plus",
@@ -297,14 +326,26 @@
     "bug-x",
     "building-complex",
     "building-complex-plus",
+    "bus",
+    "calendar-check-2",
+    "calendar-clock",
+    "calendar-cog",
+    "calendar-minus-2",
+    "calendar-plus-2",
+    "calendar-search",
+    "calendar-x-2",
     "camcorder",
     "camcorder-off",
+    "camera",
+    "camera-off",
     "can",
     "can-soda",
     "candy",
     "candy-cane",
+    "candy-off",
     "cannabis",
     "cap",
+    "car",
     "car-battery",
     "caravan",
     "carets-from-axis-dashed-horizontal",
@@ -313,7 +354,9 @@
     "carets-from-axis-vertical",
     "carets-to-axis-horizontal",
     "carets-to-axis-vertical",
+    "carrot",
     "carton",
+    "certificate",
     "chart-area",
     "chart-bar-big",
     "chart-bar-stacked",
@@ -321,6 +364,13 @@
     "chart-column-stacked",
     "chart-scatter",
     "cheese",
+    "cherry",
+    "chess-bishop",
+    "chess-king",
+    "chess-knight",
+    "chess-pawn",
+    "chess-queen",
+    "chess-rook",
     "chevrons-down-up-offset",
     "chevrons-from-axis-dashed-horizontal",
     "chevrons-from-axis-dashed-vertical",
@@ -341,6 +391,8 @@
     "circle-person-arms-spread",
     "circle-power",
     "circle-small-off",
+    "circle-user",
+    "circle-user-round",
     "circuit-board",
     "clipboard",
     "clipboard-check",
@@ -360,7 +412,12 @@
     "cloud-hail",
     "cloud-rain",
     "cloud-rain-wind",
+    "clover",
+    "coins",
+    "cone",
     "construction",
+    "contact",
+    "contact-round",
     "container",
     "cookie",
     "copy",
@@ -381,12 +438,16 @@
     "database-search",
     "database-x",
     "database-zap",
+    "dna-off",
     "doghouse",
     "door-closed-cog",
     "door-closed-locked",
     "door-closed-package",
+    "door-open",
     "ear",
     "earth",
+    "earth-lock",
+    "file-badge",
     "file-braces",
     "file-braces-corner",
     "file-chart-pie",
@@ -394,38 +455,51 @@
     "file-clock",
     "file-code-corner",
     "file-cog",
+    "file-database",
     "file-down",
     "file-exclamation-point",
     "file-lock",
     "file-minus-corner",
     "file-music",
+    "file-pen-line",
     "file-plus-corner",
     "file-question-mark",
     "file-scan",
     "file-search-corner",
     "file-sliders",
+    "file-symlink",
     "file-text-sparkles",
     "file-type-corner",
     "file-up",
     "file-user",
+    "file-video-camera",
+    "file-volume",
     "file-x-corner",
     "flag-triangle-left",
     "flag-triangle-right",
+    "flashlight",
+    "flashlight-off",
     "flask-conical",
     "flask-conical-off",
+    "flask-round",
     "flower-2",
     "folder-box",
     "folder-git",
     "folder-network",
+    "folder-open",
+    "folder-open-dot",
     "folder-plus-corner",
     "folder-search",
     "folder-users",
     "football",
     "football-helmet",
+    "forklift",
+    "funnel",
     "gallery-horizontal",
     "gallery-horizontal-end",
     "gallery-vertical",
     "gallery-vertical-end",
+    "gift",
     "glass-water",
     "glasses",
     "globe",
@@ -452,42 +526,71 @@
     "hand-truck",
     "handbag",
     "hands-folded",
+    "handshake",
     "hard-hat",
     "hourglass",
     "house",
     "house-crack-ground",
     "houses",
+    "ice-cream-bowl",
     "ice-skate",
+    "image",
+    "image-down",
     "image-exclamation-point",
+    "image-minus",
+    "image-off",
+    "image-play",
+    "image-plus",
     "image-sparkles",
+    "image-up",
+    "image-upscale",
+    "images",
     "jacket",
     "key-square",
     "lamp-floor",
     "landmark",
+    "laptop",
     "layer-arrow-down",
     "layer-arrow-up",
     "leather",
     "life-buoy",
     "lightbulb",
     "lightbulb-off",
+    "lighthouse",
     "link-interlocked",
     "link-off",
     "list-clock",
     "list-video",
     "loader-pinwheel",
+    "lollipop",
+    "mail",
     "mail-badge",
+    "mail-check",
+    "mail-clock",
     "mail-dot",
     "mail-exclamation-point",
+    "mail-minus",
     "mail-open",
     "mail-pen",
+    "mail-plus",
     "mail-question-mark",
+    "mail-search",
     "mail-send",
+    "mail-x",
+    "message-square-lock",
+    "metronome",
+    "monitor-smartphone",
+    "moped",
     "mosque",
     "motorbike",
     "mound-shovel",
+    "mountain-snow",
+    "mouse-left",
+    "mouse-right",
     "nigerian-naira",
     "notebook-pen",
     "package",
+    "package-2",
     "package-arrow-bend-up-left",
     "package-check",
     "package-minus",
@@ -513,14 +616,20 @@
     "persons-holding-hands",
     "pipette",
     "pizza",
+    "plant-pot",
     "plug",
     "podium",
     "presentation",
     "printer",
     "printer-check",
     "printer-x",
+    "rabbit",
     "rat",
+    "robot-arm",
     "rocket",
+    "rocking-chair",
+    "rose",
+    "sandwich",
     "save",
     "save-all",
     "save-check",
@@ -534,9 +643,14 @@
     "share-2",
     "shelving-unit",
     "shield-arrow-right-enter",
+    "shield-lock",
+    "shield-user",
     "shirt",
     "shopping-bag",
     "shopping-basket",
+    "shrimp",
+    "shrimp-off",
+    "shrub",
     "siren",
     "snail",
     "spool",
@@ -560,6 +674,9 @@
     "square-library",
     "square-pen",
     "square-power",
+    "square-user",
+    "square-user-round",
+    "squares-exclude",
     "steering-wheel",
     "stroke-line-cap-butt",
     "stroke-line-cap-round",
@@ -567,31 +684,49 @@
     "stroke-line-join-bevel",
     "stroke-line-join-miter",
     "stroke-line-join-round",
+    "sword",
+    "syringe",
     "table-tennis",
+    "tablet-smartphone",
+    "telescope",
     "tennis-ball",
+    "test-tube-diagonal",
     "text-pen",
     "theater",
+    "towel-rack",
+    "toy-brick",
+    "tractor",
+    "train-front-tunnel",
     "train-high-speed",
     "trash",
     "trash-leaf",
     "trash-off",
+    "tree-deciduous",
+    "tree-palm",
     "truck",
     "truck-electric",
+    "turntable",
+    "turtle",
+    "tv",
     "university",
+    "user",
     "user-check",
     "user-cog",
     "user-exclamation-point",
+    "user-group",
     "user-key",
     "user-lock",
     "user-minus",
     "user-pen",
     "user-plus",
     "user-question-mark",
+    "user-round",
     "user-round-arrow-left",
     "user-round-check",
     "user-round-clock",
     "user-round-cog",
     "user-round-exclamation-point",
+    "user-round-group",
     "user-round-key",
     "user-round-minus",
     "user-round-pen",
@@ -606,21 +741,23 @@
     "user-shield",
     "user-star",
     "user-x",
+    "users",
+    "users-round",
     "utensils",
+    "van",
     "videotape",
     "volcano",
     "wardrobe",
     "warehouse",
     "warehouse-waves",
-    "wind-arrow-down"
+    "webhook-off",
+    "wind-arrow-down",
+    "worm"
   ],
   "corners": {
     "fileFold": "M8.5 -1H25V13.75H19.25L17 10.5H12.5L11.5 9.5V4L8.5 2.5Z"
   },
   "icons": {
-    "backpack": {
-      "largestHole": true
-    },
     "baggage-claim": {
       "line": [
         3
@@ -675,9 +812,6 @@
         2,
         3
       ]
-    },
-    "clover": {
-      "mode": "line"
     },
     "cog": {
       "drop": [
@@ -745,16 +879,6 @@
       "mode": "line"
     },
     "file-archive": {
-      "corner": {
-        "from": "file",
-        "region": "fileFold"
-      }
-    },
-    "file-badge": {
-      "front": [
-        2,
-        3
-      ],
       "corner": {
         "from": "file",
         "region": "fileFold"
@@ -925,18 +1049,6 @@
         "region": "fileFold"
       }
     },
-    "file-video-camera": {
-      "corner": {
-        "from": "file",
-        "region": "fileFold"
-      }
-    },
-    "file-volume": {
-      "corner": {
-        "from": "file",
-        "region": "fileFold"
-      }
-    },
     "fishing-rod": {
       "line": [
         0
@@ -962,11 +1074,6 @@
         3
       ]
     },
-    "images": {
-      "fill": [
-        0
-      ]
-    },
     "lasso-select": {
       "line": [
         0
@@ -979,9 +1086,6 @@
       "largestHole": true
     },
     "luggage": {
-      "largestHole": true
-    },
-    "message-square-lock": {
       "largestHole": true
     },
     "messages-square": {
@@ -997,9 +1101,6 @@
         3
       ]
     },
-    "motorbike": {
-      "mode": "line"
-    },
     "notepad-text-dashed": {
       "mode": "line"
     },
@@ -1009,18 +1110,10 @@
     "recycle": {
       "mode": "line"
     },
-    "rose": {
-      "behind": [
-        1
-      ]
-    },
     "shield-ban": {
       "line": [
         1
       ]
-    },
-    "shield-lock": {
-      "largestHole": true
     },
     "stamp": {
       "line": [
@@ -1048,19 +1141,10 @@
     "usb": {
       "mode": "line"
     },
-    "users-round": {
-      "line": [
-        2,
-        3
-      ]
-    },
     "vector-polygon": {
       "mode": "line"
     },
     "vector-square": {
-      "mode": "line"
-    },
-    "worm": {
       "mode": "line"
     }
   }
