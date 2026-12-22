@@ -9,21 +9,23 @@ search:
   keywords: [mcp, model context protocol, claude code, cursor, vs code, agent, ai, vadivam-mcp]
 ---
 
-The Vadivam MCP server lets an AI agent find the right icon by name, synonym, or category, then get it as SVG or as an import for your framework. Agents stop guessing icon names that do not exist.
+The Vadivam MCP server lets an AI agent search icons by name, tag, or category, then get one as SVG or as an import for your framework.
 
-Use the hosted endpoint at `https://vadivam.praveenjuge.com/mcp`, or run the `vadivam-mcp` package locally. Both serve the same tools from the same icon data. The server is read-only and needs no account or API key.
+Use the hosted endpoint at `https://vadivam.praveenjuge.com/mcp`, or run the `vadivam-mcp` package locally. Both have the same tools. The server is read-only and needs no account or API key.
 
 ## Tools
 
 | Tool              | Input                                                                    | Returns                                                                                       |
 | ----------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `search_icons`    | `query`, optional `limit` (default 20, max 100), optional `category`     | Ranked icons: exact name, then name prefix or word, then tag, then category                   |
-| `suggest_icons`   | `description`, optional `perConcept` (default 3, max 10)                 | Candidate icons for each thing a UI description mentions, plus the parts nothing matched      |
-| `get_icon`        | `name`, optional `format`, `style`, `size`, `strokeWidth`, `color`, `absoluteStrokeWidth` | The icon, outline or solid, as SVG, JSX, a framework snippet, data URI, base64, CSS mask, Tailwind class, CDN URL, sprite, font, Iconify id, or shadcn command |
+| `suggest_icons`   | `description`, optional `perConcept` (default 3, max 10)                 | Candidate icons for each thing the description mentions, plus the parts nothing matched|
+| `get_icon`        | `name`, optional `format`, `style`, `size`, `strokeWidth`, `color`, `absoluteStrokeWidth` | The icon's code in that format, with its install command |
 | `list_categories` | none                                                                     | Every category with its id, title, description, and icon count                                |
 | `get_usage`       | `framework`                                                              | Install command, import example, solid import example, dynamic icon API, and docs link        |
 
-`format` accepts `svg`, `jsx`, `react`, `react-native`, `vue`, `svelte`, `solid`, `preact`, `astro`, `angular`, `qwik`, `lit`, `flutter`, `compose`, `data-uri`, `base64`, `css-mask`, `tailwind`, `cdn`, `sprite`, `font`, `iconify`, and `shadcn`. `suggest_icons` splits a description such as "settings sidebar with search, profile, and logout" on commas and joins like "and" or "with", searches each part, and ranks ties by Lucide's popularity. `style` is `outline` (the default) or `solid`, the filled [twin](/docs/design-guide#solid) of the same icon. Solid snippets import from the package's `/solid` entry, and solid icons ignore the stroke options. Iconify has the outline icons only. An unknown icon name returns an error with the five closest real names. Tool results include text and structured content.
+`format` accepts `svg`, `jsx`, `react`, `react-native`, `vue`, `svelte`, `solid`, `preact`, `astro`, `angular`, `qwik`, `lit`, `flutter`, `compose`, `data-uri`, `base64`, `css-mask`, `tailwind`, `cdn`, `sprite`, `font`, `iconify`, and `shadcn`. `style` is `outline` (the default) or [`solid`](/docs/design-guide#solid). Solid icons ignore the stroke options, and `iconify` has the outline icons only. An unknown icon name returns an error with the five closest names.
+
+`suggest_icons` takes a description such as "settings sidebar with search, profile, and logout" and searches each part of it.
 
 ## Connect to the hosted server
 
@@ -37,7 +39,7 @@ claude mcp add --transport http vadivam https://vadivam.praveenjuge.com/mcp
   </Tab>
   <Tab title="Cursor">
 
-Add the server to `.cursor/mcp.json` in your project:
+Add this to `.cursor/mcp.json` in your project:
 
 ```json
 {
@@ -52,7 +54,7 @@ Add the server to `.cursor/mcp.json` in your project:
   </Tab>
   <Tab title="VS Code">
 
-Add the server to `.vscode/mcp.json` in your workspace:
+Add this to `.vscode/mcp.json` in your workspace:
 
 ```json
 {
@@ -72,7 +74,7 @@ Other clients connect to the same URL over Streamable HTTP.
 
 ## Run it locally
 
-The `vadivam-mcp` package runs the server over stdio. It bundles the icon data, so it works offline and matches the release you install. It needs Node.js 20 or newer.
+The `vadivam-mcp` package runs the server over stdio and works offline. It needs Node.js 20 or newer.
 
 <Tabs syncKey="mcp-client">
   <Tab title="Claude Code">
@@ -113,7 +115,7 @@ claude mcp add vadivam -- npx -y vadivam-mcp
   </Tab>
 </Tabs>
 
-To host the server yourself, import the factory. `createVadivamServer()` returns a fresh `McpServer`, and `createVadivamHttpHandler()` wraps it in a stateless Streamable HTTP handler for Cloudflare Workers, Deno, or Bun:
+To host the server yourself on Cloudflare Workers, Deno, or Bun, use `createVadivamHttpHandler()`. For another transport, `createVadivamServer()` returns an `McpServer`.
 
 ```js
 import { createVadivamHttpHandler } from "vadivam-mcp";
@@ -123,4 +125,4 @@ export default createVadivamHttpHandler();
 
 ## Agent skill
 
-The [agent skill](/skill.md) teaches an agent how to install, import, size, label, and dynamically load Vadivam icons. It works with or without the MCP server. It also ships in the `vadivam` package at `node_modules/vadivam/skills/vadivam-icons/SKILL.md`, and is listed in `https://vadivam.praveenjuge.com/.well-known/agent-skills/index.json`. See [AI agents](/docs/ai-agents).
+The [agent skill](/skill.md) works with or without the MCP server. See [AI agents](/docs/ai-agents).

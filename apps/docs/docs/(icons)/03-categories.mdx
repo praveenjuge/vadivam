@@ -9,7 +9,7 @@ search:
   keywords: [icon names, kebab-case, PascalCase, categories, tags, synonyms, lucide names, manifest]
 ---
 
-Every Vadivam icon has one name, a set of tags, and one or more categories. The names and metadata come from the pinned [Lucide](https://lucide.dev) release, so each icon has the name it has in Lucide.
+Every Vadivam icon has one name, a set of tags, and one or more categories, all taken from the pinned [Lucide](https://lucide.dev) release.
 
 ## Names
 
@@ -26,11 +26,11 @@ An icon's name is lowercase kebab-case, such as `arrow-right` or `circle-exclama
 | Jetpack Compose | PascalCase | `VadivamIcons.CircleExclamationPoint` |
 | Android drawable | snake_case | `R.drawable.vadivam_circle_exclamation_point` |
 
-Each name is a current canonical Lucide name. Older Lucide names and aliases, such as `alert-circle` for `circle-exclamation-point`, `home` for `house`, or `bold` for `letter-b`, are not separate icons. The [Lucide codemod](/docs/migrate-from-lucide) and the [Figma plugin](/docs/figma-plugin) map them to the current name.
+Older Lucide names and aliases, such as `alert-circle` for `circle-exclamation-point` or `home` for `house`, are not separate icons. The [Lucide codemod](/docs/migrate-from-lucide) and the [Figma plugin](/docs/figma-plugin) map them to the current name.
 
 ## Tags
 
-Tags are search synonyms. `activity` is also found by "pulse", "heart rate monitor", and more. The [icon catalog](/), the [Figma plugin](/docs/figma-plugin), and the [MCP server](/docs/mcp) all search tags, and `vadivam/manifest` exports them for your own search:
+Tags are search synonyms, so "pulse" finds `activity`. The [icon catalog](/), the [Figma plugin](/docs/figma-plugin), and the [MCP server](/docs/mcp) all search tags, and `vadivam/manifest` exports them for your own search:
 
 ```js
 import { icons } from "vadivam/manifest";
@@ -40,7 +40,7 @@ const matches = icons.filter((icon) => icon.tags.includes("pulse"));
 
 ## Categories
 
-Each icon belongs to one or more categories. Pick a category to browse it in the catalog. `vadivam/manifest` exports the same list as `categories`, and each icon's ids as `icon.categories`.
+Pick a category to browse it in the catalog. `vadivam/manifest` exports the same list as `categories`, and each icon's ids as `icon.categories`.
 
 {/* <!-- vadivam-categories:start --> */}
 

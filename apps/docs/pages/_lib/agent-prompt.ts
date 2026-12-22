@@ -12,7 +12,7 @@ const mcpUrl = `${siteUrl}${mcpRoute}`;
 
 export const agentPrompt = `Set up Vadivam icons in this project (${siteUrl}).
 
-Vadivam is an open-source set of pixel-perfect 24px outline icons. Icon names and component APIs match Lucide. Read ${siteUrl}/skill.md first and follow it.
+Vadivam is an open-source set of pixel-perfect 24px icons, each in an outline and a solid style. Icon names and component APIs match Lucide. Read ${siteUrl}/skill.md first and follow it.
 
 1. Check the project manifest (package.json, pubspec.yaml, or build.gradle) and install only the package that matches this project:
 ${packageLines.join("\n")}

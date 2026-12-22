@@ -11,7 +11,7 @@ search:
   keywords: [dart, pub.dev, widget, ios, android, mobile, iconData]
 ---
 
-The `vadivam` package on [pub.dev](https://pub.dev/packages/vadivam) draws every icon as vector strokes with a `CustomPainter`. It depends only on Flutter.
+The `vadivam` package on [pub.dev](https://pub.dev/packages/vadivam) draws every icon as vector strokes. It needs Flutter 3.29 or newer and has no other dependencies.
 
 ```sh
 flutter pub add vadivam
@@ -35,7 +35,7 @@ VadivamIcon(
 
 Icon names are lowerCamelCase versions of the kebab-case names, such as `arrowRight` for `arrow-right`.
 
-`size` and `color` default to the surrounding `IconTheme`, like Flutter's `Icon`, so icons in app bars, buttons, and list tiles pick up the right size and color. Without a theme, icons are 24 pixels and black.
+`size` and `color` default to the surrounding `IconTheme`, like Flutter's `Icon`. Without a theme, icons are 24 pixels and black.
 
 ## Stroke width
 
@@ -55,17 +55,17 @@ VadivamIconTheme(
 
 ## Solid icons
 
-Every icon has a [solid](/docs/design-guide#solid) twin with the same name in `VadivamSolidIcons`, drawn as a filled shape:
+Every icon has a [solid](/docs/design-guide#solid) twin with the same name in `VadivamSolidIcons`:
 
 ```dart
 VadivamIcon(active ? VadivamSolidIcons.house : VadivamIcons.house)
 ```
 
-`size` and `color` work the same way, and `color` sets the fill. Solid icons have no stroke, so `strokeWidth` and `absoluteStrokeWidth` don't change them. `VadivamSolidIcons.all` looks up a solid icon by name, and `VadivamIconData.filled` tells the two styles apart.
+`color` sets the fill. Solid icons have no stroke, so `strokeWidth` and `absoluteStrokeWidth` don't change them. `VadivamSolidIcons.all` looks up a solid icon by name, and `VadivamIconData.filled` tells the two styles apart.
 
 ## Accessibility
 
-Icons are left out of the semantics tree unless you pass `semanticLabel`. Give a label to icons that carry meaning on their own, and leave it out when nearby text already says the same thing. See [Accessibility](/docs/accessibility).
+Icons are left out of the semantics tree unless you pass `semanticLabel`. Label only icons that carry meaning on their own. See [Accessibility](/docs/accessibility).
 
 ## Runtime names
 

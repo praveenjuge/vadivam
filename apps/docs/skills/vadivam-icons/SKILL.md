@@ -1,15 +1,15 @@
 ---
 name: vadivam-icons
-description: "Use Vadivam, an open-source set of pixel-perfect 24px outline icons, as SVG assets, SVG strings, a sprite, an icon font, or components for web frameworks, React Native, Flutter, and Jetpack Compose. Use when a task picks an icon by meaning (search by name, tag, or category), installs or imports a vadivam package (vadivam, vadivam-react, vadivam-react-native, vadivam-vue, vadivam-svelte, vadivam-solid, vadivam-angular, vadivam-astro, vadivam-preact, vadivam-qwik, vadivam-lit, the vadivam Flutter package, com.praveenjuge:vadivam-compose), sets up the vadivam-mcp MCP server, adds an icon through the shadcn registry, sizes, colors, or labels Vadivam icons, renders an icon from a runtime name with DynamicIcon or iconNames, sets shared defaults with VadivamProvider or provideVadivamConfig, or contributes icons to Vadivam."
+description: "Use Vadivam, an open-source set of pixel-perfect 24px outline and solid icons, as SVG assets, SVG strings, a sprite, an icon font, or components for web frameworks, React Native, Flutter, and Jetpack Compose. Use when a task picks an icon by meaning (search by name, tag, or category), installs or imports a vadivam package (vadivam, vadivam-react, vadivam-react-native, vadivam-vue, vadivam-svelte, vadivam-solid, vadivam-angular, vadivam-astro, vadivam-preact, vadivam-qwik, vadivam-lit, the vadivam Flutter package, com.praveenjuge:vadivam-compose), sets up the vadivam-mcp MCP server, adds an icon through the shadcn registry, sizes, colors, or labels Vadivam icons, renders an icon from a runtime name with DynamicIcon or iconNames, sets shared defaults with VadivamProvider or provideVadivamConfig, or contributes icons to Vadivam."
 ---
 
 # Vadivam Icons
 
-Vadivam is an open-source set of pixel-perfect 24px outline icons. Use optimized SVG assets, browser JavaScript helpers, a `<vadivam-icon>` element, or native components for web frameworks, React Native, Flutter, and Jetpack Compose. Every npm package is ESM-only and publishes tree-shakeable named and per-icon exports.
+Vadivam is an open-source set of pixel-perfect 24px icons, each in an outline and a solid style. Every npm package is ESM-only and has tree-shakeable named and per-icon exports.
 
 ## Setup
 
-Install only the package for the environment where the icons render:
+Install only the package that matches the project:
 
 ```sh
 # SVG assets, browser JavaScript, and <vadivam-icon> for plain HTML and htmx
@@ -39,17 +39,17 @@ Peer ranges: React 18 or newer; React Native 0.71+ with React 18–19 and `react
 
 ## Core concepts
 
-- **Names**: icon names are kebab case in data APIs (`activity`, `arrow-right`, `trash`) and PascalCase for component imports (`Activity`, `ArrowRight`). [Vadivam](https://vadivam.praveenjuge.com/docs.md)
-- **Visual defaults**: a `24 24` view box, no fill, `currentColor`, a stroke width of `2`, and round caps and joins. [Usage](https://vadivam.praveenjuge.com/docs/usage.md)
-- **Shared props**: every framework package accepts `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title` alongside its native SVG attributes. [Usage](https://vadivam.praveenjuge.com/docs/usage.md)
-- **Static imports first**: static named imports are tree-shakeable and the best default when the icon is known while writing the application. [Dynamic icons](https://vadivam.praveenjuge.com/docs/dynamic-icons.md)
-- **Core icon nodes**: named exports of `vadivam` are icon-node arrays, not DOM elements or SVG strings. [Core SVG and JavaScript](https://vadivam.praveenjuge.com/docs/core.md)
+- **Names**: icon names are kebab case in data APIs (`activity`, `arrow-right`, `trash`) and PascalCase for component imports (`Activity`, `ArrowRight`).
+- **Visual defaults**: a `24 24` view box, no fill, `currentColor`, a stroke width of `2`, and round caps and joins. See [Usage](https://vadivam.praveenjuge.com/docs/usage.md).
+- **Shared props**: `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`, plus native SVG attributes. Lit takes `label` instead of `title`, and no native attributes.
+- **Solid style**: every icon has a filled twin with the same name in the package's `/solid` entry, such as `import { Bell } from "vadivam-react/solid"`. It takes no stroke props. Flutter and Compose use `VadivamSolidIcons`.
+- **Core icon nodes**: named exports of `vadivam` are icon-node arrays, not DOM elements or SVG strings.
 
 ## Common tasks
 
 ### Find the right icon
 
-Never guess an icon name. Names follow Lucide (`trash`, `arrow-right`, `circle-check`), and every icon carries Lucide's search `tags` (synonyms) and `categories`.
+Never guess an icon name. Names follow Lucide (`trash`, `arrow-right`, `circle-check`), and every icon has search `tags` and `categories`.
 
 - With the MCP server connected, call `search_icons` with a few words (`{ "query": "delete" }`, optionally `"category": "arrows"`), then `get_icon` with the chosen name and a `format` such as `react` or `svg`. `list_categories` lists category ids. To pick icons for a whole screen, call `suggest_icons` with a short description such as `"settings sidebar with search, profile, and logout"`.
 - Without it, search the manifest:
@@ -63,11 +63,11 @@ Never guess an icon name. Names follow Lucide (`trash`, `arrow-right`, `circle-c
   const arrows = icons.filter((icon) => icon.categories.includes("arrows"));
   ```
 
-- Or browse `https://vadivam.praveenjuge.com/` and open `https://vadivam.praveenjuge.com/icons/<name>`.
+- Or browse `https://vadivam.praveenjuge.com/`. Each icon has a page at `/icons/<name>` and an SVG file at `/icons/<name>.svg`.
 
 ### Connect the MCP server
 
-The MCP server exposes `search_icons`, `suggest_icons`, `get_icon`, `list_categories`, and `get_usage`. Use the hosted endpoint, or run the `vadivam-mcp` package over stdio (it bundles the icon data and works offline):
+Use the hosted endpoint, or run the `vadivam-mcp` package over stdio, which works offline:
 
 ```sh
 claude mcp add --transport http vadivam https://vadivam.praveenjuge.com/mcp
@@ -86,7 +86,7 @@ export function Status() {
 }
 ```
 
-Per-icon imports also work: `import Activity from "vadivam-react/activity";` or `import Search from "vadivam-react/icons/search";`. Use the native spelling for each framework: `className` in React, `class` in Vue, Svelte, Solid, Astro, and Preact. Angular uses `svg[vadivamComponentName]` directives such as `<svg vadivamActivity size="20"></svg>`. See the guide for [React](https://vadivam.praveenjuge.com/docs/react.md), [React Native](https://vadivam.praveenjuge.com/docs/react-native.md), [Vue](https://vadivam.praveenjuge.com/docs/vue.md), [Svelte](https://vadivam.praveenjuge.com/docs/svelte.md), [Solid](https://vadivam.praveenjuge.com/docs/solid.md), [Angular](https://vadivam.praveenjuge.com/docs/angular.md), [Astro](https://vadivam.praveenjuge.com/docs/astro.md), or [Preact](https://vadivam.praveenjuge.com/docs/preact.md).
+Per-icon imports also work: `import Activity from "vadivam-react/activity";`. Use the native spelling for each framework: `className` in React, `class` in Vue, Svelte, Solid, Astro, Preact, and Qwik. Angular uses `svg[vadivamComponentName]` directives such as `<svg vadivamActivity size="20"></svg>`. Each framework has a guide at `https://vadivam.praveenjuge.com/docs/<framework>.md`: `react`, `react-native`, `vue`, `svelte`, `solid`, `angular`, `astro`, `preact`, `qwik`, `lit`, `html`, `flutter`, or `compose`.
 
 ### Set shared defaults
 
@@ -99,7 +99,7 @@ import { Activity, Search, VadivamProvider } from "vadivam-react";
 </VadivamProvider>;
 ```
 
-An icon's own props override provider values. Angular uses `provideVadivamConfig({ size: 20, color: "navy", strokeWidth: 1.5 })` in its providers instead. Astro has no provider API. See [Usage](https://vadivam.praveenjuge.com/docs/usage.md#shared-defaults).
+An icon's own props override provider values. Angular uses `provideVadivamConfig({ size: 20, color: "navy", strokeWidth: 1.5 })` in its providers instead. Astro, Qwik, and Lit have no provider. See [Usage](https://vadivam.praveenjuge.com/docs/usage.md#shared-defaults).
 
 ### Render an icon from a runtime name
 
@@ -133,21 +133,21 @@ import { Activity, createElement } from "vadivam"; // icon node
 const svg = createElement(Activity, { width: 20, height: 20, "aria-label": "Activity" });
 ```
 
-`createIcons({ icons: { Activity, Search } })` replaces `<i data-vadivam="activity">` placeholders. `vadivam/sprite.svg` and `vadivam/font/vadivam.css` provide a sprite and a WOFF2 icon font. `vadivam/manifest` exports `iconNames`, `icons` (with `tags` and `categories`), `iconsByName`, and `categories`. See [Core SVG and JavaScript](https://vadivam.praveenjuge.com/docs/core.md).
+`createIcons({ icons: { Activity, Search } })` replaces `<i data-vadivam="activity">` placeholders. `vadivam/sprite.svg` and `vadivam/font/vadivam.css` provide a sprite and a WOFF2 icon font. `vadivam/manifest` exports `iconNames`, `icons`, `iconsByName`, and `categories`. See [Core SVG and JavaScript](https://vadivam.praveenjuge.com/docs/core.md).
 
 ### Add an icon with shadcn
 
-Projects that use the shadcn CLI can add one icon as a local component file from the Vadivam registry:
+Projects that use the shadcn CLI can add one icon as a local component file:
 
 ```sh
 npx shadcn@latest add https://vadivam.praveenjuge.com/r/activity.json
 ```
 
-Replace `activity` with any icon name. Prefer the `vadivam-react` package when the project uses many icons.
+Replace `activity` with any icon name, and use `/r/solid/activity.json` for the solid twin. Prefer `vadivam-react` for many icons.
 
 ### Label or hide an icon
 
-- Decorative icon next to text: `<Activity aria-hidden="true" />`.
+- Decorative icon: `<Activity aria-hidden="true" />`.
 - Meaningful icon: `<Activity role="img" aria-label="Service is active" />` or `<Activity title="Service is active" />`.
 - Icon-only button: name the button, `<button aria-label="Search"><Search aria-hidden="true" /></button>`.
 - React Native: `<Activity accessibilityLabel="Service is active" accessible />`.
@@ -156,24 +156,20 @@ See [Accessibility](https://vadivam.praveenjuge.com/docs/accessibility.md).
 
 ## Gotchas
 
-- Use a dynamic icon only when the name is data (a CMS field, configuration). Runtime data still needs validation against `iconNames`, even though `name` is typed as `IconName`.
+- Use a dynamic icon only when the name is data (a CMS field, configuration).
 - `absoluteStrokeWidth` exists in every component and directive package, but not in the core `createElement` helper.
 - `createIcons` adds `aria-hidden="true"` to unlabeled placeholders; `createElement` does not, so label or hide its result yourself.
 - In the root `vadivam` entry point, `icons` is the component-name-to-icon-node registry and `manifest` is the metadata array; `vadivam/manifest` exports its metadata array as `icons`.
-- Importing the complete `icons` registry or the sprite makes every icon reachable. Prefer per-icon imports when download size matters.
-- The core package has no lazy `DynamicIcon`. Use a small icon-node map with `createIcons`, or a framework package.
+- The complete `icons` registry and the sprite load every icon. Prefer per-icon imports when download size matters.
+- The core package has no `DynamicIcon`. Use `createIcons` or `<vadivam-icon>`.
 - `/dynamicIconImports` module shapes are framework-specific; do not share loaded modules across framework packages.
 - Do not concatenate untrusted attributes or content into `vadivam/strings/*` markup.
 
 ## Where to look
 
-- [Icon catalog](https://vadivam.praveenjuge.com/): browse every icon; each is also served at `https://vadivam.praveenjuge.com/icons/<kebab-name>.svg`.
-- [shadcn/ui](https://vadivam.praveenjuge.com/docs/shadcn.md): `npx shadcn@latest add https://vadivam.praveenjuge.com/r/<kebab-name>.json` copies a self-contained React icon component into the project.
-- [AI agents](https://vadivam.praveenjuge.com/docs/ai-agents.md): how agents should consume Vadivam.
-- [Categories and naming](https://vadivam.praveenjuge.com/docs/categories.md): name forms per package, tags, and every category with its icon count.
+- [shadcn/ui](https://vadivam.praveenjuge.com/docs/shadcn.md): the registry namespace and the installed files.
+- [Categories and naming](https://vadivam.praveenjuge.com/docs/categories.md): name forms per package and every category.
 - [Design guide](https://vadivam.praveenjuge.com/docs/design-guide.md): the drawing rules every icon follows.
-- [How icons are built](https://vadivam.praveenjuge.com/docs/how-icons-are-built.md): the icon pipeline and every rule an SVG must pass.
-- [MCP server](https://vadivam.praveenjuge.com/docs/mcp.md): tools, hosted endpoint, and local setup.
+- [How icons are built](https://vadivam.praveenjuge.com/docs/how-icons-are-built.md): every rule an SVG must pass.
 - [Contributing](https://vadivam.praveenjuge.com/docs/contributing.md): add icons or change packages.
-- [Changelog](https://vadivam.praveenjuge.com/changelog.md): release notes, newest first.
-- [llms.txt](https://vadivam.praveenjuge.com/llms.txt): every page with a one-line summary; [llms-full.txt](https://vadivam.praveenjuge.com/llms-full.txt) has every page in one file.
+- [llms.txt](https://vadivam.praveenjuge.com/llms.txt): every docs page. [llms-full.txt](https://vadivam.praveenjuge.com/llms-full.txt) has them in one file.

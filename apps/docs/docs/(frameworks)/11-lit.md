@@ -11,7 +11,7 @@ search:
   keywords: [lit-html, web components, shadow dom, lit ssr]
 ---
 
-`vadivam-lit` supports Lit 3. Each icon is a function that returns an SVG template, so it renders inside your own components' shadow roots and with Lit SSR.
+`vadivam-lit` supports Lit 3. Each icon is a function that returns an SVG template. It works in shadow roots and with Lit SSR.
 
 ```sh
 npm install vadivam-lit
@@ -48,7 +48,7 @@ import { House as HouseSolid } from "vadivam-lit/solid";
 html`${(active ? HouseSolid : House)({ size: 20, label: "Home" })}`;
 ```
 
-Solid icons take `size`, `color`, `class`, and `label`, and `color` sets the fill. They have no stroke, so `strokeWidth` and `absoluteStrokeWidth` don't apply. The solid entry has the same layout as the root: `vadivam-lit/solid/icons/house` and `vadivam-lit/solid/dynamic`.
+Solid icons fill their shapes with `color` and have no stroke props. `vadivam-lit/solid/icons/house` and `vadivam-lit/solid/dynamic` work like their outline counterparts.
 
 ## Per-icon imports
 
@@ -65,6 +65,6 @@ import { DynamicIcon } from "vadivam-lit/dynamic";
 html`${DynamicIcon({ name: "activity", size: 20, fallback: "" })}`;
 ```
 
-`DynamicIcon` loads the icon with Lit's `until` directive and renders `fallback` until it arrives, or when the name is unknown. The `/dynamic` entry point also exports `iconNames` and `dynamicIconImports`.
+`DynamicIcon` renders `fallback` until the icon loads, or when the name is unknown. The `/dynamic` entry point also exports `iconNames` and `dynamicIconImports`.
 
-Prefer the [`<vadivam-icon>` element](/docs/html) when you only need an icon in plain markup. See [Dynamic icons](/docs/dynamic-icons) and [Accessibility](/docs/accessibility).
+For icons in plain markup, use the [`<vadivam-icon>` element](/docs/html).

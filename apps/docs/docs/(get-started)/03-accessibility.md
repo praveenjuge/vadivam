@@ -9,11 +9,11 @@ search:
   keywords: [accessibility, a11y, aria-label, aria-hidden, title, screen reader, accessibilityLabel]
 ---
 
-An icon is either decorative or meaningful. It is decorative when it repeats nearby text, such as an icon next to a button label. It is meaningful when it carries information on its own, such as an icon-only button or a status indicator.
+An icon is decorative when it repeats nearby text, such as an icon next to a button label. It is meaningful when it carries information on its own, such as an icon-only button or a status indicator.
 
 ## Decorative icons
 
-An icon that repeats adjacent text should be hidden from assistive technology:
+Hide a decorative icon from assistive technology:
 
 ```tsx
 <button type="button">
@@ -22,11 +22,11 @@ An icon that repeats adjacent text should be hidden from assistive technology:
 </button>
 ```
 
-Web framework components are decorative by default when no title or accessible attribute is provided. Supplying `aria-hidden` explicitly still makes intent clear and is useful when reviewing a control. The core `createIcons` helper also adds `aria-hidden="true"` to unlabeled placeholders; `createElement` does not, so label or hide its result yourself.
+Web framework components add `aria-hidden="true"` on their own when you pass no title or accessible attribute. The core `createIcons` helper does the same for unlabeled placeholders. `createElement` does not, so label or hide its result yourself.
 
 ## Meaningful icons
 
-If an icon conveys information not present as visible text, give it an accessible name:
+Give a meaningful icon an accessible name:
 
 ```tsx
 <Activity role="img" aria-label="Service is active" />
@@ -46,7 +46,7 @@ For React Native, use native accessibility props such as `accessibilityLabel`:
 <Activity accessibilityLabel="Service is active" accessible />
 ```
 
-Prefer visible text for primary actions. An icon-only button needs a name on the button itself:
+An icon-only button needs a name on the button itself:
 
 ```tsx
 <button type="button" aria-label="Search">
@@ -56,4 +56,4 @@ Prefer visible text for primary actions. An icon-only button needs a name on the
 
 ## Don't rely on shape or color alone
 
-An icon's shape or color should not be the only way a state is shown. Pair a status icon with text, or give it an accessible name that states the status, such as "Build failed" rather than "Red X".
+Pair a status icon with text, or give it an accessible name that states the status, such as "Build failed" rather than "Red X".

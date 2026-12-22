@@ -11,7 +11,7 @@ search:
   keywords: [svelte 5, sveltekit]
 ---
 
-`vadivam-svelte` supports Svelte 5.56 and newer within the Svelte 5 release line.
+`vadivam-svelte` supports Svelte 5.56 and newer Svelte 5 releases.
 
 ```sh
 npm install vadivam-svelte
@@ -42,7 +42,7 @@ Components accept Svelte SVG attributes plus `size`, `color`, `strokeWidth`, `ab
 </VadivamProvider>
 ```
 
-The root package also exports `setVadivamProps` and `getVadivamContext` for custom context integration.
+To set or read the defaults without the component, use `setVadivamProps` and `getVadivamContext` from the root package.
 
 ## Solid icons
 
@@ -69,7 +69,7 @@ import Search from "vadivam-svelte/icons/search";
 
 ## Runtime names
 
-Svelte's `/dynamic` entry point is a default component export:
+The `/dynamic` entry point has a default export:
 
 ```svelte
 <script lang="ts">
@@ -79,6 +79,4 @@ Svelte's `/dynamic` entry point is a default component export:
 <DynamicIcon name="activity" size={20} title="Activity" />
 ```
 
-The fallback prop is a Svelte snippet. The `iconNames` list and lazy import map are exported from `vadivam-svelte/dynamicIconImports`, not from the default dynamic component module.
-
-Use static imports for known names. See [Dynamic icons](/docs/dynamic-icons), [Usage](/docs/usage), and [Accessibility](/docs/accessibility).
+The `fallback` prop is a Svelte snippet. Import `iconNames` and the lazy import map from `vadivam-svelte/dynamicIconImports`, not from `/dynamic`. See [Dynamic icons](/docs/dynamic-icons).

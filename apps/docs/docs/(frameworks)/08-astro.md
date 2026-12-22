@@ -11,7 +11,7 @@ search:
   keywords: [static site, zero javascript]
 ---
 
-`vadivam-astro` supports Astro 7 and renders native SVG during Astro rendering. It does not require a client framework.
+`vadivam-astro` supports Astro 7. Icons render as static SVG and add no client-side JavaScript.
 
 ```sh
 npm install vadivam-astro
@@ -27,7 +27,9 @@ import { Activity } from "vadivam-astro";
 <Activity size={20} color="navy" strokeWidth={1.5} title="Activity" />
 ```
 
-Components accept Astro SVG HTML attributes plus `size`, `color`, `strokeWidth`, `stroke-width`, `absoluteStrokeWidth`, and `title`.
+Components accept Astro SVG HTML attributes plus `size`, `color`, `strokeWidth`, `stroke-width`, `absoluteStrokeWidth`, and `title`. There is no `VadivamProvider`, so set shared defaults in your own wrapper component.
+
+The root package also exports a generic `Icon`, `createVadivamIcon`, icon definitions, and types.
 
 ## Solid icons
 
@@ -57,11 +59,9 @@ import Search from "vadivam-astro/icons/search";
 <Search size={20} title="Search" />
 ```
 
-Static imports are the best default and render without client-side JavaScript.
-
 ## Runtime names
 
-Astro's dynamic entry is a default component export:
+The `/dynamic` entry point has a default export:
 
 ```astro
 ---
@@ -73,8 +73,4 @@ const name = "activity";
 <DynamicIcon name={name} size={20} title="Activity" />
 ```
 
-The generated lazy import map and `iconNames` are available from `vadivam-astro/dynamicIconImports`. Dynamic icon resolution occurs as part of Astro rendering; it is not a hydrated client component by itself.
-
-The root package also exports a generic `Icon`, `createVadivamIcon`, icon definitions, and related types for advanced custom-icon use. There is no `VadivamProvider` in the Astro package, so pass defaults through your own wrapper component if needed.
-
-See [Dynamic icons](/docs/dynamic-icons), [Usage](/docs/usage), and [Accessibility](/docs/accessibility).
+The name resolves when Astro renders the page, not in the browser. Import `iconNames` and the lazy import map from `vadivam-astro/dynamicIconImports`. See [Dynamic icons](/docs/dynamic-icons).

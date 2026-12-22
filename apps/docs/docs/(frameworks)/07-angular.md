@@ -11,7 +11,7 @@ search:
   keywords: [directive, standalone]
 ---
 
-`vadivam-angular` supports Angular 22. Unlike the component packages, each icon is a standalone directive applied to an `<svg>` element.
+`vadivam-angular` supports Angular 22. Each icon is a standalone directive for an `<svg>` element.
 
 ```sh
 npm install vadivam-angular
@@ -39,11 +39,11 @@ import { Activity } from "vadivam-angular";
 export class StatusComponent {}
 ```
 
-Static directive selectors follow `svg[vadivamComponentName]`, such as `svg[vadivamActivity]` and `svg[vadivamArrowRight]`. Inputs include `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`. The directive adds the SVG defaults and icon paths.
+Static directive selectors follow `svg[vadivamComponentName]`, such as `svg[vadivamActivity]` and `svg[vadivamArrowRight]`. Inputs include `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`.
 
 ## Application defaults
 
-Provide shared values at bootstrap or another injector boundary:
+Provide shared values at bootstrap or in another injector:
 
 ```ts
 import { bootstrapApplication } from "@angular/platform-browser";
@@ -66,7 +66,7 @@ An icon's inputs override configured defaults.
 
 ## Generic icon directive
 
-The generic standalone `Icon` directive accepts an exported icon definition:
+The `Icon` directive takes an exported icon definition:
 
 ```ts
 import { Component } from "@angular/core";
@@ -81,7 +81,7 @@ export class GenericIconComponent {
 }
 ```
 
-Use a static icon directive when possible; it gives Angular a direct dependency on only that icon.
+The `icons` registry imports every icon, so use a static icon directive when possible.
 
 ## Solid icons
 
@@ -125,6 +125,4 @@ export class DynamicStatusComponent {
 }
 ```
 
-The dynamic directive lazy-loads icon-node data. Its optional `fallback` input expects icon-node data rather than an Angular template. `DynamicIcon`, `iconNames`, and `dynamicIconImports` are exported from both the package bundle and the `/dynamic` export.
-
-Angular adds `aria-hidden="true"` when an icon has no title, ARIA attribute, or role. A title adds an SVG `<title>` and `role="img"`. See [Dynamic icons](/docs/dynamic-icons) and [Accessibility](/docs/accessibility).
+The optional `fallback` input takes icon-node data, not an Angular template. The `/dynamic` entry point also exports `iconNames` and `dynamicIconImports`. See [Dynamic icons](/docs/dynamic-icons) and [Accessibility](/docs/accessibility).

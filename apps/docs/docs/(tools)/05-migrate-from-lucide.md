@@ -9,7 +9,7 @@ search:
   keywords: [lucide, lucide-react, migrate, migration, codemod, replace, drop-in]
 ---
 
-Vadivam redraws Lucide's icons under the same names, on the same 24px grid with the same 2px stroke. New Lucide icons are drawn in batches, so the newest few can be missing for a release; the codemod lists any import Vadivam doesn't export yet. Each framework package mirrors the matching Lucide package, so most projects switch by renaming the package and the `Lucide` prefix. Layouts stay the same because the canvas, stroke, and props are unchanged.
+Vadivam redraws Lucide's icons under the same names, on the same 24px grid with the same 2px stroke. Each framework package mirrors the matching Lucide package's API. The newest Lucide icons can be missing for a release, and the codemod lists any import Vadivam doesn't export yet.
 
 ## Run the codemod
 
@@ -20,18 +20,24 @@ npx vadivam migrate-lucide
 npx vadivam migrate-lucide --write
 ```
 
-Pass paths to limit the run, such as `npx vadivam migrate-lucide src --write`. It skips `node_modules`, build output, and framework caches. It then:
+Without `--write` it only lists the changes. Pass paths to limit the run, such as `npx vadivam migrate-lucide src --write`. The codemod skips `node_modules` and build output. It then:
 
-- rewrites Lucide imports, dynamic `import()` calls, `require()` calls, and test mocks to the matching Vadivam package
-- maps `/dynamic`, `/dynamicIconImports`, and per-icon paths such as `lucide-react/dist/esm/icons/bell` to their Vadivam equivalents
-- renames `Lucide` names imported or required from Lucide, and their uses outside strings (a re-export keeps its public name, as in `VadivamBell as LucideBell`): `LucideBell` becomes `VadivamBell`, `LucideProps` becomes `VadivamProps`, and `createLucideIcon` becomes `createVadivamIcon`
-- imports deprecated and alias Lucide names from their current name under the old local name, such as `CircleExclamationPoint as AlertCircle`, `House as Home`, and `LetterB as Bold`, so the rest of the file stays as written
+- rewrites Lucide imports, dynamic `import()` calls, `require()` calls, and test mocks, including `/dynamic`, `/dynamicIconImports`, and per-icon paths
+- renames `Lucide` names, such as `LucideBell` to `VadivamBell` and `createLucideIcon` to `createVadivamIcon` (a re-export keeps its public name)
+- imports deprecated Lucide names under their old local name, such as `House as Home`, so the rest of the file stays as written
 - replaces Lucide dependencies in each `package.json` with the matching Vadivam package
 - changes `data-lucide` attributes to `data-vadivam`, and `.lucide` CSS classes to `.vadivam` in stylesheets and component `<style>` blocks
 
-Without `--write` the codemod only lists what would change. Afterwards, reinstall dependencies so your lockfile drops Lucide.
+Afterwards, reinstall dependencies so your lockfile drops Lucide.
 
-The codemod also lists what it left for you to check: imports Vadivam does not export, test mock factories whose keys name Lucide exports, each renamed name written as a shorthand property, such as `{ LucideBell }`, which also renames the key (write `{ LucideBell: VadivamBell }` where code reads `.LucideBell`), and packages that need a hand migration. Icon names held in strings, such as a `DynamicIcon` name from data, are not renamed; check old aliases there against [Dynamic icons](/docs/dynamic-icons).
+The codemod lists what you need to check by hand:
+
+- imports Vadivam does not export
+- test mock factories whose keys name Lucide exports
+- renamed names in shorthand properties: `{ LucideBell }` becomes `{ VadivamBell }`, so write `{ LucideBell: VadivamBell }` where code reads `.LucideBell`
+- packages that need a hand migration
+
+It does not rename icon names in strings, such as a `DynamicIcon` name from data. Check those against [`iconNames`](/docs/dynamic-icons).
 
 ## Package map
 
@@ -50,35 +56,27 @@ The codemod also lists what it left for you to check: imports Vadivam does not e
 
 ## What stays the same
 
-- Icon names: `arrow-right` and `ArrowRight` exist in both, and `ArrowRightIcon` works too.
+- Icon names: `arrow-right`, `ArrowRight`, and `ArrowRightIcon`.
 - Props: `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, `className`, and any native SVG attribute.
-- Dynamic icons: `DynamicIcon`, `iconNames`, and `dynamicIconImports` from the `/dynamic` and `/dynamicIconImports` entry points. See [Dynamic icons](/docs/dynamic-icons).
-- Browser JavaScript: `createIcons({ icons })` from `vadivam` replaces `<i data-vadivam="menu">` elements like Lucide's does with `data-lucide`.
+- Dynamic icons: `DynamicIcon`, `iconNames`, and `dynamicIconImports`.
+- Browser JavaScript: `createIcons({ icons })`, with `data-vadivam` in place of `data-lucide`.
 
-Rendered icons carry `vadivam vadivam-<name>` classes instead of `lucide lucide-<name>`, so the codemod updates CSS selectors that target them.
+Rendered icons have `vadivam vadivam-<name>` classes instead of `lucide lucide-<name>`.
 
 ## Angular
 
-`vadivam-angular` uses one standalone directive per icon instead of a `lucide-icon` component. Replace each icon by hand:
+`vadivam-angular` has one standalone directive per icon. Replace each `lucide-icon` component by hand:
 
-```ts
-import { Component } from "@angular/core";
-import { ArrowRight } from "vadivam-angular";
-
-@Component({
-  selector: "app-next",
-  imports: [ArrowRight],
-  template: `<svg vadivamArrowRight size="20"></svg>`,
-})
-export class NextComponent {}
+```html
+<svg vadivamArrowRight size="20"></svg>
 ```
 
-Use `provideVadivamConfig()` for app-wide defaults. See [Angular](/docs/angular).
+Import `ArrowRight` from `vadivam-angular` in the component. Use `provideVadivamConfig()` for app-wide defaults. See [Angular](/docs/angular).
 
 ## Static assets
 
-For `lucide-static` files, use the matching `vadivam` assets: `vadivam/icons/<name>.svg` for files, `vadivam/strings/<name>` for SVG strings, `vadivam/sprite.svg` for a sprite, and `vadivam/font/vadivam.css` for the icon font. See [Core SVG](/docs/core).
+Replace `lucide-static` files with `vadivam/icons/<name>.svg` for files, `vadivam/strings/<name>` for SVG strings, `vadivam/sprite.svg` for the sprite, and `vadivam/font/vadivam.css` for the icon font. See [Core SVG](/docs/core).
 
 ## Compare the drawings
 
-Each icon page, such as `/icons/arrow-right`, can switch its large preview between the Vadivam drawing, the Lucide one, an overlay of the two, and a split view with a draggable divider. In the compare views, the real-size row below it shows both drawings at 16 to 48px, and the view options switch the preview between light and dark backgrounds. Vadivam follows a stricter [design guide](/docs/design-guide): whole-pixel lines, smoothed corners, and consistent keylines.
+Each icon page, such as `/icons/arrow-right`, can show the Vadivam drawing, the Lucide one, an overlay, or a split view. The [design guide](/docs/design-guide) explains why the drawings differ.
