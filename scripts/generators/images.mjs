@@ -1,4 +1,4 @@
-// The README preview and the social card, rendered from the outline icons.
+// The image the READMEs and social cards share, rendered from the outline icons.
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
@@ -6,43 +6,7 @@ import { canvasSize, svgInner } from "../icon-styles.mjs";
 import { readIcons } from "../icon-source.mjs";
 import { docsPublicDirectory, root } from "../lib/paths.mjs";
 
-export const previewPath = path.join(docsPublicDirectory, "preview.png");
 export const ogPath = path.join(docsPublicDirectory, "og.png");
-
-export async function buildPreview() {
-  const icons = await readIcons();
-  // A fixed column count keeps the width readable in README columns as the set grows.
-  const columns = 30;
-  const cell = 32;
-  const padding = 32;
-  const gap = 24;
-  const scale = 2;
-  const strokeWidth = 2.25;
-  const rows = Math.max(1, Math.ceil(icons.length / columns));
-  const width = padding * 2 + columns * cell + (columns - 1) * gap;
-  const height = padding * 2 + rows * cell + (rows - 1) * gap;
-  const tiles = icons
-    .map((icon, i) => {
-      const col = i % columns;
-      const row = Math.floor(i / columns);
-      const x = padding + col * (cell + gap);
-      const y = padding + row * (cell + gap);
-      return `<g transform="translate(${x} ${y}) scale(${cell / canvasSize})">${svgInner(icon.svg)}</g>`;
-    })
-    .join("");
-  const composite = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" stroke="#000000" stroke-width="${(strokeWidth * canvasSize) / cell}" stroke-linecap="round" stroke-linejoin="round"><rect width="${width}" height="${height}" fill="#ffffff" stroke="none"/>${tiles}</svg>`;
-  const png = new Resvg(composite, {
-    fitTo: { mode: "width", value: width * scale },
-    background: "#ffffff",
-  })
-    .render()
-    .asPng();
-  await mkdir(path.dirname(previewPath), { recursive: true });
-  await writeFile(previewPath, png);
-  console.log(
-    `Wrote ${path.relative(root, previewPath)} (${icons.length} icons, ${columns}x${rows}, ${width * scale}x${height * scale}).`,
-  );
-}
 
 function fnv1aHash(value) {
   let hash = 2166136261 >>> 0;
@@ -78,6 +42,8 @@ export async function buildOg() {
 
   const width = 1200;
   const height = 630;
+  // Rendered at 2x so the image stays sharp in README columns on dense screens.
+  const pixelRatio = 2;
   const targetIconSize = 40;
   const targetGap = 24;
   const targetStep = targetIconSize + targetGap;
@@ -137,7 +103,7 @@ export async function buildOg() {
 </svg>`;
 
   const png = new Resvg(composite, {
-    fitTo: { mode: "width", value: width },
+    fitTo: { mode: "width", value: width * pixelRatio },
     background: "#ffffff",
   })
     .render()
@@ -145,7 +111,7 @@ export async function buildOg() {
   await mkdir(path.dirname(ogPath), { recursive: true });
   await writeFile(ogPath, png);
   console.log(
-    `Wrote ${path.relative(root, ogPath)} (${icons.length} unique icons, ${tiles.length} tiles, ${width}x${height}).`,
+    `Wrote ${path.relative(root, ogPath)} (${icons.length} unique icons, ${tiles.length} tiles, ${width * pixelRatio}x${height * pixelRatio}).`,
   );
 }
 
