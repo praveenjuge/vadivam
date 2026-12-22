@@ -6,7 +6,10 @@ import { buildDocsWorker, syncWranglerConfig } from "./docs-worker.mjs";
 import { docsPaths, fromRoot } from "./paths.mjs";
 
 async function writeNotFoundTwins() {
-  const links = notFound.links.map(({ path: route, label }) => ({ href: `${siteUrl}${route}`, label }));
+  const links = notFound.links.map(({ path: route, label }) => ({
+    href: `${siteUrl}${route}`,
+    label,
+  }));
   const markdown = [
     `# ${notFound.title}`,
     "",
@@ -29,7 +32,10 @@ async function writeNotFoundTwins() {
   const publicDirectory = fromRoot(docsPaths.public);
   await Promise.all([
     Bun.write(path.join(publicDirectory, "404.md"), markdown),
-    Bun.write(path.join(publicDirectory, "404.json"), `${JSON.stringify(problem, null, 2)}\n`),
+    Bun.write(
+      path.join(publicDirectory, "404.json"),
+      `${JSON.stringify(problem, null, 2)}\n`,
+    ),
   ]);
 }
 

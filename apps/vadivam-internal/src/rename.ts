@@ -1,5 +1,9 @@
 import lucideMetadata from "../../../metadata/lucide.json";
-import { editDistance, layerNameKey, withoutAffixes } from "../../figma-shared/names";
+import {
+  editDistance,
+  layerNameKey,
+  withoutAffixes,
+} from "../../figma-shared/names";
 import { lucideIconNames, lucideNames, rankedLucideIcons } from "./lucide";
 import type { RenameReason } from "./protocol";
 
@@ -11,7 +15,9 @@ export interface RenameIdea {
 }
 
 const iconNameSet = new Set(lucideIconNames);
-const popularityRank = new Map(rankedLucideIcons.map((icon) => [icon.name, icon.rank] as const));
+const popularityRank = new Map(
+  rankedLucideIcons.map((icon) => [icon.name, icon.rank] as const),
+);
 const tagsByIcon = new Map<string, readonly string[]>(
   Object.entries(lucideMetadata.icons).map(([name, { tags }]) => [name, tags]),
 );
@@ -35,18 +41,23 @@ for (const name of lucideIconNames) {
   namesByTokenKey.set(key, [...(namesByTokenKey.get(key) ?? []), name]);
   for (const tag of tagsByIcon.get(name) ?? []) {
     const tagKey = layerNameKey(tag);
-    if (tagKey) namesByTag.set(tagKey, [...(namesByTag.get(tagKey) ?? []), name]);
+    if (tagKey)
+      namesByTag.set(tagKey, [...(namesByTag.get(tagKey) ?? []), name]);
   }
 }
 
 function spellingMatches(name: string): string[] {
   const limit = name.length <= 4 ? 1 : name.length <= 9 ? 2 : 3;
   return lucideIconNames
-    .map((candidate) => ({ candidate, distance: editDistance(name, candidate, limit) }))
+    .map((candidate) => ({
+      candidate,
+      distance: editDistance(name, candidate, limit),
+    }))
     .filter((match) => match.distance <= limit)
     .sort(
       (left, right) =>
-        left.distance - right.distance || byPopularity(left.candidate, right.candidate),
+        left.distance - right.distance ||
+        byPopularity(left.candidate, right.candidate),
     )
     .map((match) => match.candidate);
 }
@@ -57,7 +68,9 @@ function similarMatches(name: string): string[] {
   return lucideIconNames
     .map((candidate) => {
       const candidateTokens = candidate.split("-");
-      const shared = candidateTokens.filter((token) => tokens.has(token)).length;
+      const shared = candidateTokens.filter((token) =>
+        tokens.has(token),
+      ).length;
       return {
         candidate,
         score: shared / Math.max(tokens.size, candidateTokens.length),
@@ -66,7 +79,8 @@ function similarMatches(name: string): string[] {
     .filter((match) => match.score > 0)
     .sort(
       (left, right) =>
-        right.score - left.score || byPopularity(left.candidate, right.candidate),
+        right.score - left.score ||
+        byPopularity(left.candidate, right.candidate),
     )
     .map((match) => match.candidate);
 }
@@ -83,16 +97,23 @@ export function suggestRenameIdeas(value: string): RenameIdea[] {
 
   add(lucideNames.current(value), "format");
   add(lucideNames.replacement(value), "deprecated");
-  if (ideas.size > 0) return [...ideas].map(([name, reason]) => ({ name, reason }));
+  if (ideas.size > 0)
+    return [...ideas].map(([name, reason]) => ({ name, reason }));
 
   const key = withoutAffixes(layerNameKey(value));
   if (!key) return [];
   const groups: Array<[RenameReason, string[]]> = [
-    ["reordered", [...(namesByTokenKey.get(tokenKey(key)) ?? [])].sort(byPopularity)],
+    [
+      "reordered",
+      [...(namesByTokenKey.get(tokenKey(key)) ?? [])].sort(byPopularity),
+    ],
     ["tag", [...(namesByTag.get(key) ?? [])].sort(byPopularity)],
     ["spelling", spellingMatches(key)],
   ];
-  while (ideas.size < MAX_RENAME_IDEAS && groups.some(([, names]) => names.length > 0)) {
+  while (
+    ideas.size < MAX_RENAME_IDEAS &&
+    groups.some(([, names]) => names.length > 0)
+  ) {
     for (const [reason, names] of groups) add(names.shift() ?? null, reason);
   }
   for (const name of similarMatches(key)) add(name, "similar");

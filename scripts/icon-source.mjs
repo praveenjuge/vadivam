@@ -1,19 +1,39 @@
 import path from "node:path";
-import { elementPathData, inkBounds, parsePath, shortStrokeEnds } from "./icon-geometry.mjs";
+import {
+  elementPathData,
+  inkBounds,
+  parsePath,
+  shortStrokeEnds,
+} from "./icon-geometry.mjs";
 import { findUnsmoothedCorners } from "./corner-smoothing.mjs";
 import { cleanPaths, gridTolerance } from "./path-cleanup.mjs";
-import { canvasSize, geometryAttributes, iconNamePattern, pascalCase, rootAttributes, styles } from "./icon-styles.mjs";
+import {
+  canvasSize,
+  geometryAttributes,
+  iconNamePattern,
+  pascalCase,
+  rootAttributes,
+  styles,
+} from "./icon-styles.mjs";
 import { metadataFiles, readJson, root } from "./lib/paths.mjs";
 
 export { root, styles };
 
-export const buildInputs = [metadataFiles.lucide, metadataFiles.aliases, metadataFiles.rankings];
+export const buildInputs = [
+  metadataFiles.lucide,
+  metadataFiles.aliases,
+  metadataFiles.rankings,
+];
 
 export const lucideMetadata = await readJson(metadataFiles.lucide);
 export const lucideVersion = lucideMetadata.lucideVersion;
 
 export const iconCategories = Object.entries(lucideMetadata.categories).map(
-  ([id, { title, description }]) => ({ id, title, ...(description && { description }) }),
+  ([id, { title, description }]) => ({
+    id,
+    title,
+    ...(description && { description }),
+  }),
 );
 
 export function sourceDirectory(style) {
@@ -25,11 +45,16 @@ function assert(condition, message) {
 }
 
 export function validateIconName(name, file = `${name}.svg`) {
-  assert(iconNamePattern.test(name), `${file}: icon filename must use lowercase kebab-case`);
+  assert(
+    iconNamePattern.test(name),
+    `${file}: icon filename must use lowercase kebab-case`,
+  );
 }
 
 export async function iconNames(style = styles.outline) {
-  return (await Array.fromAsync(new Bun.Glob("*.svg").scan(sourceDirectory(style))))
+  return (
+    await Array.fromAsync(new Bun.Glob("*.svg").scan(sourceDirectory(style)))
+  )
     .sort()
     .map((file) => file.slice(0, -".svg".length));
 }
@@ -37,17 +62,28 @@ export async function iconNames(style = styles.outline) {
 export function validateIconMetadata(names, metadata = lucideMetadata) {
   const known = new Set(names);
   const missing = names.filter((name) => !metadata.icons[name]);
-  const orphaned = Object.keys(metadata.icons).filter((name) => !known.has(name));
-  assert(missing.length === 0, `metadata/lucide.json has no entry for: ${missing.join(", ")}`);
-  assert(orphaned.length === 0, `metadata/lucide.json lists icons with no SVG: ${orphaned.join(", ")}`);
+  const orphaned = Object.keys(metadata.icons).filter(
+    (name) => !known.has(name),
+  );
+  assert(
+    missing.length === 0,
+    `metadata/lucide.json has no entry for: ${missing.join(", ")}`,
+  );
+  assert(
+    orphaned.length === 0,
+    `metadata/lucide.json lists icons with no SVG: ${orphaned.join(", ")}`,
+  );
   for (const name of names) {
     const { tags, categories } = metadata.icons[name];
     assert(
-      Array.isArray(tags) && tags.every((tag) => typeof tag === "string" && tag.length > 0),
+      Array.isArray(tags) &&
+        tags.every((tag) => typeof tag === "string" && tag.length > 0),
       `metadata/lucide.json: ${name} has invalid tags`,
     );
     assert(
-      Array.isArray(categories) && categories.length > 0 && categories.every((id) => metadata.categories[id]),
+      Array.isArray(categories) &&
+        categories.length > 0 &&
+        categories.every((id) => metadata.categories[id]),
       `metadata/lucide.json: ${name} needs at least one known category`,
     );
   }
@@ -80,20 +116,29 @@ export async function validateLucidePins(names, { rankings, docs } = {}) {
 export async function lucideAliasesFor(names) {
   const drawn = new Set(names);
   return Object.fromEntries(
-    Object.entries(await readJson(metadataFiles.aliases)).filter(([alias, name]) => !drawn.has(alias) && drawn.has(name)),
+    Object.entries(await readJson(metadataFiles.aliases)).filter(
+      ([alias, name]) => !drawn.has(alias) && drawn.has(name),
+    ),
   );
 }
 
 export function validateStyleTwins(namesByStyle) {
   const [[firstStyle, expected], ...others] = Object.entries(namesByStyle);
   const expectedSet = new Set(expected);
-  const list = (names) => `${names.slice(0, 10).join(", ")}${names.length > 10 ? ", …" : ""}`;
+  const list = (names) =>
+    `${names.slice(0, 10).join(", ")}${names.length > 10 ? ", …" : ""}`;
   for (const [style, names] of others) {
     const set = new Set(names);
     const missing = expected.filter((name) => !set.has(name));
     const extra = names.filter((name) => !expectedSet.has(name));
-    assert(missing.length === 0, `${style} is missing ${missing.length} icon(s) drawn in ${firstStyle}: ${list(missing)}`);
-    assert(extra.length === 0, `${style} has ${extra.length} icon(s) with no ${firstStyle} twin: ${list(extra)}`);
+    assert(
+      missing.length === 0,
+      `${style} is missing ${missing.length} icon(s) drawn in ${firstStyle}: ${list(missing)}`,
+    );
+    assert(
+      extra.length === 0,
+      `${style} has ${extra.length} icon(s) with no ${firstStyle} twin: ${list(extra)}`,
+    );
   }
 }
 
@@ -104,7 +149,10 @@ export function parseSvg(svg, file = "inline.svg") {
   } catch (error) {
     throw new Error(`${file}: invalid XML: ${error.message}`, { cause: error });
   }
-  assert(parsed.svg && typeof parsed.svg === "object", `${file}: missing <svg> root`);
+  assert(
+    parsed.svg && typeof parsed.svg === "object",
+    `${file}: missing <svg> root`,
+  );
   return parsed.svg;
 }
 
@@ -113,36 +161,63 @@ export function asArray(value) {
   return Array.isArray(value) ? value : [value];
 }
 
-const attributes = (node) => Object.keys(node).filter((key) => key.startsWith("@")).map((key) => key.slice(1));
-const children = (node) => Object.entries(node).filter(([key]) => !key.startsWith("@"));
+const attributes = (node) =>
+  Object.keys(node)
+    .filter((key) => key.startsWith("@"))
+    .map((key) => key.slice(1));
+const children = (node) =>
+  Object.entries(node).filter(([key]) => !key.startsWith("@"));
 
 const maxClosedSubpathsPerPath = 8;
 export const subpathWithoutMove = /([zZ])\s*(?=[a-ln-yA-LN-Y])/g;
 
-export function validateSvgContent(svg, file = "inline.svg", style = styles.outline) {
+export function validateSvgContent(
+  svg,
+  file = "inline.svg",
+  style = styles.outline,
+) {
   const node = parseSvg(svg, file);
   const expectedRoot = rootAttributes(style);
   for (const [attr, value] of Object.entries(expectedRoot)) {
-    assert(node[`@${attr}`] === String(value), `${file}: expected ${attr}="${value}"`);
+    assert(
+      node[`@${attr}`] === String(value),
+      `${file}: expected ${attr}="${value}"`,
+    );
   }
   for (const attr of attributes(node)) {
-    assert(Object.hasOwn(expectedRoot, attr), `${file}: unsupported root attribute ${attr}`);
+    assert(
+      Object.hasOwn(expectedRoot, attr),
+      `${file}: unsupported root attribute ${attr}`,
+    );
   }
 
   const shapes = [];
   for (const [tag, value] of children(node)) {
-    const allowed = Object.hasOwn(geometryAttributes, tag) ? geometryAttributes[tag] : undefined;
+    const allowed = Object.hasOwn(geometryAttributes, tag)
+      ? geometryAttributes[tag]
+      : undefined;
     assert(allowed, `${file}: unsupported <${tag}> element`);
     for (const item of asArray(value)) {
-      assert(item && typeof item === "object", `${file}: invalid <${tag}> element`);
+      assert(
+        item && typeof item === "object",
+        `${file}: invalid <${tag}> element`,
+      );
       for (const [child] of children(item)) {
         assert(false, `${file}: unsupported <${child}> element`);
       }
       for (const attr of attributes(item)) {
-        assert(allowed.includes(attr), `${file}: unsupported ${tag} attribute ${attr}`);
+        assert(
+          allowed.includes(attr),
+          `${file}: unsupported ${tag} attribute ${attr}`,
+        );
       }
-      const geometry = Object.fromEntries(attributes(item).map((attr) => [attr, item[`@${attr}`]]));
-      assert(Object.keys(geometry).length > 0, `${file}: <${tag}> has no geometry`);
+      const geometry = Object.fromEntries(
+        attributes(item).map((attr) => [attr, item[`@${attr}`]]),
+      );
+      assert(
+        Object.keys(geometry).length > 0,
+        `${file}: <${tag}> has no geometry`,
+      );
       if (tag === "path") {
         const closedSubpaths = (geometry.d?.match(/z/gi) ?? []).length;
         assert(
@@ -152,7 +227,8 @@ export function validateSvgContent(svg, file = "inline.svg", style = styles.outl
         assertSmoothCorners(geometry.d, file);
       }
       assert(
-        tag !== "rect" || (geometry.rx === undefined && geometry.ry === undefined),
+        tag !== "rect" ||
+          (geometry.rx === undefined && geometry.ry === undefined),
         `${file}: <rect> corners cannot carry corner smoothing; draw rounded rectangles as paths`,
       );
       shapes.push([tag, geometry]);
@@ -161,9 +237,14 @@ export function validateSvgContent(svg, file = "inline.svg", style = styles.outl
 
   assert(shapes.length > 0, `${file}: no drawable elements found`);
   assertInkInsidePadding(shapes, file, style);
-  const paths = shapes.filter(([tag]) => tag === "path").map(([, attrs]) => attrs.d);
+  const paths = shapes
+    .filter(([tag]) => tag === "path")
+    .map(([, attrs]) => attrs.d);
   const unmoved = paths.filter((d) => d.search(subpathWithoutMove) >= 0).length;
-  assert(unmoved === 0, `${file}: ${unmoved} path(s) start a subpath after "z" without a move; WebKit draws it from the wrong point, so add "m0 0" after the "z"`);
+  assert(
+    unmoved === 0,
+    `${file}: ${unmoved} path(s) start a subpath after "z" without a move; WebKit draws it from the wrong point, so add "m0 0" after the "z"`,
+  );
   // Flutter and Compose join every shape into one even-odd path.
   assert(
     style.stroked || (shapes.length === 1 && shapes[0][0] === "path"),
@@ -171,7 +252,10 @@ export function validateSvgContent(svg, file = "inline.svg", style = styles.outl
   );
   if (style.stroked) {
     assertCleanPaths(paths, file);
-    assertStrokesMeet(shapes.map(([tag, attrs]) => elementPathData(tag, attrs)), file);
+    assertStrokesMeet(
+      shapes.map(([tag, attrs]) => elementPathData(tag, attrs)),
+      file,
+    );
   }
 }
 
@@ -222,9 +306,13 @@ function assertCleanPaths(paths, file) {
     joins && `${joins} stroke(s) split where they meet`,
     merges && `${merges} straight line(s) split in pieces`,
     nodes && `${nodes} line(s) shorter than 0.05px inside a stroke`,
-    snaps && `${snaps} line(s) less than ${gridTolerance}px off the whole-pixel grid`,
+    snaps &&
+      `${snaps} line(s) less than ${gridTolerance}px off the whole-pixel grid`,
   ].filter(Boolean);
-  assert(problems.length === 0, `${file}: ${problems.join(", ")}; run bun run icons:optimize to clean the path data`);
+  assert(
+    problems.length === 0,
+    `${file}: ${problems.join(", ")}; run bun run icons:optimize to clean the path data`,
+  );
 }
 
 function assertStrokesMeet(paths, file) {
@@ -240,7 +328,11 @@ function iconNodeFromSvg(svg, file) {
   const iconNode = [];
   for (const [tag, allowed] of Object.entries(geometryAttributes)) {
     for (const item of asArray(node[tag])) {
-      const attrs = Object.fromEntries(allowed.filter((attr) => `@${attr}` in item).map((attr) => [attr, item[`@${attr}`]]));
+      const attrs = Object.fromEntries(
+        allowed
+          .filter((attr) => `@${attr}` in item)
+          .map((attr) => [attr, item[`@${attr}`]]),
+      );
       iconNode.push([tag, attrs]);
     }
   }
@@ -252,7 +344,9 @@ export async function readIcons(style = styles.outline) {
   for (const name of await iconNames(style)) {
     const fileName = `${name}.svg`;
     validateIconName(name, fileName);
-    const svg = await Bun.file(path.join(sourceDirectory(style), fileName)).text();
+    const svg = await Bun.file(
+      path.join(sourceDirectory(style), fileName),
+    ).text();
     validateSvgContent(svg, fileName, style);
     icons.push({
       name,

@@ -4,7 +4,9 @@ interface Packed {
 }
 
 const mapStrings = (value: unknown, change: (text: string) => string) =>
-  JSON.parse(JSON.stringify(value), (_, item) => (typeof item === "string" ? change(item) : item));
+  JSON.parse(JSON.stringify(value), (_, item) =>
+    typeof item === "string" ? change(item) : item,
+  );
 
 export function packStyles(value: unknown): Packed {
   const indexes = new Map<string, number>();
@@ -18,5 +20,10 @@ export function packStyles(value: unknown): Packed {
 }
 
 export function unpackStyles<T>({ colors, value }: Packed): T {
-  return mapStrings(value, (html) => html.replace(/ style="(\d+)"/g, (_, index: string) => ` style="${colors[Number(index)]}"`));
+  return mapStrings(value, (html) =>
+    html.replace(
+      / style="(\d+)"/g,
+      (_, index: string) => ` style="${colors[Number(index)]}"`,
+    ),
+  );
 }

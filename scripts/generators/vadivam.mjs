@@ -1,7 +1,11 @@
 import path from "node:path";
 import { $ } from "bun";
 import { entryPath, pascalCase, styleIds, styles } from "../icon-styles.mjs";
-import { iconCategories, lucideAliasesFor, sourceDirectory } from "../icon-source.mjs";
+import {
+  iconCategories,
+  lucideAliasesFor,
+  sourceDirectory,
+} from "../icon-source.mjs";
 import { root } from "../lib/paths.mjs";
 import { siteUrl, targets, targetsById } from "../packages.mjs";
 import { buildElements } from "./elements.mjs";
@@ -29,14 +33,45 @@ const indexExports = (icons, style) => [
   { from: "./createElement.js", values: ["createElement"] },
   { from: "./createIcons.js", values: ["createIcons"] },
   { from: "./iconNodes.js", values: ["icons"] },
-  ...(style.entryDirectory ? [] : [{ from: "./manifest.js", values: ["icons as manifest", "iconNames", "iconsByName", "categories", "styles"] }]),
+  ...(style.entryDirectory
+    ? []
+    : [
+        {
+          from: "./manifest.js",
+          values: [
+            "icons as manifest",
+            "iconNames",
+            "iconsByName",
+            "categories",
+            "styles",
+          ],
+        },
+      ]),
   { icons, aliases: iconExportAliases },
   { from: "./createIcons.js", types: ["CreateIconsOptions"] },
-  ...(style.entryDirectory ? [] : [{ from: "./manifest.js", types: ["IconCategoryId", "VadivamIconCategory", "VadivamIconMetadata", "VadivamIconStyle", "VadivamIconStyleId"] }]),
-  { from: `${style.shared}types.js`, types: ["IconName", "IconNode", "Icons", "SVGElementType", "SVGProps"] },
+  ...(style.entryDirectory
+    ? []
+    : [
+        {
+          from: "./manifest.js",
+          types: [
+            "IconCategoryId",
+            "VadivamIconCategory",
+            "VadivamIconMetadata",
+            "VadivamIconStyle",
+            "VadivamIconStyleId",
+          ],
+        },
+      ]),
+  {
+    from: `${style.shared}types.js`,
+    types: ["IconName", "IconNode", "Icons", "SVGElementType", "SVGProps"],
+  },
 ];
 
-export const apiExports = exportedNames(indexExports([], { shared: "./", entryDirectory: "" }));
+export const apiExports = exportedNames(
+  indexExports([], { shared: "./", entryDirectory: "" }),
+);
 
 const skillFile = "apps/docs/skills/vadivam-icons/SKILL.md";
 
@@ -45,12 +80,28 @@ export const buildInputs = [skillFile];
 function packageExportsSource(packageApis) {
   const byLucideName = (field) => Object.fromEntries(targets.flatMap(field));
   const constants = {
-    packageExports: Object.fromEntries(Object.entries(packageApis).map(([id, api]) => [targetsById[id].packageName, api])),
-    lucidePackages: byLucideName(({ lucide = [], packageName }) => lucide.map((name) => [name, packageName])),
-    manualLucidePackages: byLucideName(({ lucideManual = {} }) => Object.entries(lucideManual)),
+    packageExports: Object.fromEntries(
+      Object.entries(packageApis).map(([id, api]) => [
+        targetsById[id].packageName,
+        api,
+      ]),
+    ),
+    lucidePackages: byLucideName(({ lucide = [], packageName }) =>
+      lucide.map((name) => [name, packageName]),
+    ),
+    manualLucidePackages: byLucideName(({ lucideManual = {} }) =>
+      Object.entries(lucideManual),
+    ),
     siteUrl,
   };
-  return `// Generated with each package: its non-icon exports and the aliases ([prefix, suffix]) each icon is exported under,\n// the Lucide packages it replaces, and the ones that need a hand migration.\n${Object.entries(constants).map(([name, value]) => `export const ${name} = ${JSON.stringify(value, null, 2)};\n`).join("")}`;
+  return `// Generated with each package: its non-icon exports and the aliases ([prefix, suffix]) each icon is exported under,\n// the Lucide packages it replaces, and the ones that need a hand migration.\n${Object.entries(
+    constants,
+  )
+    .map(
+      ([name, value]) =>
+        `export const ${name} = ${JSON.stringify(value, null, 2)};\n`,
+    )
+    .join("")}`;
 }
 
 export async function build({ iconsByStyle, directory, packageApis }) {
@@ -61,41 +112,79 @@ export async function build({ iconsByStyle, directory, packageApis }) {
     path.join(dist, "types.d.ts"),
     `export type SVGElementType = ${svgElementTypeSource};\nexport type SVGProps = Record<string, string | number | boolean | undefined>;\nexport type IconNode = readonly [tag: SVGElementType, attrs: SVGProps, children?: IconNode][];\nexport type Icons = Record<string, IconNode>;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
-  await Bun.write(path.join(dist, "runtimePolicy.js"), runtimePolicyRecursiveSource);
+  await Bun.write(
+    path.join(dist, "runtimePolicy.js"),
+    runtimePolicyRecursiveSource,
+  );
   await buildStyles(dist, iconsByStyle, (entry, styleIcons, style) =>
     buildEntry(entry, styleIcons, style, dist),
   );
   await buildElements(dist, iconsByStyle);
   await writeManifest(dist, iconsByStyle);
-  await Bun.write(path.join(dist, "package-exports.js"), packageExportsSource(packageApis));
+  await Bun.write(
+    path.join(dist, "package-exports.js"),
+    packageExportsSource(packageApis),
+  );
   for (const file of ["cli.js", "migrate-lucide.js"]) {
-    await Bun.write(path.join(dist, file), Bun.file(path.join(directory, "src", file)));
+    await Bun.write(
+      path.join(dist, file),
+      Bun.file(path.join(directory, "src", file)),
+    );
   }
   await $`chmod 755 ${path.join(dist, "cli.js")}`;
   await Bun.write(
     path.join(dist, "lucide-aliases.js"),
-    lucideAliasesSource(await lucideAliasesFor(icons.map((icon) => icon.name)), icons),
+    lucideAliasesSource(
+      await lucideAliasesFor(icons.map((icon) => icon.name)),
+      icons,
+    ),
   );
   const skills = path.join(directory, "skills");
   await $`rm -rf ${skills}`;
-  await Bun.write(path.join(skills, "vadivam-icons/SKILL.md"), Bun.file(path.join(root, skillFile)));
+  await Bun.write(
+    path.join(skills, "vadivam-icons/SKILL.md"),
+    Bun.file(path.join(root, skillFile)),
+  );
 }
 
 function lucideAliasesSource(aliases, icons) {
-  const componentNames = new Map(icons.map((icon) => [icon.name, icon.componentName]));
-  const componentAliases = Object.fromEntries(Object.entries(aliases).map(([alias, name]) => [pascalCase(alias), componentNames.get(name)]));
+  const componentNames = new Map(
+    icons.map((icon) => [icon.name, icon.componentName]),
+  );
+  const componentAliases = Object.fromEntries(
+    Object.entries(aliases).map(([alias, name]) => [
+      pascalCase(alias),
+      componentNames.get(name),
+    ]),
+  );
   return `// Deprecated Lucide names and the canonical icon each one now points to.\nexport const lucideAliases = ${JSON.stringify(aliases)};\nexport const lucideComponentAliases = ${JSON.stringify(componentAliases)};\n`;
 }
 
 async function writeManifest(dist, iconsByStyle) {
-  const twinStyles = Object.values(styles).filter((style) => style.entryDirectory);
-  const twins = Object.fromEntries(twinStyles.map((style) => [style.id, new Map(iconsByStyle[style.id].map((icon) => [icon.name, icon]))]));
+  const twinStyles = Object.values(styles).filter(
+    (style) => style.entryDirectory,
+  );
+  const twins = Object.fromEntries(
+    twinStyles.map((style) => [
+      style.id,
+      new Map(iconsByStyle[style.id].map((icon) => [icon.name, icon])),
+    ]),
+  );
   const manifestIcons = iconsByStyle.outline.map((icon) => ({
     ...icon,
-    ...Object.fromEntries(twinStyles.map((style) => {
-      const twin = twins[style.id].get(icon.name);
-      return [style.id, { svgPath: entryPath(style, `icons/${twin.fileName}`), svg: twin.svg, iconNode: twin.iconNode }];
-    })),
+    ...Object.fromEntries(
+      twinStyles.map((style) => {
+        const twin = twins[style.id].get(icon.name);
+        return [
+          style.id,
+          {
+            svgPath: entryPath(style, `icons/${twin.fileName}`),
+            svg: twin.svg,
+            iconNode: twin.iconNode,
+          },
+        ];
+      }),
+    ),
   }));
   await Bun.write(
     path.join(dist, "manifest.js"),
@@ -110,7 +199,10 @@ async function writeManifest(dist, iconsByStyle) {
 async function buildEntry(dist, icons, style, packageDist) {
   const { shared } = style;
   for (const icon of icons) {
-    await Bun.write(path.join(dist, "icons", icon.fileName), Bun.file(path.join(sourceDirectory(style), icon.fileName)));
+    await Bun.write(
+      path.join(dist, "icons", icon.fileName),
+      Bun.file(path.join(sourceDirectory(style), icon.fileName)),
+    );
     await Bun.write(
       path.join(dist, "icons", `${icon.name}.js`),
       `const ${icon.componentName} = ${iconNode(icon)};\nexport default ${icon.componentName};\n`,

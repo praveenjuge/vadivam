@@ -12,15 +12,27 @@ describe("suggestRenameIdeas", () => {
   });
 
   test("restores the separators PascalCase drops around digits and letters", () => {
-    expect(suggestRenameIdeas("ArrowDown01")).toEqual([{ name: "arrow-down-0-1", reason: "format" }]);
-    expect(suggestRenameIdeas("ArrowDownAZ")).toEqual([{ name: "arrow-down-a-z", reason: "format" }]);
-    expect(suggestRenameIdeas("ArrowDownZA")).toEqual([{ name: "arrow-down-z-a", reason: "format" }]);
+    expect(suggestRenameIdeas("ArrowDown01")).toEqual([
+      { name: "arrow-down-0-1", reason: "format" },
+    ]);
+    expect(suggestRenameIdeas("ArrowDownAZ")).toEqual([
+      { name: "arrow-down-a-z", reason: "format" },
+    ]);
+    expect(suggestRenameIdeas("ArrowDownZA")).toEqual([
+      { name: "arrow-down-z-a", reason: "format" },
+    ]);
   });
 
   test("points deprecated Lucide names at their replacement in any spelling", () => {
-    expect(suggestRenameIdeas("columns")).toEqual([{ name: "columns-2", reason: "deprecated" }]);
-    expect(suggestRenameIdeas("Columns")).toEqual([{ name: "columns-2", reason: "deprecated" }]);
-    expect(suggestRenameIdeas("CircleEuroSign")).toEqual([{ name: "circle-euro", reason: "deprecated" }]);
+    expect(suggestRenameIdeas("columns")).toEqual([
+      { name: "columns-2", reason: "deprecated" },
+    ]);
+    expect(suggestRenameIdeas("Columns")).toEqual([
+      { name: "columns-2", reason: "deprecated" },
+    ]);
+    expect(suggestRenameIdeas("CircleEuroSign")).toEqual([
+      { name: "circle-euro", reason: "deprecated" },
+    ]);
   });
 
   test("returns only the exact fix when one exists", () => {

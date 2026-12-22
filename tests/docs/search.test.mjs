@@ -6,7 +6,9 @@ import { docsPaths, fromRoot } from "../../apps/docs/scripts/paths.mjs";
 const { buildOramaIndex, queryOramaIndex } = await import(
   Bun.resolveSync("blume/search/orama-index.ts", fromRoot(docsPaths.docs))
 );
-const records = await Bun.file(path.join(fromRoot(docsPaths.client), "blume-search.json")).json();
+const records = await Bun.file(
+  path.join(fromRoot(docsPaths.client), "blume-search.json"),
+).json();
 
 const { maximize } = Intl.Locale.prototype;
 afterEach(() => {

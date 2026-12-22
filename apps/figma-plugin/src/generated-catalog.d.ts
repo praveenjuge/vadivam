@@ -4,7 +4,9 @@ declare module "vadivam:ui-catalog" {
     /** [id, title] pairs in display order. */
     categories: ReadonlyArray<readonly [string, string]>;
     /** [name, tags, category ids], sorted by name. */
-    icons: ReadonlyArray<readonly [string, readonly string[], readonly string[]]>;
+    icons: ReadonlyArray<
+      readonly [string, readonly string[], readonly string[]]
+    >;
   };
   export default index;
 }

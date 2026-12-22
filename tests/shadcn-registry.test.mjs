@@ -5,14 +5,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registryItemSchema, registrySchema } from "shadcn/schema";
 import { icons } from "vadivam/manifest";
 import { svgPathData } from "../scripts/icon-styles.mjs";
-import { baseItemName, iconItem, registryItems } from "../scripts/generators/shadcn.mjs";
+import {
+  baseItemName,
+  iconItem,
+  registryItems,
+} from "../scripts/generators/shadcn.mjs";
 import { packageMetadata, siteUrl } from "../scripts/packages.mjs";
 import { shadcnAddCommand } from "../scripts/snippets.mjs";
-import { repoRoot, svgAttributes, tagAttributes, temporaryDirectory } from "./helpers.mjs";
+import {
+  repoRoot,
+  svgAttributes,
+  tagAttributes,
+  temporaryDirectory,
+} from "./helpers.mjs";
 
 const registryDir = path.join(repoRoot, "apps/docs/public/r");
 const readJson = (file) => Bun.file(path.join(registryDir, file)).json();
-const jsonFiles = (directory) => [...new Bun.Glob("*.json").scanSync(directory)].sort();
+const jsonFiles = (directory) =>
+  [...new Bun.Glob("*.json").scanSync(directory)].sort();
 const baseUrl = `${siteUrl}/r/${baseItemName}.json`;
 
 const installed = await temporaryDirectory(import.meta.dir);
@@ -20,7 +30,8 @@ afterAll(() => installed[Symbol.asyncDispose]());
 async function installItems(directory, names) {
   const folder = path.join(installed.path, directory);
   for (const name of [baseItemName, ...names]) {
-    const [{ content }] = (await readJson(path.join(directory, `${name}.json`))).files;
+    const [{ content }] = (await readJson(path.join(directory, `${name}.json`)))
+      .files;
     await Bun.write(path.join(folder, `${name}.tsx`), content);
   }
   return (name) => import(path.join(folder, `${name}.tsx`));
@@ -56,8 +67,11 @@ describe("shadcn registry", async () => {
     for (const entry of index.items) {
       const item = await readJson(`${entry.name}.json`);
       const parsed = registryItemSchema.safeParse(item);
-      if (parsed.error) throw new Error(`${entry.name}: ${parsed.error.message}`);
-      expect(item.$schema).toBe("https://ui.shadcn.com/schema/registry-item.json");
+      if (parsed.error)
+        throw new Error(`${entry.name}: ${parsed.error.message}`);
+      expect(item.$schema).toBe(
+        "https://ui.shadcn.com/schema/registry-item.json",
+      );
       const { $schema, files, ...rest } = item;
       expect(entry).toEqual({
         ...rest,
@@ -92,22 +106,33 @@ describe("shadcn registry", async () => {
   });
 
   test("every installed icon component renders the icon's geometry", async () => {
-    const load = await installItems("", icons.map(({ name }) => name));
+    const load = await installItems(
+      "",
+      icons.map(({ name }) => name),
+    );
     for (const icon of icons) {
       const module = await load(icon.name);
       expect(module.default).toBe(module[icon.componentName]);
       expect(module[`${icon.componentName}Icon`]).toBe(module.default);
       const markup = renderToStaticMarkup(createElement(module.default));
       expect(svgAttributes(markup).class).toBe(`vadivam vadivam-${icon.name}`);
-      expect(tagAttributes(markup, "path").map(({ d }) => d)).toEqual(svgPathData(icon.svg));
+      expect(tagAttributes(markup, "path").map(({ d }) => d)).toEqual(
+        svgPathData(icon.svg),
+      );
     }
   });
 
   test("an undefined aria-label leaves the icon decorative", async () => {
     const load = await installItems("", ["bell"]);
     const { default: Bell } = await load("bell");
-    expect(svgAttributes(renderToStaticMarkup(createElement(Bell, { "aria-label": undefined })))["aria-hidden"]).toBe("true");
-    const labelled = svgAttributes(renderToStaticMarkup(createElement(Bell, { "aria-label": "Alerts" })));
+    expect(
+      svgAttributes(
+        renderToStaticMarkup(createElement(Bell, { "aria-label": undefined })),
+      )["aria-hidden"],
+    ).toBe("true");
+    const labelled = svgAttributes(
+      renderToStaticMarkup(createElement(Bell, { "aria-label": "Alerts" })),
+    );
     expect(labelled["aria-hidden"]).toBeUndefined();
     expect(labelled["aria-label"]).toBe("Alerts");
   });
@@ -117,7 +142,9 @@ describe("shadcn registry", async () => {
     expect(item).not.toHaveProperty("registryDependencies");
     expect(item).not.toHaveProperty("dependencies");
     const [{ content }] = item.files;
-    const imports = [...content.matchAll(/from "([^"]+)"/g)].map(([, from]) => from);
+    const imports = [...content.matchAll(/from "([^"]+)"/g)].map(
+      ([, from]) => from,
+    );
     expect(imports).toEqual(["react"]);
   });
 
@@ -135,19 +162,31 @@ describe("shadcn registry generator", () => {
 
   test("points dependencies at the configured base URL", () => {
     expect(
-      iconItem(activity, { baseUrl: "http://127.0.0.1:4000" }).registryDependencies,
+      iconItem(activity, { baseUrl: "http://127.0.0.1:4000" })
+        .registryDependencies,
     ).toEqual([`http://127.0.0.1:4000/r/${baseItemName}.json`]);
   });
 
   test("rejects attribute values that could escape JSX", () => {
-    expect(() => iconItem(node({ d: 'M0 0" onLoad="x' }))).toThrow(/Unsafe path attribute/);
-    expect(() => iconItem(node({ d: "M0 0{x}" }))).toThrow(/Unsafe path attribute/);
-    expect(() => iconItem(node({ "on-load": "x" }))).toThrow(/Unsafe path attribute/);
+    expect(() => iconItem(node({ d: 'M0 0" onLoad="x' }))).toThrow(
+      /Unsafe path attribute/,
+    );
+    expect(() => iconItem(node({ d: "M0 0{x}" }))).toThrow(
+      /Unsafe path attribute/,
+    );
+    expect(() => iconItem(node({ "on-load": "x" }))).toThrow(
+      /Unsafe path attribute/,
+    );
   });
 
   test("accepts the <line> geometry attributes icons:check allows", () => {
-    const item = iconItem({ ...activity, iconNode: [["line", { x1: "4", y1: "12", x2: "20", y2: "12" }]] });
-    expect(item.files[0].content).toContain('<line x1="4" y1="12" x2="20" y2="12" />');
+    const item = iconItem({
+      ...activity,
+      iconNode: [["line", { x1: "4", y1: "12", x2: "20", y2: "12" }]],
+    });
+    expect(item.files[0].content).toContain(
+      '<line x1="4" y1="12" x2="20" y2="12" />',
+    );
   });
 
   test("refuses icon names that collide with registry files", () => {
@@ -165,9 +204,15 @@ describe("solid shadcn registry", async () => {
   test("is its own registry with one item per icon", () => {
     expect(registrySchema.safeParse(index).error).toBeUndefined();
     expect(index.name).toBe("vadivam-solid");
-    expect(index.items.map(({ name }) => name)).toEqual([baseItemName, ...icons.map(({ name }) => name)]);
+    expect(index.items.map(({ name }) => name)).toEqual([
+      baseItemName,
+      ...icons.map(({ name }) => name),
+    ]);
     expect(jsonFiles(solidDir)).toEqual(
-      ["registry.json", ...index.items.map(({ name }) => `${name}.json`)].sort(),
+      [
+        "registry.json",
+        ...index.items.map(({ name }) => `${name}.json`),
+      ].sort(),
     );
   });
 
@@ -175,25 +220,46 @@ describe("solid shadcn registry", async () => {
     for (const icon of icons) {
       const item = await readSolid(`${icon.name}.json`);
       const parsed = registryItemSchema.safeParse(item);
-      if (parsed.error) throw new Error(`${icon.name}: ${parsed.error.message}`);
-      expect(item.registryDependencies).toEqual([`${siteUrl}/r/solid/${baseItemName}.json`]);
-      expect(item.files[0].target).toBe(`@components/icons/solid/${icon.name}.tsx`);
+      if (parsed.error)
+        throw new Error(`${icon.name}: ${parsed.error.message}`);
+      expect(item.registryDependencies).toEqual([
+        `${siteUrl}/r/solid/${baseItemName}.json`,
+      ]);
+      expect(item.files[0].target).toBe(
+        `@components/icons/solid/${icon.name}.tsx`,
+      );
     }
-    expect((await readSolid(`${baseItemName}.json`)).files[0].target).toBe(`@components/icons/solid/${baseItemName}.tsx`);
+    expect((await readSolid(`${baseItemName}.json`)).files[0].target).toBe(
+      `@components/icons/solid/${baseItemName}.tsx`,
+    );
   });
 
   test("every installed solid component fills the solid geometry", async () => {
-    const load = await installItems("solid", icons.map(({ name }) => name));
+    const load = await installItems(
+      "solid",
+      icons.map(({ name }) => name),
+    );
     for (const icon of icons) {
-      const markup = renderToStaticMarkup(createElement((await load(icon.name)).default));
+      const markup = renderToStaticMarkup(
+        createElement((await load(icon.name)).default),
+      );
       const root = svgAttributes(markup);
-      expect(root).toMatchObject({ fill: "currentColor", "fill-rule": "evenodd" });
-      expect(Object.keys(root).filter((name) => name.startsWith("stroke"))).toEqual([]);
-      expect(tagAttributes(markup, "path")).toEqual(svgPathData(icon.solid.svg).map((d) => ({ d })));
+      expect(root).toMatchObject({
+        fill: "currentColor",
+        "fill-rule": "evenodd",
+      });
+      expect(
+        Object.keys(root).filter((name) => name.startsWith("stroke")),
+      ).toEqual([]);
+      expect(tagAttributes(markup, "path")).toEqual(
+        svgPathData(icon.solid.svg).map((d) => ({ d })),
+      );
     }
   });
 
   test("the solid add command points at a generated item", () => {
-    expect(shadcnAddCommand("house", "solid")).toBe(`npx shadcn@latest add ${siteUrl}/r/solid/house.json`);
+    expect(shadcnAddCommand("house", "solid")).toBe(
+      `npx shadcn@latest add ${siteUrl}/r/solid/house.json`,
+    );
   });
 });

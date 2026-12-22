@@ -5,14 +5,25 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { icons } from "vadivam/manifest";
 import { buildShadcnRegistry } from "../scripts/generators/shadcn.mjs";
-import { repoRoot as root, svgAttributes, tagAttributes, temporaryDirectory } from "./helpers.mjs";
+import {
+  repoRoot as root,
+  svgAttributes,
+  tagAttributes,
+  temporaryDirectory,
+} from "./helpers.mjs";
 
 const cli = path.join(root, "node_modules/shadcn/dist/index.js");
 const tsc = path.join(root, "node_modules/typescript/bin/tsc");
 const node = Bun.which("node");
 if (!node) throw new Error("The shadcn CLI tests need Node on PATH.");
-const picked = icons.filter(({ name }) => ["activity", "arrow-right"].includes(name));
-const pickedSolid = picked.map((icon) => ({ ...icon, svg: icon.solid.svg, iconNode: icon.solid.iconNode }));
+const picked = icons.filter(({ name }) =>
+  ["activity", "arrow-right"].includes(name),
+);
+const pickedSolid = picked.map((icon) => ({
+  ...icon,
+  svg: icon.solid.svg,
+  iconNode: icon.solid.iconNode,
+}));
 
 let project;
 let server;
@@ -33,9 +44,22 @@ globalThis.fetch = (input, init) => {
 // A synchronous spawn would block the registry server in this process.
 async function shadcn(...args) {
   const child = Bun.spawn(
-    [node, "--import", path.join(project, "fetch-guard.mjs"), cli, ...args, "--cwd", project],
+    [
+      node,
+      "--import",
+      path.join(project, "fetch-guard.mjs"),
+      cli,
+      ...args,
+      "--cwd",
+      project,
+    ],
     {
-      env: { ...process.env, CI: "1", NO_COLOR: "1", REGISTRY_URL: `${registryUrl}/shadcn/r` },
+      env: {
+        ...process.env,
+        CI: "1",
+        NO_COLOR: "1",
+        REGISTRY_URL: `${registryUrl}/shadcn/r`,
+      },
       stdout: "pipe",
       stderr: "pipe",
       timeout: 90_000,
@@ -48,7 +72,8 @@ async function shadcn(...args) {
   ]);
   const output = `${stdout}\n${stderr}`;
   expect(output).not.toContain("[blocked network request]");
-  if (status !== 0) throw new Error(`shadcn ${args.join(" ")} failed (${status}):\n${output}`);
+  if (status !== 0)
+    throw new Error(`shadcn ${args.join(" ")} failed (${status}):\n${output}`);
   return output;
 }
 
@@ -59,14 +84,22 @@ beforeAll(async () => {
     hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
-      const file = Bun.file(path.join(publicDir, new URL(request.url).pathname));
+      const file = Bun.file(
+        path.join(publicDir, new URL(request.url).pathname),
+      );
       return (await file.exists())
-        ? new Response(file, { headers: { "Content-Type": "application/json" } })
+        ? new Response(file, {
+            headers: { "Content-Type": "application/json" },
+          })
         : new Response("Not found", { status: 404 });
     },
   });
   registryUrl = `http://127.0.0.1:${server.port}`;
-  await buildShadcnRegistry({ outline: picked, solid: pickedSolid }, path.join(publicDir, "r"), { baseUrl: registryUrl });
+  await buildShadcnRegistry(
+    { outline: picked, solid: pickedSolid },
+    path.join(publicDir, "r"),
+    { baseUrl: registryUrl },
+  );
   await Bun.write(
     path.join(publicDir, "shadcn/r/colors/neutral.json"),
     JSON.stringify({
@@ -82,7 +115,12 @@ beforeAll(async () => {
   await Bun.write(path.join(project, "src/app/globals.css"), "");
   await Bun.write(
     path.join(project, "package.json"),
-    JSON.stringify({ name: "shadcn-consumer", private: true, type: "module", dependencies: { react: "*", "react-dom": "*" } }),
+    JSON.stringify({
+      name: "shadcn-consumer",
+      private: true,
+      type: "module",
+      dependencies: { react: "*", "react-dom": "*" },
+    }),
   );
   await Bun.write(
     path.join(project, "tsconfig.json"),
@@ -109,15 +147,44 @@ beforeAll(async () => {
       style: "new-york",
       rsc: true,
       tsx: true,
-      tailwind: { config: "", css: "src/app/globals.css", baseColor: "neutral", cssVariables: true },
-      aliases: { components: "@/components", utils: "@/lib/utils", ui: "@/components/ui", lib: "@/lib", hooks: "@/hooks" },
-      registries: { "@vadivam": `${registryUrl}/r/{name}.json`, "@vadivam-solid": `${registryUrl}/r/solid/{name}.json` },
+      tailwind: {
+        config: "",
+        css: "src/app/globals.css",
+        baseColor: "neutral",
+        cssVariables: true,
+      },
+      aliases: {
+        components: "@/components",
+        utils: "@/lib/utils",
+        ui: "@/components/ui",
+        lib: "@/lib",
+        hooks: "@/hooks",
+      },
+      registries: {
+        "@vadivam": `${registryUrl}/r/{name}.json`,
+        "@vadivam-solid": `${registryUrl}/r/solid/{name}.json`,
+      },
     }),
   );
 
-  installs.byUrl = await shadcn("add", `${registryUrl}/r/activity.json`, "--yes", "--overwrite");
-  installs.byNamespace = await shadcn("add", "@vadivam/arrow-right", "--yes", "--overwrite");
-  installs.solid = await shadcn("add", "@vadivam-solid/activity", "--yes", "--overwrite");
+  installs.byUrl = await shadcn(
+    "add",
+    `${registryUrl}/r/activity.json`,
+    "--yes",
+    "--overwrite",
+  );
+  installs.byNamespace = await shadcn(
+    "add",
+    "@vadivam/arrow-right",
+    "--yes",
+    "--overwrite",
+  );
+  installs.solid = await shadcn(
+    "add",
+    "@vadivam-solid/activity",
+    "--yes",
+    "--overwrite",
+  );
 }, 300_000);
 
 afterAll(async () => {
@@ -131,22 +198,34 @@ describe("shadcn CLI install", () => {
   test("adds an icon by URL together with the shared base component", async () => {
     expect(installs.byUrl).toContain("src/components/icons/vadivam-icon.tsx");
     expect(installs.byUrl).toContain("src/components/icons/activity.tsx");
-    const installed = await Bun.file(path.join(iconsDir(), "activity.tsx")).text();
-    const [{ content }] = (await Bun.file(path.join(project, "public/r/activity.json")).json()).files;
+    const installed = await Bun.file(
+      path.join(iconsDir(), "activity.tsx"),
+    ).text();
+    const [{ content }] = (
+      await Bun.file(path.join(project, "public/r/activity.json")).json()
+    ).files;
     expect(installed).toBe(content);
   });
 
   test("adds an icon through the @vadivam namespace and finds it with search", async () => {
-    expect(installs.byNamespace).toContain("src/components/icons/arrow-right.tsx");
-    expect(await Bun.file(path.join(iconsDir(), "arrow-right.tsx")).exists()).toBe(true);
+    expect(installs.byNamespace).toContain(
+      "src/components/icons/arrow-right.tsx",
+    );
+    expect(
+      await Bun.file(path.join(iconsDir(), "arrow-right.tsx")).exists(),
+    ).toBe(true);
     const output = await shadcn("search", "@vadivam", "-q", "arrow-right");
     expect(output).toContain("@vadivam/arrow-right");
   }, 120_000);
 
   test("adds a solid icon through the @vadivam-solid namespace beside the outline one", async () => {
-    expect(installs.solid).toContain("src/components/icons/solid/vadivam-icon.tsx");
+    expect(installs.solid).toContain(
+      "src/components/icons/solid/vadivam-icon.tsx",
+    );
     expect(installs.solid).toContain("src/components/icons/solid/activity.tsx");
-    expect(await Bun.file(path.join(iconsDir(), "activity.tsx")).exists()).toBe(true);
+    expect(await Bun.file(path.join(iconsDir(), "activity.tsx")).exists()).toBe(
+      true,
+    );
   });
 
   test("installed components typecheck under strict TypeScript", async () => {
@@ -191,10 +270,19 @@ export const solidStroke = <SolidActivity strokeWidth={2} />;
       class: "vadivam vadivam-activity",
       "aria-hidden": "true",
     });
-    expect(tagAttributes(markup, "path")).toEqual(tagAttributes(icon.svg, "path"));
+    expect(tagAttributes(markup, "path")).toEqual(
+      tagAttributes(icon.svg, "path"),
+    );
 
     const labelled = renderToStaticMarkup(
-      createElement(Activity, { size: 48, color: "red", strokeWidth: 2, absoluteStrokeWidth: true, title: "Pulse", className: "x" }),
+      createElement(Activity, {
+        size: 48,
+        color: "red",
+        strokeWidth: 2,
+        absoluteStrokeWidth: true,
+        title: "Pulse",
+        className: "x",
+      }),
     );
     expect(labelled).toContain('width="48"');
     expect(labelled).toContain('stroke="red"');
@@ -204,21 +292,29 @@ export const solidStroke = <SolidActivity strokeWidth={2} />;
     expect(labelled).toContain("<title>Pulse</title>");
     expect(labelled).not.toContain("aria-hidden");
 
-    const named = renderToStaticMarkup(createElement(Activity, { "aria-label": "Activity" }));
+    const named = renderToStaticMarkup(
+      createElement(Activity, { "aria-label": "Activity" }),
+    );
     expect(named).toContain('aria-label="Activity"');
     expect(named).not.toContain("aria-hidden");
   });
 
   test("installed solid components paint a fill", async () => {
-    const { Activity } = await import(path.join(iconsDir(), "solid/activity.tsx"));
+    const { Activity } = await import(
+      path.join(iconsDir(), "solid/activity.tsx")
+    );
     const icon = pickedSolid.find(({ name }) => name === "activity");
-    const markup = renderToStaticMarkup(createElement(Activity, { color: "red" }));
+    const markup = renderToStaticMarkup(
+      createElement(Activity, { color: "red" }),
+    );
     expect(svgAttributes(markup)).toEqual({
       ...svgAttributes(icon.svg),
       fill: "red",
       class: "vadivam vadivam-activity",
       "aria-hidden": "true",
     });
-    expect(tagAttributes(markup, "path")).toEqual(tagAttributes(icon.svg, "path"));
+    expect(tagAttributes(markup, "path")).toEqual(
+      tagAttributes(icon.svg, "path"),
+    );
   });
 });

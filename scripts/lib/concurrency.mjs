@@ -11,7 +11,9 @@ export async function forEachConcurrently(items, concurrency, task) {
       }
     }
   };
-  const results = await Promise.allSettled(Array.from({ length: concurrency }, worker));
+  const results = await Promise.allSettled(
+    Array.from({ length: concurrency }, worker),
+  );
   const rejection = results.find(({ status }) => status === "rejected");
   if (rejection) throw rejection.reason;
 }

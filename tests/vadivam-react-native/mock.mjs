@@ -2,19 +2,30 @@ import { mock } from "bun:test";
 import React, { forwardRef } from "react";
 
 function primitive(tag) {
-  const Component = forwardRef(({ children, testID, accessible, accessibilityLabel, accessibilityRole, ...props }, ref) =>
-    React.createElement(
-      tag,
+  const Component = forwardRef(
+    (
       {
-        ...props,
-        "data-rn-test-id": testID,
-        "data-rn-accessible": accessible,
-        "data-rn-label": accessibilityLabel,
-        "data-rn-role": accessibilityRole,
-        ref,
+        children,
+        testID,
+        accessible,
+        accessibilityLabel,
+        accessibilityRole,
+        ...props
       },
-      children,
-    ),
+      ref,
+    ) =>
+      React.createElement(
+        tag,
+        {
+          ...props,
+          "data-rn-test-id": testID,
+          "data-rn-accessible": accessible,
+          "data-rn-label": accessibilityLabel,
+          "data-rn-role": accessibilityRole,
+          ref,
+        },
+        children,
+      ),
   );
   Component.displayName = `NativeSvg.${tag}`;
   return Component;

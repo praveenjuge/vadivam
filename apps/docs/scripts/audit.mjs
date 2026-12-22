@@ -38,15 +38,13 @@ if (failures.length > 0) {
   for (const diagnostic of failures) {
     const location = diagnostic.url ? ` ${diagnostic.url}` : "";
     process.stderr.write(
-      `${diagnostic.severity.toUpperCase()} ${diagnostic.code}${location}: ${diagnostic.message}\n`
+      `${diagnostic.severity.toUpperCase()} ${diagnostic.code}${location}: ${diagnostic.message}\n`,
     );
   }
   process.exit(1);
 }
 
-const accepted = report.diagnostics.filter(
-  isGeneratedChangelogWarning
-).length;
+const accepted = report.diagnostics.filter(isGeneratedChangelogWarning).length;
 process.stdout.write(
-  `Blume audit passed; accepted ${accepted} generated changelog warning${accepted === 1 ? "" : "s"}.\n`
+  `Blume audit passed; accepted ${accepted} generated changelog warning${accepted === 1 ? "" : "s"}.\n`,
 );

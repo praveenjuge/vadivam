@@ -13,23 +13,35 @@ const NON_ICON_EXPORTS = new Set([
   "useVadivamContext",
 ]);
 
-const iconAliases = (icon) => [icon.componentName, `${icon.componentName}Icon`, `Vadivam${icon.componentName}`];
+const iconAliases = (icon) => [
+  icon.componentName,
+  `${icon.componentName}Icon`,
+  `Vadivam${icon.componentName}`,
+];
 
 describe("vadivam-react exports", () => {
   test("exports each icon under its three names and nothing unexpected", () => {
-    expect(Object.keys(named).sort()).toEqual([...NON_ICON_EXPORTS, ...icons.flatMap(iconAliases)].sort());
+    expect(Object.keys(named).sort()).toEqual(
+      [...NON_ICON_EXPORTS, ...icons.flatMap(iconAliases)].sort(),
+    );
   });
 
   test("exposes one dynamic import per icon", () => {
-    expect(Object.keys(dynamicIconImports)).toEqual(icons.map((icon) => icon.name));
+    expect(Object.keys(dynamicIconImports)).toEqual(
+      icons.map((icon) => icon.name),
+    );
   });
 
   test.each(icons.map((icon) => [icon.name, icon]))(
     "%s is reachable through every entry point",
     async (_name, icon) => {
       expect(named[icon.componentName].displayName).toBe(icon.componentName);
-      expect(named[`${icon.componentName}Icon`]).toBe(named[icon.componentName]);
-      expect(named[`Vadivam${icon.componentName}`]).toBe(named[icon.componentName]);
+      expect(named[`${icon.componentName}Icon`]).toBe(
+        named[icon.componentName],
+      );
+      expect(named[`Vadivam${icon.componentName}`]).toBe(
+        named[icon.componentName],
+      );
       expect(named.icons[icon.componentName]).toBe(named[icon.componentName]);
 
       const subpath = await import(`vadivam-react/icons/${icon.name}`);
@@ -44,8 +56,12 @@ describe("vadivam-react exports", () => {
       expect(mod.default.displayName).toBe(icon.componentName);
       const keys = mod.__iconNode.map(([, attrs]) => attrs.key);
       expect(new Set(keys).size).toBe(keys.length);
-      expect(keys.every((key) => typeof key === "string" && key.length > 0)).toBe(true);
-      expect(mod.__iconNode.map(([tag, { key, ...attrs }]) => [tag, attrs])).toEqual(icon.iconNode);
-    }
+      expect(
+        keys.every((key) => typeof key === "string" && key.length > 0),
+      ).toBe(true);
+      expect(
+        mod.__iconNode.map(([tag, { key, ...attrs }]) => [tag, attrs]),
+      ).toEqual(icon.iconNode);
+    },
   );
 });

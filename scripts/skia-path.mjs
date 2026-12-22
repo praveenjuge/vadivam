@@ -1,13 +1,14 @@
 import PathKitInit from "pathkit-wasm/bin/pathkit.js";
 
-
 // Skia works to a fixed tolerance, too coarse for a 24px canvas.
 export const scale = 64;
 
 let pathKit;
 export async function loadPathKit() {
   if (pathKit) return pathKit;
-  const wasmBinary = await Bun.file(Bun.fileURLToPath(import.meta.resolve("pathkit-wasm/bin/pathkit.wasm"))).bytes();
+  const wasmBinary = await Bun.file(
+    Bun.fileURLToPath(import.meta.resolve("pathkit-wasm/bin/pathkit.wasm")),
+  ).bytes();
   pathKit = await PathKitInit({ wasmBinary });
   return pathKit;
 }
@@ -20,7 +21,10 @@ export const CUBIC = 4;
 export const CLOSE = 5;
 
 function point(cmd) {
-  return [cmd[cmd.length - (cmd[0] === CONIC ? 3 : 2)], cmd[cmd.length - (cmd[0] === CONIC ? 2 : 1)]];
+  return [
+    cmd[cmd.length - (cmd[0] === CONIC ? 3 : 2)],
+    cmd[cmd.length - (cmd[0] === CONIC ? 2 : 1)],
+  ];
 }
 
 export function flatten(cmds, steps = 12) {
@@ -64,8 +68,14 @@ export function flatten(cmds, steps = 12) {
           ]);
         } else if (verb === CUBIC) {
           current.push([
-            u ** 3 * last[0] + 3 * u * u * t * cmd[1] + 3 * u * t * t * cmd[3] + t ** 3 * cmd[5],
-            u ** 3 * last[1] + 3 * u * u * t * cmd[2] + 3 * u * t * t * cmd[4] + t ** 3 * cmd[6],
+            u ** 3 * last[0] +
+              3 * u * u * t * cmd[1] +
+              3 * u * t * t * cmd[3] +
+              t ** 3 * cmd[5],
+            u ** 3 * last[1] +
+              3 * u * u * t * cmd[2] +
+              3 * u * t * t * cmd[4] +
+              t ** 3 * cmd[6],
           ]);
         }
       }
@@ -90,7 +100,8 @@ export function insidePolygon([x, y], points) {
   for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
     const [xi, yi] = points[i];
     const [xj, yj] = points[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
+      inside = !inside;
   }
   return inside;
 }
@@ -99,24 +110,39 @@ export function insidePolygon([x, y], points) {
 export function contourDepths(contours) {
   return contours.map((contour, index) => {
     const probe = contour[0];
-    return contours.filter((other, otherIndex) => otherIndex !== index && insidePolygon(probe, other)).length;
+    return contours.filter(
+      (other, otherIndex) =>
+        otherIndex !== index && insidePolygon(probe, other),
+    ).length;
   });
 }
 
 export function area(path) {
   if (!path) return 0;
-  const contours = flatten(path.toCmds()).filter((contour) => contour.length > 2);
+  const contours = flatten(path.toCmds()).filter(
+    (contour) => contour.length > 2,
+  );
   const depths = contourDepths(contours);
   const total = contours.reduce(
-    (sum, contour, index) => sum + (depths[index] % 2 === 0 ? 1 : -1) * Math.abs(polygonArea(contour)),
+    (sum, contour, index) =>
+      sum + (depths[index] % 2 === 0 ? 1 : -1) * Math.abs(polygonArea(contour)),
     0,
   );
   return Math.max(0, total) / scale ** 2;
 }
 
-
 export function evenOddPathData(PK, d) {
-  const nonzero = PK.FromSVGString(d).transform(scale, 0, 0, 0, scale, 0, 0, 0, 1);
+  const nonzero = PK.FromSVGString(d).transform(
+    scale,
+    0,
+    0,
+    0,
+    scale,
+    0,
+    0,
+    0,
+    1,
+  );
   nonzero.setFillType(PK.FillType.WINDING);
   const evenOdd = nonzero.copy();
   evenOdd.setFillType(PK.FillType.EVENODD);
@@ -131,7 +157,9 @@ const round = (value) => {
 
 export function toPathData(path) {
   const parts = [];
-  const unscaled = path.copy().transform(1 / scale, 0, 0, 0, 1 / scale, 0, 0, 0, 1);
+  const unscaled = path
+    .copy()
+    .transform(1 / scale, 0, 0, 0, 1 / scale, 0, 0, 0, 1);
   for (const cmd of unscaled.toCmds()) {
     const [verb, ...args] = cmd;
     const values = (count) => args.slice(0, count).map(round).join(" ");
@@ -156,10 +184,10 @@ export function toPathData(path) {
           .join(" ")}`,
       );
     } else if (verb === CLOSE) parts.push("Z");
-    if (verb !== CLOSE) parts.lastPoint = verb === CONIC ? [args[2], args[3]] : args.slice(-2);
+    if (verb !== CLOSE)
+      parts.lastPoint = verb === CONIC ? [args[2], args[3]] : args.slice(-2);
     if (verb === MOVE) parts.moveStart = args.slice(0, 2);
     if (verb === CLOSE) parts.lastPoint = parts.moveStart;
   }
   return parts.join("");
 }
-

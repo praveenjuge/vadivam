@@ -1,10 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { editDistance, iconNames, layerNameKey } from "../names";
 
-const names = iconNames(["arrow-right", "arrow-down-0-1", "book-copy", "letter-s", "letters", "search", "x"], {
-  "alert-circle": "circle-alert",
-  home: "house",
-});
+const names = iconNames(
+  [
+    "arrow-right",
+    "arrow-down-0-1",
+    "book-copy",
+    "letter-s",
+    "letters",
+    "search",
+    "x",
+  ],
+  {
+    "alert-circle": "circle-alert",
+    home: "house",
+  },
+);
 
 describe("layerNameKey", () => {
   test("turns common layer names into kebab case", () => {
@@ -17,7 +28,15 @@ describe("layerNameKey", () => {
 
 describe("iconNames", () => {
   test("finds the current name in any spelling", () => {
-    for (const layer of ["arrow-right", "ArrowRight", "arrow_right", "lucide/arrow-right", "LucideArrowRight", "arrow-right icon", "arrow-right copy 2"]) {
+    for (const layer of [
+      "arrow-right",
+      "ArrowRight",
+      "arrow_right",
+      "lucide/arrow-right",
+      "LucideArrowRight",
+      "arrow-right icon",
+      "arrow-right copy 2",
+    ]) {
       expect(names.current(layer)).toBe("arrow-right");
     }
     expect(names.current("ArrowDown01Icon")).toBe("arrow-down-0-1");

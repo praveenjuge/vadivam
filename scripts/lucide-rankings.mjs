@@ -14,14 +14,24 @@ export function decodeStringLiteral(literal) {
   if (literal[0] === "`" && /(?<!\\)(?:\\\\)*\$\{/.test(body)) {
     throw new Error("Unsupported template substitution in Lucide data");
   }
-  const json5 = body.replace(/\\u\{([0-9a-f]{1,6})\}|\\[^]|["\r\n]/gi, (match, codePoint) => {
-    if (codePoint) return JSON.stringify(String.fromCodePoint(Number.parseInt(codePoint, 16))).slice(1, -1);
-    return match.length === 1 ? JSON.stringify(match).slice(1, -1) : match;
-  });
+  const json5 = body.replace(
+    /\\u\{([0-9a-f]{1,6})\}|\\[^]|["\r\n]/gi,
+    (match, codePoint) => {
+      if (codePoint)
+        return JSON.stringify(
+          String.fromCodePoint(Number.parseInt(codePoint, 16)),
+        ).slice(1, -1);
+      return match.length === 1 ? JSON.stringify(match).slice(1, -1) : match;
+    },
+  );
   return Bun.JSON5.parse(`"${json5}"`);
 }
 
-export function rankLucideIcons(canonicalNames, deprecatedAliases, sitePopularity) {
+export function rankLucideIcons(
+  canonicalNames,
+  deprecatedAliases,
+  sitePopularity,
+) {
   const popularity = new Map(sitePopularity);
   for (const [alias, canonicalName] of deprecatedAliases) {
     const aliasPopularity = popularity.get(alias);
@@ -31,13 +41,16 @@ export function rankLucideIcons(canonicalNames, deprecatedAliases, sitePopularit
   }
   const unlisted = canonicalNames.filter((name) => !popularity.has(name));
   if (unlisted.length > MAX_UNLISTED_ICONS) {
-    throw new Error(`Lucide site is missing ${unlisted.length} canonical icons: ${unlisted.join(", ")}`);
+    throw new Error(
+      `Lucide site is missing ${unlisted.length} canonical icons: ${unlisted.join(", ")}`,
+    );
   }
   const icons = canonicalNames
     .map((name) => ({ name, popularity: popularity.get(name) ?? 0 }))
     .sort(
       (left, right) =>
-        right.popularity - left.popularity || left.name.localeCompare(right.name),
+        right.popularity - left.popularity ||
+        left.name.localeCompare(right.name),
     )
     .map((icon, index) => ({ ...icon, rank: index + 1 }));
   return { icons, unlisted };
@@ -47,7 +60,8 @@ async function fetchText(url) {
   const response = await fetch(url, {
     headers: { "User-Agent": "vadivam-lucide-catalog-updater" },
   });
-  if (!response.ok) throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
+  if (!response.ok)
+    throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
   return response.text();
 }
 
@@ -59,10 +73,13 @@ async function fetchLucidePopularity() {
   if (!chunkPath) throw new Error("Could not locate Lucide icon data asset");
 
   const source = await fetchText(new URL(chunkPath, LUCIDE_ICONS_URL));
-  const literal = source.match(/=JSON\.parse\((`\{"icons":\[(?:\\[^]|[^`\\])*`|'\{"icons":\[(?:\\[^]|[^'\\])*')\)/)?.[1];
+  const literal = source.match(
+    /=JSON\.parse\((`\{"icons":\[(?:\\[^]|[^`\\])*`|'\{"icons":\[(?:\\[^]|[^'\\])*')\)/,
+  )?.[1];
   if (!literal) throw new Error("Could not locate Lucide icon catalog data");
   const catalog = JSON.parse(decodeStringLiteral(literal));
-  if (!Array.isArray(catalog.icons)) throw new Error("Lucide site icon data is invalid");
+  if (!Array.isArray(catalog.icons))
+    throw new Error("Lucide site icon data is invalid");
 
   const popularity = new Map();
   for (const icon of catalog.icons) {
@@ -82,9 +99,16 @@ async function fetchLucidePopularity() {
 
 if (import.meta.main) {
   const checkout = process.argv[2];
-  if (!checkout) throw new Error("Usage: bun run icons:rankings -- /path/to/lucide-checkout");
+  if (!checkout)
+    throw new Error(
+      "Usage: bun run icons:rankings -- /path/to/lucide-checkout",
+    );
   const catalog = await readLucideCheckout(checkout);
-  const { icons, unlisted } = rankLucideIcons(catalog.names, lucideAliases(catalog), await fetchLucidePopularity());
+  const { icons, unlisted } = rankLucideIcons(
+    catalog.names,
+    lucideAliases(catalog),
+    await fetchLucidePopularity(),
+  );
   const rankings = {
     lucideVersion: catalog.version,
     source: LUCIDE_ICONS_URL,
@@ -93,8 +117,12 @@ if (import.meta.main) {
     icons,
   };
   await Bun.write(rankingsPath, `${JSON.stringify(rankings)}\n`);
-  console.log(`Wrote ${path.relative(root, rankingsPath)} for Lucide ${catalog.version}: ${icons.length} icons ranked by popularity`);
+  console.log(
+    `Wrote ${path.relative(root, rankingsPath)} for Lucide ${catalog.version}: ${icons.length} icons ranked by popularity`,
+  );
   if (unlisted.length > 0) {
-    console.log(`Not on lucide.dev yet, ranked with zero popularity: ${unlisted.join(", ")}`);
+    console.log(
+      `Not on lucide.dev yet, ranked with zero popularity: ${unlisted.join(", ")}`,
+    );
   }
 }

@@ -1,4 +1,8 @@
-import type { CreateMcpHandlerOptions, McpHttpHandler, McpServer } from "@modelcontextprotocol/server";
+import type {
+  CreateMcpHandlerOptions,
+  McpHttpHandler,
+  McpServer,
+} from "@modelcontextprotocol/server";
 
 export type IconFormat =
   | "svg"
@@ -110,7 +114,9 @@ export declare const instructions: string;
 /** A fresh MCP server with the search_icons, suggest_icons, get_icon, list_categories, and get_usage tools. */
 export declare function createVadivamServer(): McpServer;
 /** A stateless Streamable HTTP handler with a web-standard `fetch(request)`. */
-export declare function createVadivamHttpHandler(options?: CreateMcpHandlerOptions): McpHttpHandler;
+export declare function createVadivamHttpHandler(
+  options?: CreateMcpHandlerOptions,
+): McpHttpHandler;
 export declare function searchIcons(
   query: string,
   options?: { limit?: number; category?: string },
@@ -120,7 +126,10 @@ export declare function suggestIcons(
   options?: { perConcept?: number },
 ): SuggestResult;
 export declare function findIcon(name: string): VadivamMcpIcon | undefined;
-export declare function closestIconNames(name: string, limit?: number): string[];
+export declare function closestIconNames(
+  name: string,
+  limit?: number,
+): string[];
 export declare function renderIcon(
   icon: VadivamMcpIcon,
   format?: IconFormat,

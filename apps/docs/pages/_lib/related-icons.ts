@@ -40,7 +40,11 @@ export function relatedIcons(name: string, limit = 18): Icon[] {
       return { icon: entry.icon, score };
     })
     .filter(({ score }) => score >= 3)
-    .sort((left, right) => right.score - left.score || left.icon.name.localeCompare(right.icon.name))
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        left.icon.name.localeCompare(right.icon.name),
+    )
     .slice(0, limit)
     .map(({ icon }) => icon);
 }

@@ -10,7 +10,11 @@ const solid = await import("vadivam-react-native/solid");
 describe("vadivam-react-native/solid", () => {
   test("paints a fill on the Svg and every shape, with no stroke", () => {
     const { container } = render(
-      createElement(outline.VadivamProvider, { color: "red", strokeWidth: 3 }, createElement(solid.Activity, { size: 32 })),
+      createElement(
+        outline.VadivamProvider,
+        { color: "red", strokeWidth: 3 },
+        createElement(solid.Activity, { size: 32 }),
+      ),
     );
     const svg = container.querySelector("svg");
     expect(svg.getAttribute("width")).toBe("32");
@@ -27,6 +31,8 @@ describe("vadivam-react-native/solid", () => {
   test("exports solid twins beside the shared provider", () => {
     expect(solid.Activity).not.toBe(outline.Activity);
     expect(solid.VadivamProvider).toBe(outline.VadivamProvider);
-    expect(Object.keys(solid.dynamicIconImports)).toHaveLength(Object.keys(outline.dynamicIconImports).length);
+    expect(Object.keys(solid.dynamicIconImports)).toHaveLength(
+      Object.keys(outline.dynamicIconImports).length,
+    );
   });
 });

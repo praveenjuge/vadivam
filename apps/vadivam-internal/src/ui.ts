@@ -1,5 +1,9 @@
 import { canvasSize } from "../../../scripts/icon-styles.mjs";
-import { element, onPluginMessage, postToPlugin } from "../../figma-shared/channel";
+import {
+  element,
+  onPluginMessage,
+  postToPlugin,
+} from "../../figma-shared/channel";
 import { COLUMN_STEP, LIBRARY_COLUMNS, ROW_STEP } from "./layout";
 import type { LucideIconRanking } from "./lucide";
 import {
@@ -17,8 +21,19 @@ import {
   type SkippedSvg,
   type UiToPluginMessage,
 } from "./protocol";
-import { isRemoteSource, type RemoteFailure, type RemoteSource } from "./remote";
-import { clampCount, COUNT_LIMITS, isTab, type CountSetting, type PluginSettings, type Tab } from "./settings";
+import {
+  isRemoteSource,
+  type RemoteFailure,
+  type RemoteSource,
+} from "./remote";
+import {
+  clampCount,
+  COUNT_LIMITS,
+  isTab,
+  type CountSetting,
+  type PluginSettings,
+  type Tab,
+} from "./settings";
 
 type Tone = "idle" | "busy" | "success" | "error";
 
@@ -34,7 +49,9 @@ const svgFilesInput = element<HTMLInputElement>("#svg-files");
 const replaceMeta = element<HTMLSpanElement>("#replace-meta");
 const replaceResults = element<HTMLOListElement>("#replace-results");
 const columnsInput = element<HTMLInputElement>("#columns");
-const presetButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-columns]")];
+const presetButtons = [
+  ...document.querySelectorAll<HTMLButtonElement>("[data-columns]"),
+];
 const arrangeSummary = element<HTMLSpanElement>("#arrange-summary");
 const arrangePage = element<HTMLSpanElement>("#arrange-page");
 const preview = element<HTMLDivElement>("#preview");
@@ -49,7 +66,9 @@ const auditResults = element<HTMLOListElement>("#audit-results");
 const libraryCount = element<HTMLElement>("#library-count");
 const libraryState = element<HTMLElement>("#library-state");
 const syncLibraryButton = element<HTMLButtonElement>("#sync-library");
-const sourceButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-source]")];
+const sourceButtons = [
+  ...document.querySelectorAll<HTMLButtonElement>("[data-source]"),
+];
 const checkRemoteButton = element<HTMLButtonElement>("#check-remote");
 const status = element<HTMLElement>("#status");
 const statusText = element<HTMLSpanElement>("#status-text");
@@ -63,7 +82,10 @@ let page: PageStatus | null = null;
 let busy = true;
 let scanning = true;
 let remoteSource: RemoteSource = "github";
-const sourceLabels: Record<RemoteSource, string> = { github: "GitHub main", npm: "npm latest" };
+const sourceLabels: Record<RemoteSource, string> = {
+  github: "GitHub main",
+  npm: "npm latest",
+};
 
 const renameReasonLabels: Record<RenameReason, string> = {
   format: "Lucide format",
@@ -94,14 +116,18 @@ function setStatus(text: string, tone: Tone = "idle"): void {
 }
 
 function setBadge(tab: Tab, value: number | null, alert = false): void {
-  const badge = document.querySelector<HTMLSpanElement>(`[data-badge="${tab}"]`);
+  const badge = document.querySelector<HTMLSpanElement>(
+    `[data-badge="${tab}"]`,
+  );
   if (!badge) return;
   badge.textContent = value ? compactFormat.format(value) : "";
   badge.classList.toggle("alert", alert);
 }
 
 function updateActions(): void {
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-action]")) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-action]",
+  )) {
     button.disabled = busy;
   }
   if (!busy) {
@@ -169,13 +195,19 @@ for (const button of tabs) {
 }
 
 element<HTMLElement>("[role=tablist]").addEventListener("keydown", (event) => {
-  const current = tabs.findIndex((button) => button.getAttribute("aria-selected") === "true");
+  const current = tabs.findIndex(
+    (button) => button.getAttribute("aria-selected") === "true",
+  );
   const next =
-    event.key === "ArrowRight" ? (current + 1) % tabs.length
-    : event.key === "ArrowLeft" ? (current - 1 + tabs.length) % tabs.length
-    : event.key === "Home" ? 0
-    : event.key === "End" ? tabs.length - 1
-    : -1;
+    event.key === "ArrowRight"
+      ? (current + 1) % tabs.length
+      : event.key === "ArrowLeft"
+        ? (current - 1 + tabs.length) % tabs.length
+        : event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? tabs.length - 1
+            : -1;
   const tab = tabs[next]?.dataset.tab;
   if (next < 0 || !isTab(tab)) return;
   event.preventDefault();
@@ -183,8 +215,13 @@ element<HTMLElement>("[role=tablist]").addEventListener("keydown", (event) => {
   send({ type: "set-tab", tab });
 });
 
-const countInputs: Record<CountSetting, HTMLInputElement> = { batchSize: countInput, columns: columnsInput };
-for (const [setting, input] of Object.entries(countInputs) as Array<[CountSetting, HTMLInputElement]>) {
+const countInputs: Record<CountSetting, HTMLInputElement> = {
+  batchSize: countInput,
+  columns: columnsInput,
+};
+for (const [setting, input] of Object.entries(countInputs) as Array<
+  [CountSetting, HTMLInputElement]
+>) {
   input.min = "1";
   input.max = String(COUNT_LIMITS[setting].max);
   input.value = String(COUNT_LIMITS[setting].initial);
@@ -192,7 +229,10 @@ for (const [setting, input] of Object.entries(countInputs) as Array<[CountSettin
 element<HTMLElement>("#library-columns").textContent = String(LIBRARY_COLUMNS);
 
 function countValue(setting: CountSetting): number {
-  return clampCount(setting, Number(countInputs[setting].value)) ?? COUNT_LIMITS[setting].initial;
+  return (
+    clampCount(setting, Number(countInputs[setting].value)) ??
+    COUNT_LIMITS[setting].initial
+  );
 }
 
 function readCount(setting: CountSetting): number {
@@ -215,12 +255,17 @@ function commitColumns(): void {
 countInput.addEventListener("change", commitCount);
 columnsInput.addEventListener("change", commitColumns);
 columnsInput.addEventListener("input", () => {
-  if (Number.isInteger(Number(columnsInput.value)) && Number(columnsInput.value) > 0) {
+  if (
+    Number.isInteger(Number(columnsInput.value)) &&
+    Number(columnsInput.value) > 0
+  ) {
     renderPreview();
   }
 });
 
-for (const button of document.querySelectorAll<HTMLButtonElement>("[data-step]")) {
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  "[data-step]",
+)) {
   button.addEventListener("click", () => {
     const input = button.dataset.step === "count" ? countInput : columnsInput;
     input.value = String(Number(input.value) + Number(button.dataset.delta));
@@ -237,14 +282,19 @@ for (const button of presetButtons) {
 }
 
 function updateGenerateLabel(): void {
-  const count = Math.min(readCount("batchSize"), candidates.length || readCount("batchSize"));
+  const count = Math.min(
+    readCount("batchSize"),
+    candidates.length || readCount("batchSize"),
+  );
   generateButton.textContent = `Create ${plural(count, "frame")}`;
 }
 
 function renderCandidates(): void {
   createResults.replaceChildren();
   if (candidates.length === 0) {
-    createResults.append(emptyState("Every Lucide icon has a frame in this file.", true));
+    createResults.append(
+      emptyState("Every Lucide icon has a frame in this file.", true),
+    );
     return;
   }
   const fragment = document.createDocumentFragment();
@@ -277,7 +327,10 @@ function renderProgress(): void {
 
 async function readSvgFiles(files: File[]): Promise<void> {
   if (files.length > MAX_SVG_FILES) {
-    setStatus(`Choose up to ${numberFormat.format(MAX_SVG_FILES)} SVG files`, "error");
+    setStatus(
+      `Choose up to ${numberFormat.format(MAX_SVG_FILES)} SVG files`,
+      "error",
+    );
     return;
   }
   const tooLarge = files.find((file) => file.size > MAX_SVG_LENGTH);
@@ -292,7 +345,10 @@ async function readSvgFiles(files: File[]): Promise<void> {
     const svgs = await Promise.all(
       files.map(async (file) => ({ name: file.name, svg: await file.text() })),
     );
-    startAction(`Replacing ${plural(svgs.length, "icon")}…`, { type: "replace", files: svgs });
+    startAction(`Replacing ${plural(svgs.length, "icon")}…`, {
+      type: "replace",
+      files: svgs,
+    });
   } catch {
     finishAction("Couldn't read those files", "error");
   }
@@ -309,7 +365,9 @@ function renderReplaced(
     replaced.length > 0 ? `${plural(replaced.length, "icon")} replaced` : "",
     added.length > 0 ? `${numberFormat.format(added.length)} added` : "",
     skipped.length > 0 ? `${numberFormat.format(skipped.length)} skipped` : "",
-  ].filter(Boolean).join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const fragment = document.createDocumentFragment();
   for (const skip of skipped) {
@@ -350,7 +408,10 @@ function renderPreview(): void {
   const rows = Math.ceil(frames / columns);
 
   for (const button of presetButtons) {
-    button.setAttribute("aria-pressed", String(Number(button.dataset.columns) === columns));
+    button.setAttribute(
+      "aria-pressed",
+      String(Number(button.dataset.columns) === columns),
+    );
   }
   arrangePage.textContent = page ? page.name : "";
   arrangeSummary.textContent =
@@ -360,16 +421,24 @@ function renderPreview(): void {
   arrangeButton.textContent =
     frames === 0 ? "Arrange icons" : `Arrange ${plural(frames, "icon")}`;
 
-  const available = Math.max(1, preview.clientWidth - 16 || document.body.clientWidth - 40);
+  const available = Math.max(
+    1,
+    preview.clientWidth - 16 || document.body.clientWidth - 40,
+  );
   const cell = Math.min(PREVIEW_MAX_CELL, available / columns);
   const rowHeight = (cell * ROW_STEP) / COLUMN_STEP;
   const maxRows = Math.max(1, Math.floor(PREVIEW_MAX_HEIGHT / rowHeight));
-  const shownRows = frames === 0 ? Math.min(2, maxRows) : Math.min(rows, maxRows);
-  const shownCells = frames === 0 ? columns * shownRows : Math.min(frames, columns * shownRows);
+  const shownRows =
+    frames === 0 ? Math.min(2, maxRows) : Math.min(rows, maxRows);
+  const shownCells =
+    frames === 0 ? columns * shownRows : Math.min(frames, columns * shownRows);
 
   preview.style.gridTemplateColumns = `repeat(${columns}, ${cell}px)`;
   preview.style.gridAutoRows = `${rowHeight}px`;
-  preview.style.setProperty("--frame", `${(cell * canvasSize) / COLUMN_STEP}px`);
+  preview.style.setProperty(
+    "--frame",
+    `${(cell * canvasSize) / COLUMN_STEP}px`,
+  );
   const fragment = document.createDocumentFragment();
   for (let index = 0; index < shownCells; index += 1) {
     const dot = document.createElement("i");
@@ -387,16 +456,21 @@ function renderPreview(): void {
 function renderRenameIdeas(icons: RenameSuggestion[]): void {
   renameResults.replaceChildren();
   setBadge("rename", icons.length, icons.length > 0);
-  renameMeta.textContent = icons.length === 0 ? "" : `${plural(icons.length, "frame")} to fix`;
+  renameMeta.textContent =
+    icons.length === 0 ? "" : `${plural(icons.length, "frame")} to fix`;
   if (icons.length === 0) {
-    renameResults.append(emptyState("Every icon frame uses a current Lucide name.", true));
+    renameResults.append(
+      emptyState("Every icon frame uses a current Lucide name.", true),
+    );
     return;
   }
 
   const fragment = document.createDocumentFragment();
   const targets = new Set<string>();
   const exact = icons.flatMap((suggestion) => {
-    const idea = suggestion.ideas.find((candidate) => EXACT_RENAME_REASONS.has(candidate.reason));
+    const idea = suggestion.ideas.find((candidate) =>
+      EXACT_RENAME_REASONS.has(candidate.reason),
+    );
     if (!idea || idea.taken || targets.has(idea.name)) return [];
     targets.add(idea.name);
     return [{ id: suggestion.id, name: idea.name }];
@@ -433,7 +507,9 @@ function renderRenameIdeas(icons: RenameSuggestion[]): void {
       const name = document.createElement("span");
       const reason = document.createElement("span");
       button.type = "button";
-      button.className = EXACT_RENAME_REASONS.has(idea.reason) ? "idea exact" : "idea";
+      button.className = EXACT_RENAME_REASONS.has(idea.reason)
+        ? "idea exact"
+        : "idea";
       button.title = idea.taken
         ? `${idea.name} is already used in this file`
         : `Rename to ${idea.name}`;
@@ -441,9 +517,13 @@ function renderRenameIdeas(icons: RenameSuggestion[]): void {
       name.className = "idea-name";
       reason.className = "idea-reason";
       name.textContent = idea.name;
-      reason.textContent = idea.taken ? "Already in file" : renameReasonLabels[idea.reason];
+      reason.textContent = idea.taken
+        ? "Already in file"
+        : renameReasonLabels[idea.reason];
       button.append(name, reason);
-      button.addEventListener("click", () => renameTo([{ id: suggestion.id, name: idea.name }]));
+      button.addEventListener("click", () =>
+        renameTo([{ id: suggestion.id, name: idea.name }]),
+      );
       ideas.append(button);
     }
     fragment.append(item);
@@ -453,20 +533,32 @@ function renderRenameIdeas(icons: RenameSuggestion[]): void {
 
 function renameTo(renames: Array<{ id: string; name: string }>): void {
   if (busy) return;
-  startAction(`Renaming ${plural(renames.length, "icon")}…`, { type: "rename", renames });
+  startAction(`Renaming ${plural(renames.length, "icon")}…`, {
+    type: "rename",
+    renames,
+  });
 }
 
-function renderAudit(summary: IconAuditSummary, issues: IconAuditIssue[]): void {
+function renderAudit(
+  summary: IconAuditSummary,
+  issues: IconAuditIssue[],
+): void {
   const fixed = summary.renamed + summary.rounded;
   const values: Record<string, number> = { ...summary, fixed };
   for (const stat of auditStats.querySelectorAll<HTMLElement>("[data-stat]")) {
-    stat.textContent = numberFormat.format(values[stat.dataset.stat ?? ""] ?? 0);
+    stat.textContent = numberFormat.format(
+      values[stat.dataset.stat ?? ""] ?? 0,
+    );
   }
-  auditStats.querySelector("[data-stat=failed]")?.classList.toggle("alert", summary.failed > 0);
-  auditStats.querySelector("[data-stat=fixed]")?.setAttribute(
-    "title",
-    `${plural(summary.renamed, "layer")} renamed · ${plural(summary.rounded, "cap")} rounded`,
-  );
+  auditStats
+    .querySelector("[data-stat=failed]")
+    ?.classList.toggle("alert", summary.failed > 0);
+  auditStats
+    .querySelector("[data-stat=fixed]")
+    ?.setAttribute(
+      "title",
+      `${plural(summary.renamed, "layer")} renamed · ${plural(summary.rounded, "cap")} rounded`,
+    );
   auditStats.hidden = false;
   setBadge("audit", issues.length, issues.length > 0);
 
@@ -496,19 +588,25 @@ function renderLibrary(): void {
   if (!page) return;
   libraryCount.textContent = numberFormat.format(page.libraryIcons);
   libraryState.textContent = page.hasLibrary ? "Found" : "Not yet";
-  syncLibraryButton.textContent = page.hasLibrary ? "Update library" : "Create library";
+  syncLibraryButton.textContent = page.hasLibrary
+    ? "Update library"
+    : "Create library";
 }
 
 function selectSource(source: RemoteSource): void {
   remoteSource = source;
   for (const button of sourceButtons) {
-    button.setAttribute("aria-pressed", String(button.dataset.source === source));
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.source === source),
+    );
   }
 }
 
 for (const button of sourceButtons) {
   button.addEventListener("click", () => {
-    if (isRemoteSource(button.dataset.source)) selectSource(button.dataset.source);
+    if (isRemoteSource(button.dataset.source))
+      selectSource(button.dataset.source);
   });
 }
 
@@ -519,7 +617,9 @@ function renderRemoteMissing(
 ): void {
   replaceResults.replaceChildren();
   if (missing.length === 0) {
-    replaceResults.append(emptyState(`This file has every icon in ${version}.`, true));
+    replaceResults.append(
+      emptyState(`This file has every icon in ${version}.`, true),
+    );
     return;
   }
   const fragment = document.createDocumentFragment();
@@ -533,10 +633,13 @@ function renderRemoteMissing(
   button.dataset.action = "";
   button.textContent = `Add ${numberFormat.format(missing.length)}`;
   button.addEventListener("click", () => {
-    startAction(`Adding ${plural(missing.length, "icon")} from ${sourceLabels[source]}…`, {
-      type: "add-remote",
-      source,
-    });
+    startAction(
+      `Adding ${plural(missing.length, "icon")} from ${sourceLabels[source]}…`,
+      {
+        type: "add-remote",
+        source,
+      },
+    );
   });
   bulk.append(label, button);
   fragment.append(bulk);
@@ -553,7 +656,11 @@ function renderRemoteMissing(
   updateActions();
 }
 
-function renderRemoteAdded(version: string, added: string[], failed: RemoteFailure[]): void {
+function renderRemoteAdded(
+  version: string,
+  added: string[],
+  failed: RemoteFailure[],
+): void {
   replaceResults.replaceChildren();
   const fragment = document.createDocumentFragment();
   for (const failure of failed) {
@@ -583,7 +690,9 @@ function renderRemoteAdded(version: string, added: string[], failed: RemoteFailu
     fragment.append(item);
   }
   if (added.length === 0 && failed.length === 0) {
-    fragment.append(emptyState(`This file has every icon in ${version}.`, true));
+    fragment.append(
+      emptyState(`This file has every icon in ${version}.`, true),
+    );
   }
   replaceResults.append(fragment);
 }
@@ -593,10 +702,16 @@ refreshButton.addEventListener("click", () => {
   startAction("Scanning every page…", { type: "refresh" });
 });
 generateButton.addEventListener("click", () => {
-  startAction("Creating frames…", { type: "generate", count: readCount("batchSize") });
+  startAction("Creating frames…", {
+    type: "generate",
+    count: readCount("batchSize"),
+  });
 });
 arrangeButton.addEventListener("click", () => {
-  startAction("Arranging icons A–Z…", { type: "arrange", columns: readCount("columns") });
+  startAction("Arranging icons A–Z…", {
+    type: "arrange",
+    columns: readCount("columns"),
+  });
 });
 chooseSvgsButton.addEventListener("click", () => svgFilesInput.click());
 svgFilesInput.addEventListener("change", () => {
@@ -612,11 +727,16 @@ auditButton.addEventListener("click", () => {
   startAction("Auditing icons…", { type: "audit" });
 });
 checkRemoteButton.addEventListener("click", () => {
-  startAction(`Reading ${sourceLabels[remoteSource]}…`, { type: "check-remote", source: remoteSource });
+  startAction(`Reading ${sourceLabels[remoteSource]}…`, {
+    type: "check-remote",
+    source: remoteSource,
+  });
 });
 syncLibraryButton.addEventListener("click", () => {
   startAction(
-    page?.hasLibrary ? "Updating the component library…" : "Creating the component library…",
+    page?.hasLibrary
+      ? "Updating the component library…"
+      : "Creating the component library…",
     { type: "sync-library" },
   );
 });
@@ -661,7 +781,10 @@ onPluginMessage<PluginToUiMessage>((message) => {
       return;
     }
     case "generated":
-      finishAction(`Created ${plural(message.names.length, "frame")} on this page`, "success");
+      finishAction(
+        `Created ${plural(message.names.length, "frame")} on this page`,
+        "success",
+      );
       return;
     case "arranged":
       finishAction(
@@ -676,11 +799,15 @@ onPluginMessage<PluginToUiMessage>((message) => {
       const skipped = message.skipped.length;
       const parts = [
         done > 0 ? `Replaced ${plural(done, "icon")}` : "",
-        added > 0 ? `${done > 0 ? "added" : "Added"} ${plural(added, "icon")}` : "",
+        added > 0
+          ? `${done > 0 ? "added" : "Added"} ${plural(added, "icon")}`
+          : "",
         skipped > 0 ? `${numberFormat.format(skipped)} skipped` : "",
       ].filter(Boolean);
       finishAction(
-        done + added === 0 ? `Nothing replaced · ${plural(skipped, "file")} skipped` : parts.join(" · "),
+        done + added === 0
+          ? `Nothing replaced · ${plural(skipped, "file")} skipped`
+          : parts.join(" · "),
         done + added === 0 ? "error" : "success",
       );
       return;
@@ -688,9 +815,18 @@ onPluginMessage<PluginToUiMessage>((message) => {
     case "rename-ideas": {
       renderRenameIdeas(message.icons);
       const left = message.icons.length;
-      const remaining = left === 0 ? "every name is current" : `${plural(left, "frame")} to fix`;
-      const status = message.renamed > 0 ? `Renamed ${plural(message.renamed, "icon")} · ${remaining}` : remaining;
-      finishAction(status.charAt(0).toUpperCase() + status.slice(1), left === 0 ? "success" : "idle");
+      const remaining =
+        left === 0
+          ? "every name is current"
+          : `${plural(left, "frame")} to fix`;
+      const status =
+        message.renamed > 0
+          ? `Renamed ${plural(message.renamed, "icon")} · ${remaining}`
+          : remaining;
+      finishAction(
+        status.charAt(0).toUpperCase() + status.slice(1),
+        left === 0 ? "success" : "idle",
+      );
       return;
     }
     case "audit": {
@@ -707,7 +843,9 @@ onPluginMessage<PluginToUiMessage>((message) => {
     case "library-synced": {
       const extras = [
         message.added > 0 ? `${numberFormat.format(message.added)} added` : "",
-        message.retained > 0 ? `${numberFormat.format(message.retained)} custom kept` : "",
+        message.retained > 0
+          ? `${numberFormat.format(message.retained)} custom kept`
+          : "",
       ].filter(Boolean);
       finishAction(
         `${message.created ? "Created" : "Updated"} ${plural(message.count, "icon")}${extras.length ? ` · ${extras.join(" · ")}` : ""}`,
@@ -732,9 +870,13 @@ onPluginMessage<PluginToUiMessage>((message) => {
       const failed = message.failed.length;
       finishAction(
         [
-          added > 0 ? `Added ${plural(added, "icon")} from ${message.version}` : `Nothing added from ${message.version}`,
+          added > 0
+            ? `Added ${plural(added, "icon")} from ${message.version}`
+            : `Nothing added from ${message.version}`,
           failed > 0 ? `${numberFormat.format(failed)} skipped` : "",
-        ].filter(Boolean).join(" · "),
+        ]
+          .filter(Boolean)
+          .join(" · "),
         failed > 0 && added === 0 ? "error" : "success",
       );
       return;

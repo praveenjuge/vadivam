@@ -1,4 +1,9 @@
-import { canvasSize, iconSvg, styleIds, styles } from "../../scripts/icon-styles.mjs";
+import {
+  canvasSize,
+  iconSvg,
+  styleIds,
+  styles,
+} from "../../scripts/icon-styles.mjs";
 import { siteUrl } from "../../scripts/packages.mjs";
 
 export type IconStyle = keyof typeof styles;
@@ -20,7 +25,11 @@ export function catalogSvg(icon: CatalogIcon, style: IconStyle): string {
   return iconSvg(styles[style], icon.bodies[style]);
 }
 
-export function createIconComponent(icon: CatalogIcon, style: IconStyle, tag: (component: ComponentNode) => void): ComponentNode {
+export function createIconComponent(
+  icon: CatalogIcon,
+  style: IconStyle,
+  tag: (component: ComponentNode) => void,
+): ComponentNode {
   const frame = figma.createNodeFromSvg(catalogSvg(icon, style));
   try {
     const component = figma.createComponentFromNode(frame);
@@ -50,7 +59,11 @@ export function swapArtwork(target: ChildrenMixin, source: FrameNode): void {
 }
 
 export function documentationLink(iconName?: string): DocumentationLink {
-  return { uri: iconName ? `${siteUrl}/icons/${encodeURIComponent(iconName)}` : siteUrl };
+  return {
+    uri: iconName
+      ? `${siteUrl}/icons/${encodeURIComponent(iconName)}`
+      : siteUrl,
+  };
 }
 
 export const svgExportSettings: ExportSettingsSVG = {
@@ -63,10 +76,16 @@ export const svgExportSettings: ExportSettingsSVG = {
   colorProfile: "DOCUMENT",
 };
 
-export function describeIconComponent(component: ComponentNode, icon: CatalogIcon, style: IconStyle): void {
+export function describeIconComponent(
+  component: ComponentNode,
+  icon: CatalogIcon,
+  style: IconStyle,
+): void {
   component.descriptionMarkdown = [
     `${canvasSize} px ${style} icon from Vadivam.`,
-    icon.categories.length > 0 ? `**Categories:** ${icon.categories.join(", ")}` : "",
+    icon.categories.length > 0
+      ? `**Categories:** ${icon.categories.join(", ")}`
+      : "",
     icon.tags.length > 0 ? `**Tags:** ${icon.tags.join(", ")}` : "",
   ]
     .filter(Boolean)

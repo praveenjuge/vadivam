@@ -32,7 +32,10 @@ describe("vadivam-react-native DynamicIcon", () => {
   test("renders the fallback for inherited object keys", () => {
     for (const name of ["constructor", "toString", "__proto__"]) {
       const { getByText, unmount } = render(
-        React.createElement(DynamicIcon, { name, fallback: React.createElement("span", null, "missing") }),
+        React.createElement(DynamicIcon, {
+          name,
+          fallback: React.createElement("span", null, "missing"),
+        }),
       );
       expect(getByText("missing")).toBeDefined();
       unmount();

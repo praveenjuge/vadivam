@@ -3,7 +3,10 @@
 // macOS lets a process open.
 import { createTestHarness } from "wrangler";
 
-const server = createTestHarness({ root: process.cwd(), workers: [{ configPath: "wrangler.jsonc" }] });
+const server = createTestHarness({
+  root: process.cwd(),
+  workers: [{ configPath: "wrangler.jsonc" }],
+});
 const { url } = await server.listen();
 console.log(`docs worker: ${url.origin}`);
 process.stdin.resume().once("end", async () => {

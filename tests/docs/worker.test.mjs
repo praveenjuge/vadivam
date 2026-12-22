@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import path from "node:path";
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { docsPaths, fromRoot, repoRoot } from "../../apps/docs/scripts/paths.mjs";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import {
+  docsPaths,
+  fromRoot,
+  repoRoot,
+} from "../../apps/docs/scripts/paths.mjs";
 import { icons } from "vadivam/manifest";
 import { renamedIcons } from "../../apps/docs/scripts/icon-redirects.mjs";
 import { mcpRoute } from "../../apps/docs/worker/routes.mjs";
@@ -29,7 +36,9 @@ describe("docs 404 twins", () => {
     expect(body.status).toBe(404);
     expect(body.title).toBeTruthy();
     expect(body.code).toBe("PAGE_NOT_FOUND");
-    expect(body.links.map(({ href }) => href)).toEqual(notFound.links.map(({ path: route }) => `${siteUrl}${route}`));
+    expect(body.links.map(({ href }) => href)).toEqual(
+      notFound.links.map(({ path: route }) => `${siteUrl}${route}`),
+    );
   });
 
   test("asset routing sends missing pages to the Worker", async () => {
@@ -55,7 +64,9 @@ describe("renamed icon pages", () => {
   });
 
   test("are inlined into the built Worker", async () => {
-    const worker = await Bun.file(path.join(serverDir, "vadivam-worker.mjs")).text();
+    const worker = await Bun.file(
+      path.join(serverDir, "vadivam-worker.mjs"),
+    ).text();
     expect(worker).toContain('"person-wheelchair-mobility"');
     expect(worker).not.toContain("icon-redirects");
   });
@@ -68,19 +79,26 @@ describe("built docs Worker", () => {
   beforeAll(async () => {
     const node = Bun.which("node");
     if (!node) throw new Error("The docs Worker tests need Node on PATH.");
-    server = Bun.spawn([node, path.join(import.meta.dir, "worker-server.mjs")], {
-      cwd: repoRoot,
-      stdin: "pipe",
-      stdout: "pipe",
-      stderr: "inherit",
-    });
+    server = Bun.spawn(
+      [node, path.join(import.meta.dir, "worker-server.mjs")],
+      {
+        cwd: repoRoot,
+        stdin: "pipe",
+        stdout: "pipe",
+        stderr: "inherit",
+      },
+    );
     let output = "";
-    for await (const chunk of server.stdout.pipeThrough(new TextDecoderStream())) {
+    for await (const chunk of server.stdout.pipeThrough(
+      new TextDecoderStream(),
+    )) {
       output += chunk;
       origin = output.match(/^docs worker: (\S+)$/m)?.[1];
       if (origin) return;
     }
-    throw new Error(`The docs Worker exited with ${await server.exited}:\n${output}`);
+    throw new Error(
+      `The docs Worker exited with ${await server.exited}:\n${output}`,
+    );
   }, 60_000);
 
   afterAll(async () => {
@@ -95,13 +113,19 @@ describe("built docs Worker", () => {
     const url = `${origin}/this-page-does-not-exist`;
     for (const [accept, type, marker] of [
       ["text/markdown", "text/markdown", "# Page not found"],
-      ["application/json", "application/problem+json", '"code":"PAGE_NOT_FOUND"'],
+      [
+        "application/json",
+        "application/problem+json",
+        '"code":"PAGE_NOT_FOUND"',
+      ],
     ]) {
       const response = await fetch(url, { headers: { Accept: accept } });
       expect(response.status).toBe(404);
       expect(response.headers.get("content-type")).toStartWith(type);
       expect(response.headers.get("vary")).toContain("Accept");
-      expect((await response.text()).replaceAll(/\s+/g, "")).toContain(marker.replaceAll(/\s+/g, ""));
+      expect((await response.text()).replaceAll(/\s+/g, "")).toContain(
+        marker.replaceAll(/\s+/g, ""),
+      );
     }
     const browser = await fetch(url, { headers: { Accept: "text/html" } });
     expect(browser.status).toBe(404);
@@ -109,15 +133,23 @@ describe("built docs Worker", () => {
   });
 
   test("sends a renamed icon's old page to its current one", async () => {
-    const response = await fetch(`${origin}/icons/accessibility?ref=old`, { redirect: "manual" });
+    const response = await fetch(`${origin}/icons/accessibility?ref=old`, {
+      redirect: "manual",
+    });
     expect(response.status).toBe(301);
-    expect(new URL(response.headers.get("location"), origin).href).toBe(`${origin}/icons/person-wheelchair-mobility?ref=old`);
-    const current = await fetch(`${origin}/icons/person-wheelchair-mobility`, { redirect: "manual" });
+    expect(new URL(response.headers.get("location"), origin).href).toBe(
+      `${origin}/icons/person-wheelchair-mobility?ref=old`,
+    );
+    const current = await fetch(`${origin}/icons/person-wheelchair-mobility`, {
+      redirect: "manual",
+    });
     expect(current.status).toBe(200);
   });
 
   test("serves Markdown to clients that ask for it", async () => {
-    const response = await fetch(`${origin}/docs`, { headers: { Accept: "text/markdown" } });
+    const response = await fetch(`${origin}/docs`, {
+      headers: { Accept: "text/markdown" },
+    });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toStartWith("text/markdown");
     expect(response.headers.get("vary")).toContain("Accept");
@@ -125,7 +157,9 @@ describe("built docs Worker", () => {
 
   test(`answers MCP clients at ${mcpRoute}`, async () => {
     const client = new Client({ name: "vadivam-docs-test", version: "1.0.0" });
-    await client.connect(new StreamableHTTPClientTransport(new URL(`${origin}${mcpRoute}`)));
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`${origin}${mcpRoute}`)),
+    );
     try {
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(mcpToolNames);

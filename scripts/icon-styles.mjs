@@ -17,7 +17,9 @@ export const geometryAttributes = Object.freeze({
   ellipse: ["cx", "cy", "rx", "ry"],
 });
 
-export const svgElementTypes = Object.freeze(Object.keys(geometryAttributes).sort());
+export const svgElementTypes = Object.freeze(
+  Object.keys(geometryAttributes).sort(),
+);
 
 const glyphClassPrefix = "vadivam-icon-";
 export const styles = Object.freeze({
@@ -36,7 +38,12 @@ export const styles = Object.freeze({
     inkWidth: 2,
     padding: 1,
     spriteIdPrefix: "vadivam-",
-    font: Object.freeze({ fontName: "vadivam", fontFamily: "Vadivam Icons", baseClass: "vadivam-icon", glyphClassPrefix }),
+    font: Object.freeze({
+      fontName: "vadivam",
+      fontFamily: "Vadivam Icons",
+      baseClass: "vadivam-icon",
+      glyphClassPrefix,
+    }),
   }),
   solid: Object.freeze({
     id: "solid",
@@ -47,7 +54,12 @@ export const styles = Object.freeze({
     inkWidth: 0,
     padding: 0.75,
     spriteIdPrefix: "vadivam-solid-",
-    font: Object.freeze({ fontName: "vadivam-solid", fontFamily: "Vadivam Icons Solid", baseClass: "vadivam-solid-icon", glyphClassPrefix }),
+    font: Object.freeze({
+      fontName: "vadivam-solid",
+      fontFamily: "Vadivam Icons Solid",
+      baseClass: "vadivam-solid-icon",
+      glyphClassPrefix,
+    }),
   }),
 });
 
@@ -63,7 +75,9 @@ export function rootAttributes(style) {
 }
 
 export function paintAttribute(style) {
-  return Object.keys(style.paint).find((name) => style.paint[name] === "currentColor");
+  return Object.keys(style.paint).find(
+    (name) => style.paint[name] === "currentColor",
+  );
 }
 
 export function attributeString(attributes) {
@@ -92,7 +106,9 @@ export function svgField(style) {
 }
 
 export function svgPathData(svg) {
-  return [...svg.matchAll(/<path\b[^>]*\sd="([^"]*)"/g)].map((match) => match[1]);
+  return [...svg.matchAll(/<path\b[^>]*\sd="([^"]*)"/g)].map(
+    (match) => match[1],
+  );
 }
 
 export const iconNamePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -110,7 +126,9 @@ export function pascalCase(name) {
 }
 
 export function resizeSvg(svg, size) {
-  return svg.replace(/ width="[^"]*"/, ` width="${size}"`).replace(/ height="[^"]*"/, ` height="${size}"`);
+  return svg
+    .replace(/ width="[^"]*"/, ` width="${size}"`)
+    .replace(/ height="[^"]*"/, ` height="${size}"`);
 }
 
 export function pathIconSvg(style, pathData) {

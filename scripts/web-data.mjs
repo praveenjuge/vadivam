@@ -13,8 +13,14 @@ const hashedFile = (name, data) => {
 
 export function iconDataFiles(icons, categories) {
   const searchIndex = hashedFile("search", {
-    categories: Object.fromEntries(categories.map(({ id, title }) => [id, title])),
-    icons: icons.map((icon) => [icon.name, icon.tags, icon.categories.join(" ")]),
+    categories: Object.fromEntries(
+      categories.map(({ id, title }) => [id, title]),
+    ),
+    icons: icons.map((icon) => [
+      icon.name,
+      icon.tags,
+      icon.categories.join(" "),
+    ]),
   });
   const solidChunks = [];
   for (let start = 0; start < icons.length; start += gridChunkSize) {

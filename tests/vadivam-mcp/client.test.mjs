@@ -4,14 +4,19 @@ import {
   InMemoryTransport,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { createVadivamHttpHandler, createVadivamServer, version } from "vadivam-mcp";
+import {
+  createVadivamHttpHandler,
+  createVadivamServer,
+  version,
+} from "vadivam-mcp";
 import { siteUrl, targetsById } from "../../scripts/packages.mjs";
 import { mcpToolNames } from "../helpers.mjs";
 
 const clients = [];
 
 async function inMemoryClient() {
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
   await createVadivamServer().connect(serverTransport);
   const client = new Client({ name: "vadivam-test", version: "1.0.0" });
   await client.connect(clientTransport);
@@ -75,16 +80,20 @@ async function exerciseTools(client) {
 
   const suggested = await client.callTool({
     name: "suggest_icons",
-    arguments: { description: "settings sidebar with search, notifications and logout", perConcept: 2 },
+    arguments: {
+      description: "settings sidebar with search, notifications and logout",
+      perConcept: 2,
+    },
   });
   expect(suggested.isError).toBeFalsy();
-  expect(suggested.structuredContent.concepts.map(({ concept }) => concept)).toEqual([
-    "settings sidebar",
-    "search",
-    "notifications",
-    "logout",
-  ]);
-  expect(suggested.structuredContent.concepts.every(({ results }) => results.length <= 2)).toBe(true);
+  expect(
+    suggested.structuredContent.concepts.map(({ concept }) => concept),
+  ).toEqual(["settings sidebar", "search", "notifications", "logout"]);
+  expect(
+    suggested.structuredContent.concepts.every(
+      ({ results }) => results.length <= 2,
+    ),
+  ).toBe(true);
   expect(text(suggested)).toContain("notifications: bell (Bell)");
 
   const svg = await client.callTool({
@@ -100,7 +109,9 @@ async function exerciseTools(client) {
     arguments: { name: "ArrowRight", format: "react" },
   });
   expect(react.structuredContent.install).toBe("npm install vadivam-react");
-  expect(react.structuredContent.code).toContain('import { ArrowRight } from "vadivam-react";');
+  expect(react.structuredContent.code).toContain(
+    'import { ArrowRight } from "vadivam-react";',
+  );
   expect(text(react)).toStartWith("npm install vadivam-react");
 
   const solid = await client.callTool({
@@ -116,7 +127,10 @@ async function exerciseTools(client) {
   });
   expect(solidIconify.isError).toBe(true);
 
-  const unknown = await client.callTool({ name: "get_icon", arguments: { name: "acitvity" } });
+  const unknown = await client.callTool({
+    name: "get_icon",
+    arguments: { name: "acitvity" },
+  });
   expect(unknown.isError).toBe(true);
   expect(text(unknown)).toContain("activity");
 
@@ -126,12 +140,20 @@ async function exerciseTools(client) {
   });
   expect(badFormat.isError).toBe(true);
 
-  const listed = await client.callTool({ name: "list_categories", arguments: {} });
-  const weather = listed.structuredContent.categories.find((category) => category.id === "weather");
+  const listed = await client.callTool({
+    name: "list_categories",
+    arguments: {},
+  });
+  const weather = listed.structuredContent.categories.find(
+    (category) => category.id === "weather",
+  );
   expect(weather.iconCount).toBeGreaterThan(0);
   expect(weather.title).toBe("Weather");
 
-  const usage = await client.callTool({ name: "get_usage", arguments: { framework: "vue" } });
+  const usage = await client.callTool({
+    name: "get_usage",
+    arguments: { framework: "vue" },
+  });
   expect(usage.structuredContent).toMatchObject({
     packageName: "vadivam-vue",
     install: "npm install vadivam-vue",
@@ -142,7 +164,10 @@ async function exerciseTools(client) {
 describe("vadivam-mcp server", () => {
   test("serves every tool over an in-memory connection", async () => {
     const client = await inMemoryClient();
-    expect(client.getServerVersion()).toMatchObject({ name: "vadivam", version });
+    expect(client.getServerVersion()).toMatchObject({
+      name: "vadivam",
+      version,
+    });
     expect(client.getInstructions()).toContain("search_icons");
     await exerciseTools(client);
   });

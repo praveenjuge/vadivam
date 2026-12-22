@@ -7,13 +7,19 @@ export const WORKER_ENTRY = "vadivam-worker.mjs";
 export function withWorkerEntry(config) {
   const next = structuredClone(config);
   if (next.main !== blumeWorkerEntry && next.main !== WORKER_ENTRY) {
-    throw new Error(`Unexpected Worker entry "${next.main}" in the generated Wrangler config`);
+    throw new Error(
+      `Unexpected Worker entry "${next.main}" in the generated Wrangler config`,
+    );
   }
   next.main = WORKER_ENTRY;
   if (!Array.isArray(next.assets?.run_worker_first)) {
-    throw new Error("The generated Wrangler config has no assets.run_worker_first list");
+    throw new Error(
+      "The generated Wrangler config has no assets.run_worker_first list",
+    );
   }
-  const routes = next.assets.run_worker_first.filter((rule) => rule !== mcpRoute);
+  const routes = next.assets.run_worker_first.filter(
+    (rule) => rule !== mcpRoute,
+  );
   next.assets.run_worker_first = routes;
   // Wrangler rejects a rule that another rule already covers.
   if (!runsWorkerFirst(routes, mcpRoute)) routes.unshift(mcpRoute);
@@ -29,7 +35,8 @@ function matchesRoute(rule, pathname) {
   if (rest.length === 0) return pathname === first;
   let index = first.length;
   for (const [position, part] of rest.entries()) {
-    if (position === rest.length - 1) return pathname.length - part.length >= index && pathname.endsWith(part);
+    if (position === rest.length - 1)
+      return pathname.length - part.length >= index && pathname.endsWith(part);
     const found = pathname.indexOf(part, index);
     if (found < 0) return false;
     index = found + part.length;
@@ -38,8 +45,12 @@ function matchesRoute(rule, pathname) {
 }
 
 export function runsWorkerFirst(routes, pathname) {
-  const included = routes.some((rule) => !rule.startsWith("!") && matchesRoute(rule, pathname));
-  const excluded = routes.some((rule) => rule.startsWith("!") && matchesRoute(rule, pathname));
+  const included = routes.some(
+    (rule) => !rule.startsWith("!") && matchesRoute(rule, pathname),
+  );
+  const excluded = routes.some(
+    (rule) => rule.startsWith("!") && matchesRoute(rule, pathname),
+  );
   return included && !excluded;
 }
 
@@ -58,7 +69,9 @@ export async function buildDocsWorker() {
         name: "blume-worker-external",
         setup(build) {
           build.onResolve({ filter: /^\.\// }, ({ path: specifier }) =>
-            specifier === blumeImport ? { path: blumeImport, external: true } : undefined,
+            specifier === blumeImport
+              ? { path: blumeImport, external: true }
+              : undefined,
           );
         },
       },
@@ -69,7 +82,10 @@ export async function buildDocsWorker() {
   }
   const configPath = fromRoot(docsPaths.generatedConfig);
   const config = await Bun.file(configPath).json();
-  await Bun.write(configPath, `${JSON.stringify(withWorkerEntry(config), null, 2)}\n`);
+  await Bun.write(
+    configPath,
+    `${JSON.stringify(withWorkerEntry(config), null, 2)}\n`,
+  );
   const output = result.outputs[0];
   console.log(
     `Bundled ${path.relative(fromRoot("."), output.path)} (${(output.size / 1024).toFixed(0)} KiB) with the MCP endpoint at ${mcpRoute}.`,
@@ -86,12 +102,18 @@ export const GENERATED_ONLY_KEYS = [
 // Cloudflare Workers Builds runs `wrangler deploy` from the repository root.
 export function toRootConfig(
   generated,
-  { rootDir = repoRoot, generatedPath = docsPaths.generatedConfig, pathModule = path } = {},
+  {
+    rootDir = repoRoot,
+    generatedPath = docsPaths.generatedConfig,
+    pathModule = path,
+  } = {},
 ) {
   const config = structuredClone(generated);
   for (const key of GENERATED_ONLY_KEYS) delete config[key];
 
-  const generatedDirectory = pathModule.dirname(pathModule.resolve(rootDir, generatedPath));
+  const generatedDirectory = pathModule.dirname(
+    pathModule.resolve(rootDir, generatedPath),
+  );
   const toRootRelative = (target) =>
     pathModule
       .relative(rootDir, pathModule.resolve(generatedDirectory, target))
@@ -111,6 +133,9 @@ export function toRootConfig(
 export async function syncWranglerConfig() {
   const generated = await Bun.file(fromRoot(docsPaths.generatedConfig)).json();
   const config = toRootConfig(generated);
-  await Bun.write(fromRoot(docsPaths.rootConfig), `${JSON.stringify(config, null, 2)}\n`);
+  await Bun.write(
+    fromRoot(docsPaths.rootConfig),
+    `${JSON.stringify(config, null, 2)}\n`,
+  );
   return config;
 }

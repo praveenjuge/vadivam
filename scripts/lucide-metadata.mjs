@@ -11,31 +11,44 @@ const missingDeprecatedAliases = { "circle-euro-sign": "circle-euro" };
 
 export function lucideAliases({ deprecatedAliases }) {
   return new Map(
-    [...Object.entries(missingDeprecatedAliases), ...deprecatedAliases].sort(([left], [right]) => left.localeCompare(right)),
+    [...Object.entries(missingDeprecatedAliases), ...deprecatedAliases].sort(
+      ([left], [right]) => left.localeCompare(right),
+    ),
   );
 }
 
 async function checkoutVersion(directory) {
-  const { exitCode, stdout } = await $`git -C ${directory} describe --tags --exact-match`.quiet().nothrow();
-  if (exitCode !== 0) throw new Error("Lucide checkout must point to an exact release tag");
+  const { exitCode, stdout } =
+    await $`git -C ${directory} describe --tags --exact-match`
+      .quiet()
+      .nothrow();
+  if (exitCode !== 0)
+    throw new Error("Lucide checkout must point to an exact release tag");
   return stdout.toString().trim().replace(/^v/, "");
 }
 
 const names = (directory, extension) =>
-  [...new Bun.Glob(`*.${extension}`).scanSync(directory)].map((file) => file.slice(0, -extension.length - 1)).sort();
-const readJson = (directory, name) => Bun.file(path.join(directory, `${name}.json`)).json();
+  [...new Bun.Glob(`*.${extension}`).scanSync(directory)]
+    .map((file) => file.slice(0, -extension.length - 1))
+    .sort();
+const readJson = (directory, name) =>
+  Bun.file(path.join(directory, `${name}.json`)).json();
 
 function validStrings(value, maxLength) {
   return (
     Array.isArray(value) &&
-    value.every((item) => typeof item === "string" && item.length > 0 && item.length <= maxLength)
+    value.every(
+      (item) =>
+        typeof item === "string" && item.length > 0 && item.length <= maxLength,
+    )
   );
 }
 
 async function readLucideGroups(checkout) {
   const groups = {};
   for (const file of new Bun.Glob("groups/*.json").scanSync(checkout)) {
-    groups[path.basename(file, ".json")] = (await Bun.file(path.join(checkout, file)).json()).tags ?? [];
+    groups[path.basename(file, ".json")] =
+      (await Bun.file(path.join(checkout, file)).json()).tags ?? [];
   }
   return groups;
 }
@@ -43,17 +56,24 @@ async function readLucideGroups(checkout) {
 // Since 1.65, Lucide metadata inherits tags and categories with `$extends:<icon>`
 // and pulls shared tags with `$group:<group>`.
 function resolveField(name, field, allMetadata, groups, stack = new Set()) {
-  if (stack.has(name)) throw new Error(`Lucide metadata extends itself in a cycle: ${name}`);
+  if (stack.has(name))
+    throw new Error(`Lucide metadata extends itself in a cycle: ${name}`);
   stack.add(name);
   const expanded = [];
   for (const value of allMetadata[name][field] ?? []) {
     if (typeof value === "string" && value.startsWith("$extends:")) {
       const parent = value.slice("$extends:".length);
-      if (!allMetadata[parent]) throw new Error(`Lucide metadata for ${name} extends unknown icon ${parent}`);
+      if (!allMetadata[parent])
+        throw new Error(
+          `Lucide metadata for ${name} extends unknown icon ${parent}`,
+        );
       expanded.push(...resolveField(parent, field, allMetadata, groups, stack));
     } else if (typeof value === "string" && value.startsWith("$group:")) {
       const group = value.slice("$group:".length);
-      if (field !== "tags" || !groups[group]) throw new Error(`Lucide metadata for ${name} uses unknown group ${group}`);
+      if (field !== "tags" || !groups[group])
+        throw new Error(
+          `Lucide metadata for ${name} uses unknown group ${group}`,
+        );
       expanded.push(...groups[group]);
     } else {
       expanded.push(value);
@@ -76,22 +96,37 @@ export async function readLucideCheckout(checkout) {
     if (typeof title !== "string" || title.length === 0) {
       throw new Error(`Lucide category has no title: ${id}.json`);
     }
-    categories[id] = { title, ...(typeof description === "string" && { description }) };
+    categories[id] = {
+      title,
+      ...(typeof description === "string" && { description }),
+    };
   }
 
-  const icons = Object.fromEntries(canonicalNames.map((name) => [name, { tags: [], categories: [] }]));
+  const icons = Object.fromEntries(
+    canonicalNames.map((name) => [name, { tags: [], categories: [] }]),
+  );
   const allMetadata = {};
   for (const name of names(iconsDirectory, "json")) {
-    if (!nameSet.has(name)) throw new Error(`Lucide metadata has no matching SVG: ${name}.json`);
+    if (!nameSet.has(name))
+      throw new Error(`Lucide metadata has no matching SVG: ${name}.json`);
     allMetadata[name] = await readJson(iconsDirectory, name);
   }
   const groups = await readLucideGroups(directory);
   const deprecatedAliases = new Map();
   for (const [name, metadata] of Object.entries(allMetadata)) {
     const tags = resolveField(name, "tags", allMetadata, groups);
-    const iconCategories = resolveField(name, "categories", allMetadata, groups);
-    if (!validStrings(tags, 80)) throw new Error(`Lucide metadata has invalid tags: ${name}.json`);
-    if (!validStrings(iconCategories, 80) || iconCategories.some((id) => !categories[id])) {
+    const iconCategories = resolveField(
+      name,
+      "categories",
+      allMetadata,
+      groups,
+    );
+    if (!validStrings(tags, 80))
+      throw new Error(`Lucide metadata has invalid tags: ${name}.json`);
+    if (
+      !validStrings(iconCategories, 80) ||
+      iconCategories.some((id) => !categories[id])
+    ) {
       throw new Error(`Lucide metadata has unknown categories: ${name}.json`);
     }
     icons[name] = {
@@ -100,7 +135,9 @@ export async function readLucideCheckout(checkout) {
     };
     for (const alias of metadata.aliases ?? []) {
       if (nameSet.has(alias.name)) {
-        throw new Error(`Deprecated Lucide alias is also canonical: ${alias.name}`);
+        throw new Error(
+          `Deprecated Lucide alias is also canonical: ${alias.name}`,
+        );
       }
       const previous = deprecatedAliases.get(alias.name);
       if (previous && previous !== name) {
@@ -110,26 +147,42 @@ export async function readLucideCheckout(checkout) {
     }
   }
 
-  return { version: await checkoutVersion(directory), names: canonicalNames, categories, icons, deprecatedAliases };
+  return {
+    version: await checkoutVersion(directory),
+    names: canonicalNames,
+    categories,
+    icons,
+    deprecatedAliases,
+  };
 }
 
 export async function writeLucideMetadata(catalog) {
   const { version, categories, icons } = catalog;
-  const drawn = new Set(names(path.join(root, styles.outline.sourceDirectory), "svg"));
+  const drawn = new Set(
+    names(path.join(root, styles.outline.sourceDirectory), "svg"),
+  );
   const iconLines = Object.keys(icons)
     .filter((name) => drawn.has(name))
     .sort()
-    .map((name) => `    ${JSON.stringify(name)}: ${JSON.stringify(icons[name])}`);
+    .map(
+      (name) => `    ${JSON.stringify(name)}: ${JSON.stringify(icons[name])}`,
+    );
   await Bun.write(
     lucideMetadataPath,
     `{\n  "lucideVersion": ${JSON.stringify(version)},\n  "categories": ${JSON.stringify(categories, null, 2).replaceAll("\n", "\n  ")},\n  "icons": {\n${iconLines.join(",\n")}\n  }\n}\n`,
   );
-  await Bun.write(lucideAliasesPath, `${JSON.stringify(Object.fromEntries(lucideAliases(catalog)), null, 2)}\n`);
+  await Bun.write(
+    lucideAliasesPath,
+    `${JSON.stringify(Object.fromEntries(lucideAliases(catalog)), null, 2)}\n`,
+  );
 }
 
 if (import.meta.main) {
   const checkout = process.argv[2];
-  if (!checkout) throw new Error("Usage: bun run icons:metadata -- /path/to/lucide-checkout");
+  if (!checkout)
+    throw new Error(
+      "Usage: bun run icons:metadata -- /path/to/lucide-checkout",
+    );
   const catalog = await readLucideCheckout(checkout);
   await writeLucideMetadata(catalog);
   console.log(

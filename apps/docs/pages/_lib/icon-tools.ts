@@ -1,4 +1,9 @@
-import { resizeSvg, styleIds, styles, svgPathData } from "../../../../scripts/icon-styles.mjs";
+import {
+  resizeSvg,
+  styleIds,
+  styles,
+  svgPathData,
+} from "../../../../scripts/icon-styles.mjs";
 import { dartIconName } from "../../../../scripts/package-names.mjs";
 import {
   componentSnippet,
@@ -11,7 +16,13 @@ import {
   unsupportedStyle,
 } from "../../../../scripts/snippets.mjs";
 import { unpackStyles } from "./packed-styles";
-import { defaultStyle, recall, remember, storageKeys, type IconStyle } from "./site";
+import {
+  defaultStyle,
+  recall,
+  remember,
+  storageKeys,
+  type IconStyle,
+} from "./site";
 import type { SnippetTemplates } from "./snippet-templates";
 
 export interface IconSettings {
@@ -30,12 +41,22 @@ export interface IconRef {
 
 const styleOfIcon = (icon: IconRef) => icon.style ?? defaultStyle;
 
-const optionsFor = (icon: IconRef, settings: IconSettings) => ({ ...settings, style: styleOfIcon(icon) });
+const optionsFor = (icon: IconRef, settings: IconSettings) => ({
+  ...settings,
+  style: styleOfIcon(icon),
+});
 
-const urlKeys = { size: "size", strokeWidth: "stroke", color: "color", absoluteStrokeWidth: "absolute" } as const;
+const urlKeys = {
+  size: "size",
+  strokeWidth: "stroke",
+  color: "color",
+  absoluteStrokeWidth: "absolute",
+} as const;
 
 export const isDefaultSettings = (settings: IconSettings) =>
-  (Object.keys(iconDefaults) as (keyof IconSettings)[]).every((key) => settings[key] === iconDefaults[key]);
+  (Object.keys(iconDefaults) as (keyof IconSettings)[]).every(
+    (key) => settings[key] === iconDefaults[key],
+  );
 
 function readStoredSettings(): Partial<IconSettings> {
   try {
@@ -48,21 +69,31 @@ function readStoredSettings(): Partial<IconSettings> {
 function readUrlSettings(): Partial<IconSettings> {
   const params = new URLSearchParams(location.search);
   const settings: Partial<IconSettings> = {};
-  if (params.has(urlKeys.size)) settings.size = Number(params.get(urlKeys.size));
-  if (params.has(urlKeys.strokeWidth)) settings.strokeWidth = Number(params.get(urlKeys.strokeWidth));
-  if (params.has(urlKeys.color)) settings.color = params.get(urlKeys.color) ?? undefined;
-  if (params.has(urlKeys.absoluteStrokeWidth)) settings.absoluteStrokeWidth = params.get(urlKeys.absoluteStrokeWidth) === "true";
+  if (params.has(urlKeys.size))
+    settings.size = Number(params.get(urlKeys.size));
+  if (params.has(urlKeys.strokeWidth))
+    settings.strokeWidth = Number(params.get(urlKeys.strokeWidth));
+  if (params.has(urlKeys.color))
+    settings.color = params.get(urlKeys.color) ?? undefined;
+  if (params.has(urlKeys.absoluteStrokeWidth))
+    settings.absoluteStrokeWidth =
+      params.get(urlKeys.absoluteStrokeWidth) === "true";
   return settings;
 }
 
 export function createSettingsStore({ url = false } = {}) {
   const linked = url ? readUrlSettings() : {};
-  let settings: IconSettings = resolveOptions(Object.keys(linked).length > 0 ? linked : readStoredSettings());
+  let settings: IconSettings = resolveOptions(
+    Object.keys(linked).length > 0 ? linked : readStoredSettings(),
+  );
   const listeners = new Set<(settings: IconSettings) => void>();
 
   const syncUrl = () => {
     const next = new URL(location.href);
-    for (const [key, param] of Object.entries(urlKeys) as [keyof IconSettings, string][]) {
+    for (const [key, param] of Object.entries(urlKeys) as [
+      keyof IconSettings,
+      string,
+    ][]) {
       if (settings[key] === iconDefaults[key]) next.searchParams.delete(param);
       else next.searchParams.set(param, String(settings[key]));
     }
@@ -93,22 +124,40 @@ export type SettingsStore = ReturnType<typeof createSettingsStore>;
 
 export function readTemplates(id: string): SnippetTemplates | null {
   try {
-    return unpackStyles(JSON.parse(document.getElementById(id)?.textContent ?? "null"));
+    return unpackStyles(
+      JSON.parse(document.getElementById(id)?.textContent ?? "null"),
+    );
   } catch {
     return null;
   }
 }
 
 export const escapeHtml = (value: unknown) =>
-  String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char);
+  String(value).replace(
+    /[&<>"]/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char,
+  );
 
-export function snippetText(tab: string, icon: IconRef, settings: IconSettings) {
+export function snippetText(
+  tab: string,
+  icon: IconRef,
+  settings: IconSettings,
+) {
   const options = optionsFor(icon, settings);
-  return tab === "svg" ? customizeSvg(icon.svg, options) : componentSnippet(tab, icon.componentName, options);
+  return tab === "svg"
+    ? customizeSvg(icon.svg, options)
+    : componentSnippet(tab, icon.componentName, options);
 }
 
-export function snippetHtml(templates: SnippetTemplates | null, tab: string, icon: IconRef, settings: IconSettings) {
-  const fallback = () => `<pre class="astro-code"><code>${escapeHtml(snippetText(tab, icon, settings))}</code></pre>`;
+export function snippetHtml(
+  templates: SnippetTemplates | null,
+  tab: string,
+  icon: IconRef,
+  settings: IconSettings,
+) {
+  const fallback = () =>
+    `<pre class="astro-code"><code>${escapeHtml(snippetText(tab, icon, settings))}</code></pre>`;
   if (!templates) return fallback();
   const styleTemplates = templates.styles[styleOfIcon(icon)];
   if (tab === "svg") {
@@ -117,35 +166,69 @@ export function snippetHtml(templates: SnippetTemplates | null, tab: string, ico
     if (!template) return fallback();
     const { size, color } = resolveOptions(settings);
     return paths
-      .reduce((html, d, index) => html.split(`__D${index + 1}__`).join(d), template)
-      .split("__SIZE__").join(String(size))
-      .split("__COLOR__").join(escapeHtml(color))
-      .split("__STROKE__").join(String(effectiveStrokeWidth(settings)));
+      .reduce(
+        (html, d, index) => html.split(`__D${index + 1}__`).join(d),
+        template,
+      )
+      .split("__SIZE__")
+      .join(String(size))
+      .split("__COLOR__")
+      .join(escapeHtml(color))
+      .split("__STROKE__")
+      .join(String(effectiveStrokeWidth(settings)));
   }
   const framework = styleTemplates.frameworks[tab];
   if (!framework) return fallback();
   const props = propsSource(tab, optionsFor(icon, settings)).trimStart();
-  const html = props ? framework.props.split(templates.props).join(escapeHtml(props)) : framework.plain;
+  const html = props
+    ? framework.props.split(templates.props).join(escapeHtml(props))
+    : framework.plain;
   return html
-    .split(templates.component).join(icon.componentName)
-    .split(templates.dartComponent).join(dartIconName(icon.componentName));
+    .split(templates.component)
+    .join(icon.componentName)
+    .split(templates.dartComponent)
+    .join(dartIconName(icon.componentName));
 }
 
 export const menuFormats = [
   ...copyFormats.filter((format) => !format.framework),
-  { id: "name", label: "Icon name", styles: styleIds, render: (icon: { name: string }) => icon.name },
-  { id: "component", label: "Component name", styles: styleIds, render: (icon: { componentName: string }) => icon.componentName },
+  {
+    id: "name",
+    label: "Icon name",
+    styles: styleIds,
+    render: (icon: { name: string }) => icon.name,
+  },
+  {
+    id: "component",
+    label: "Component name",
+    styles: styleIds,
+    render: (icon: { componentName: string }) => icon.componentName,
+  },
 ];
 
-const styled = (icon: IconRef, settings: IconSettings) => customizeSvg(icon.svg, optionsFor(icon, settings));
+const styled = (icon: IconRef, settings: IconSettings) =>
+  customizeSvg(icon.svg, optionsFor(icon, settings));
 
 function resolvedColor(settings: IconSettings, element: Element) {
-  return settings.color === iconDefaults.color ? getComputedStyle(element).color : settings.color;
+  return settings.color === iconDefaults.color
+    ? getComputedStyle(element).color
+    : settings.color;
 }
 
-async function pngBlob(icon: IconRef, settings: IconSettings, scale: number, element: Element) {
+async function pngBlob(
+  icon: IconRef,
+  settings: IconSettings,
+  scale: number,
+  element: Element,
+) {
   const pixels = Math.round(settings.size * scale);
-  const svg = resizeSvg(customizeSvg(icon.svg, { ...optionsFor(icon, settings), color: resolvedColor(settings, element) }), pixels);
+  const svg = resizeSvg(
+    customizeSvg(icon.svg, {
+      ...optionsFor(icon, settings),
+      color: resolvedColor(settings, element),
+    }),
+    pixels,
+  );
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
     const image = new Image(pixels, pixels);
@@ -156,7 +239,11 @@ async function pngBlob(icon: IconRef, settings: IconSettings, scale: number, ele
     canvas.height = pixels;
     canvas.getContext("2d")?.drawImage(image, 0, 0, pixels, pixels);
     return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("PNG export failed"))), "image/png"),
+      canvas.toBlob(
+        (blob) =>
+          blob ? resolve(blob) : reject(new Error("PNG export failed")),
+        "image/png",
+      ),
     );
   } finally {
     URL.revokeObjectURL(url);
@@ -174,21 +261,35 @@ function downloadBlob(blob: Blob, fileName: string) {
 
 export const copyText = (value: string) => navigator.clipboard.writeText(value);
 
-export async function runAction(action: string, icon: IconRef, settings: IconSettings, version: string, element: Element) {
+export async function runAction(
+  action: string,
+  icon: IconRef,
+  settings: IconSettings,
+  version: string,
+  element: Element,
+) {
   const style = styleOfIcon(icon);
   const baseName = style === defaultStyle ? icon.name : `${icon.name}-${style}`;
   if (action === "download-svg") {
-    downloadBlob(new Blob([styled(icon, settings)], { type: "image/svg+xml" }), `${baseName}.svg`);
+    downloadBlob(
+      new Blob([styled(icon, settings)], { type: "image/svg+xml" }),
+      `${baseName}.svg`,
+    );
     return `Downloaded ${baseName}.svg`;
   }
   const png = action.match(/^download-png-(\d)$/);
   if (png) {
     const scale = Number(png[1]);
-    downloadBlob(await pngBlob(icon, settings, scale, element), `${baseName}${scale > 1 ? `@${scale}x` : ""}.png`);
+    downloadBlob(
+      await pngBlob(icon, settings, scale, element),
+      `${baseName}${scale > 1 ? `@${scale}x` : ""}.png`,
+    );
     return `Downloaded ${baseName}.png`;
   }
   if (action === "copy-png") {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob(icon, settings, 2, element) })]);
+    await navigator.clipboard.write([
+      new ClipboardItem({ "image/png": pngBlob(icon, settings, 2, element) }),
+    ]);
     return "PNG copied.";
   }
   const format = menuFormats.find((item) => `copy-${item.id}` === action);
@@ -200,15 +301,22 @@ export async function runAction(action: string, icon: IconRef, settings: IconSet
 }
 
 export function wireMenus(root: ParentNode) {
-  for (const menu of root.querySelectorAll<HTMLElement>("[popover][data-menu]")) {
+  for (const menu of root.querySelectorAll<HTMLElement>(
+    "[popover][data-menu]",
+  )) {
     menu.addEventListener("toggle", (event) => {
       if ((event as ToggleEvent).newState !== "open") return;
-      const invoker = root.querySelector<HTMLElement>(`[popovertarget="${menu.id}"]`);
+      const invoker = root.querySelector<HTMLElement>(
+        `[popovertarget="${menu.id}"]`,
+      );
       if (!invoker) return;
       const anchor = invoker.getBoundingClientRect();
       const { width, height } = menu.getBoundingClientRect();
       const margin = 8;
-      const left = Math.min(Math.max(margin, anchor.right - width), innerWidth - width - margin);
+      const left = Math.min(
+        Math.max(margin, anchor.right - width),
+        innerWidth - width - margin,
+      );
       const below = anchor.bottom + 4;
       menu.style.left = `${left}px`;
       menu.style.top = `${below + height + margin > innerHeight ? Math.max(margin, anchor.top - height - 4) : below}px`;
@@ -217,47 +325,70 @@ export function wireMenus(root: ParentNode) {
     menu.addEventListener("keydown", (event) => {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
-      const items = Array.from(menu.querySelectorAll<HTMLElement>("[data-action]"));
+      const items = Array.from(
+        menu.querySelectorAll<HTMLElement>("[data-action]"),
+      );
       const index = items.indexOf(document.activeElement as HTMLElement);
-      const next = items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length];
+      const next =
+        items[
+          (index + (event.key === "ArrowDown" ? 1 : items.length - 1)) %
+            items.length
+        ];
       next?.focus();
     });
     menu.addEventListener("click", (event) => {
-      if ((event.target as HTMLElement).closest("[data-action]")) menu.hidePopover();
+      if ((event.target as HTMLElement).closest("[data-action]"))
+        menu.hidePopover();
     });
   }
 }
 
 function toHex(color: string) {
-  const channels = color.match(/\d+(\.\d+)?/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
+  const channels = color
+    .match(/\d+(\.\d+)?/g)
+    ?.slice(0, 3)
+    .map(Number) ?? [0, 0, 0];
   return `#${channels.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function bindCustomizer(element: HTMLElement, store: SettingsStore) {
-  const input = (name: string) => element.querySelector<HTMLInputElement>(`[data-setting="${name}"]`);
-  const output = (name: string) => element.querySelector<HTMLOutputElement>(`[data-output="${name}"]`);
+  const input = (name: string) =>
+    element.querySelector<HTMLInputElement>(`[data-setting="${name}"]`);
+  const output = (name: string) =>
+    element.querySelector<HTMLOutputElement>(`[data-output="${name}"]`);
   const size = input("size");
   const stroke = input("strokeWidth");
   const color = input("color");
   const absolute = input("absoluteStrokeWidth");
 
-  size?.addEventListener("input", () => store.set({ size: Number(size.value) }));
-  stroke?.addEventListener("input", () => store.set({ strokeWidth: Number(stroke.value) }));
+  size?.addEventListener("input", () =>
+    store.set({ size: Number(size.value) }),
+  );
+  stroke?.addEventListener("input", () =>
+    store.set({ strokeWidth: Number(stroke.value) }),
+  );
   color?.addEventListener("input", () => store.set({ color: color.value }));
-  absolute?.addEventListener("change", () => store.set({ absoluteStrokeWidth: absolute.checked }));
+  absolute?.addEventListener("change", () =>
+    store.set({ absoluteStrokeWidth: absolute.checked }),
+  );
   element.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
     const preset = target.closest<HTMLElement>("[data-size-preset]");
     if (preset) store.set({ size: Number(preset.dataset.sizePreset) });
-    if (target.closest("[data-reset-color]")) store.set({ color: iconDefaults.color });
+    if (target.closest("[data-reset-color]"))
+      store.set({ color: iconDefaults.color });
     if (target.closest("[data-reset-all]")) store.reset();
   });
 
   return store.subscribe((settings) => {
-    if (size && document.activeElement !== size) size.value = String(settings.size);
-    if (stroke && document.activeElement !== stroke) stroke.value = String(settings.strokeWidth);
+    if (size && document.activeElement !== size)
+      size.value = String(settings.size);
+    if (stroke && document.activeElement !== stroke)
+      stroke.value = String(settings.strokeWidth);
     if (color && document.activeElement !== color) {
-      color.value = /^#[0-9a-f]{6}$/i.test(settings.color) ? settings.color : toHex(getComputedStyle(element).color);
+      color.value = /^#[0-9a-f]{6}$/i.test(settings.color)
+        ? settings.color
+        : toHex(getComputedStyle(element).color);
     }
     if (absolute) absolute.checked = settings.absoluteStrokeWidth;
     const sizeOutput = output("size");
@@ -266,28 +397,55 @@ export function bindCustomizer(element: HTMLElement, store: SettingsStore) {
     if (strokeOutput) strokeOutput.textContent = String(settings.strokeWidth);
     const colorOutput = output("color");
     if (colorOutput) colorOutput.textContent = settings.color;
-    for (const preset of element.querySelectorAll<HTMLElement>("[data-size-preset]")) {
-      preset.setAttribute("aria-pressed", String(Number(preset.dataset.sizePreset) === settings.size));
+    for (const preset of element.querySelectorAll<HTMLElement>(
+      "[data-size-preset]",
+    )) {
+      preset.setAttribute(
+        "aria-pressed",
+        String(Number(preset.dataset.sizePreset) === settings.size),
+      );
     }
-    element.querySelector<HTMLElement>("[data-reset-color]")?.toggleAttribute("hidden", settings.color === iconDefaults.color);
-    element.querySelector<HTMLElement>("[data-reset-all]")?.toggleAttribute("disabled", isDefaultSettings(settings));
+    element
+      .querySelector<HTMLElement>("[data-reset-color]")
+      ?.toggleAttribute("hidden", settings.color === iconDefaults.color);
+    element
+      .querySelector<HTMLElement>("[data-reset-all]")
+      ?.toggleAttribute("disabled", isDefaultSettings(settings));
   });
 }
 
-export function showStrokeSettings(root: ParentNode, style: IconStyle = defaultStyle) {
-  for (const control of root.querySelectorAll<HTMLElement>("[data-stroke-setting]")) control.hidden = !styles[style].stroked;
+export function showStrokeSettings(
+  root: ParentNode,
+  style: IconStyle = defaultStyle,
+) {
+  for (const control of root.querySelectorAll<HTMLElement>(
+    "[data-stroke-setting]",
+  ))
+    control.hidden = !styles[style].stroked;
 }
 
-export function renderPreviews(root: ParentNode, icon: IconRef, settings: IconSettings, attribute = "icon-preview") {
-  for (const preview of root.querySelectorAll<HTMLElement>(`[data-${attribute}]`)) {
-    const pixels = Number(preview.getAttribute(`data-${attribute}`)) || settings.size;
+export function renderPreviews(
+  root: ParentNode,
+  icon: IconRef,
+  settings: IconSettings,
+  attribute = "icon-preview",
+) {
+  for (const preview of root.querySelectorAll<HTMLElement>(
+    `[data-${attribute}]`,
+  )) {
+    const pixels =
+      Number(preview.getAttribute(`data-${attribute}`)) || settings.size;
     const options = optionsFor(icon, settings);
-    const markup = "zoom" in preview.dataset
-      ? resizeSvg(customizeSvg(icon.svg, options), pixels)
-      : customizeSvg(icon.svg, { ...options, size: pixels });
+    const markup =
+      "zoom" in preview.dataset
+        ? resizeSvg(customizeSvg(icon.svg, options), pixels)
+        : customizeSvg(icon.svg, { ...options, size: pixels });
     // Settings come from the URL, so they must only ever become attribute values.
     svgParser ??= new DOMParser();
-    const svg = svgParser.parseFromString(markup, "image/svg+xml").documentElement;
+    const svg = svgParser.parseFromString(
+      markup,
+      "image/svg+xml",
+    ).documentElement;
     preview.replaceChildren(document.importNode(svg, true));
   }
 }

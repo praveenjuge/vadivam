@@ -1,4 +1,7 @@
-export function animatePlaceholder(search: HTMLInputElement, signal: AbortSignal) {
+export function animatePlaceholder(
+  search: HTMLInputElement,
+  signal: AbortSignal,
+) {
   const examples = search.dataset.examples?.split(" ") ?? [];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   if (!examples.length || reducedMotion.matches) return;
@@ -34,6 +37,8 @@ export function animatePlaceholder(search: HTMLInputElement, signal: AbortSignal
   else wait(2400, () => type(0, 1));
   search.addEventListener("focus", stop, { signal });
   search.addEventListener("input", stop, { signal });
-  reducedMotion.addEventListener("change", (event) => event.matches && stop(), { signal });
+  reducedMotion.addEventListener("change", (event) => event.matches && stop(), {
+    signal,
+  });
   signal.addEventListener("abort", () => clearTimeout(timer));
 }

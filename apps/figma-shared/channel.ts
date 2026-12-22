@@ -6,7 +6,9 @@ export function postToPlugin<Message>(message: Message): void {
   parent.postMessage({ pluginMessage: message }, "*");
 }
 
-export function onPluginMessage<Message>(handle: (message: Message) => void): void {
+export function onPluginMessage<Message>(
+  handle: (message: Message) => void,
+): void {
   window.onmessage = (event: MessageEvent<{ pluginMessage?: Message }>) => {
     const message = event.data.pluginMessage;
     if (message) handle(message);

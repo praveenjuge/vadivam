@@ -6,10 +6,17 @@ import { escapeHtml } from "./icon-tools";
 export const lucideVersion: string = lucidePackage.version;
 
 export function lucideSvg(componentName: string): string | null {
-  const node = (icons as Record<string, [string, Record<string, unknown>][]>)[componentName];
+  const node = (icons as Record<string, [string, Record<string, unknown>][]>)[
+    componentName
+  ];
   if (!node) return null;
   const children = node
-    .map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([name, value]) => `${name}="${escapeHtml(value)}"`).join(" ")}/>`)
+    .map(
+      ([tag, attrs]) =>
+        `<${tag} ${Object.entries(attrs)
+          .map(([name, value]) => `${name}="${escapeHtml(value)}"`)
+          .join(" ")}/>`,
+    )
     .join("");
   return `${rootTag(styles.outline)}${children}</svg>`;
 }

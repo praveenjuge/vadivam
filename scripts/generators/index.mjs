@@ -32,22 +32,45 @@ export const generators = Object.freeze({
   mcp,
 });
 
-export function assertGeneratorsMatchPackages(list = targets, registry = generators) {
+export function assertGeneratorsMatchPackages(
+  list = targets,
+  registry = generators,
+) {
   const ids = new Set(list.map((target) => target.id));
   const problems = [
-    ...list.filter((target) => !registry[target.id]?.build).map((target) => `no generator for ${target.id}`),
-    ...Object.keys(registry).filter((id) => !ids.has(id)).map((id) => `no package for the ${id} generator`),
     ...list
-      .filter((target) => (target.lucide || target.lucideManual) && !registry[target.id]?.apiExports)
-      .map((target) => `the ${target.id} generator exports no apiExports for migrate-lucide`),
+      .filter((target) => !registry[target.id]?.build)
+      .map((target) => `no generator for ${target.id}`),
+    ...Object.keys(registry)
+      .filter((id) => !ids.has(id))
+      .map((id) => `no package for the ${id} generator`),
+    ...list
+      .filter(
+        (target) =>
+          (target.lucide || target.lucideManual) &&
+          !registry[target.id]?.apiExports,
+      )
+      .map(
+        (target) =>
+          `the ${target.id} generator exports no apiExports for migrate-lucide`,
+      ),
   ];
-  if (problems.length) throw new Error(`scripts/generators/index.mjs and scripts/packages.mjs disagree: ${problems.join("; ")}`);
+  if (problems.length)
+    throw new Error(
+      `scripts/generators/index.mjs and scripts/packages.mjs disagree: ${problems.join("; ")}`,
+    );
 }
 
 export const packageApis = Object.freeze(
   Object.fromEntries(
     Object.entries(generators)
       .filter(([, generator]) => generator.apiExports)
-      .map(([id, generator]) => [id, { names: generator.apiExports, iconAliases: generator.iconExportAliases ?? iconAliases }]),
+      .map(([id, generator]) => [
+        id,
+        {
+          names: generator.apiExports,
+          iconAliases: generator.iconExportAliases ?? iconAliases,
+        },
+      ]),
   ),
 );

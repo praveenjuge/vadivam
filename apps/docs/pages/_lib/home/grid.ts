@@ -9,9 +9,11 @@ export type Entry = SearchEntry & {
   solid?: string[];
 };
 
-export const nameOf = (card: Element | null) => card?.getAttribute("aria-label") ?? "";
+export const nameOf = (card: Element | null) =>
+  card?.getAttribute("aria-label") ?? "";
 
-export const cardFrom = (event: Event) => (event.target as HTMLElement).closest<HTMLAnchorElement>(".icon-chunk > a");
+export const cardFrom = (event: Event) =>
+  (event.target as HTMLElement).closest<HTMLAnchorElement>(".icon-chunk > a");
 
 export const inView = (element: Element) => {
   const { top, bottom } = element.getBoundingClientRect();
@@ -19,9 +21,17 @@ export const inView = (element: Element) => {
 };
 
 const fetchJson = (url: string) =>
-  fetch(url).then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))));
+  fetch(url).then((response) =>
+    response.ok
+      ? response.json()
+      : Promise.reject(new Error(`HTTP ${response.status}`)),
+  );
 
-const pathData = (tile: Element) => Array.from(tile.querySelectorAll("path"), (path) => path.getAttribute("d") ?? "");
+const pathData = (tile: Element) =>
+  Array.from(
+    tile.querySelectorAll("path"),
+    (path) => path.getAttribute("d") ?? "",
+  );
 
 const svgPath = (d: string) => {
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -30,16 +40,21 @@ const svgPath = (d: string) => {
 };
 
 export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
-  const chunkElements = Array.from(gridElement.querySelectorAll<HTMLElement>(":scope > .icon-chunk"));
+  const chunkElements = Array.from(
+    gridElement.querySelectorAll<HTMLElement>(":scope > .icon-chunk"),
+  );
   const chunkEntries: Entry[][] = chunkElements.map((chunkElement, chunk) =>
-    Array.from(chunkElement.querySelectorAll<HTMLAnchorElement>(":scope > a"), (card) => ({
-      card,
-      chunk,
-      ...nameFields(nameOf(card)),
-      tags: [],
-      categories: [],
-      categoryTitles: [],
-    })),
+    Array.from(
+      chunkElement.querySelectorAll<HTMLAnchorElement>(":scope > a"),
+      (card) => ({
+        card,
+        chunk,
+        ...nameFields(nameOf(card)),
+        tags: [],
+        categories: [],
+        categoryTitles: [],
+      }),
+    ),
   );
   const entries = chunkEntries.flat();
   const entryByName = new Map(entries.map((entry) => [entry.name, entry]));
@@ -51,7 +66,9 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
     if (!promise) {
       promise = fetchJson(chunkElements[chunk]?.dataset.solid ?? "")
         .then((paths: string[][]) => {
-          chunkEntries[chunk]?.forEach((entry, index) => (entry.solid = paths[index]));
+          chunkEntries[chunk]?.forEach(
+            (entry, index) => (entry.solid = paths[index]),
+          );
         })
         .catch((error) => {
           solidLoads.delete(chunk);
@@ -72,7 +89,10 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
     if ((tile.dataset.style ?? "outline") === painting) return;
     const drawn = paths(entry);
     if (!drawn) {
-      loadSolidChunk(entry.chunk).then(() => paint(tile, entry), () => {});
+      loadSolidChunk(entry.chunk).then(
+        () => paint(tile, entry),
+        () => {},
+      );
       return;
     }
     tile.firstElementChild?.replaceChildren(...drawn.map(svgPath));
@@ -83,7 +103,10 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
   const paintChunk = (chunk: number) => {
     for (const entry of chunkEntries[chunk] ?? []) paint(entry.card, entry);
   };
-  const chunksInView = () => chunkElements.flatMap((chunkElement, chunk) => (inView(chunkElement) ? [chunk] : []));
+  const chunksInView = () =>
+    chunkElements.flatMap((chunkElement, chunk) =>
+      inView(chunkElement) ? [chunk] : [],
+    );
 
   const nearChunks = new Set<number>();
   const chunkObserver = new IntersectionObserver(
@@ -111,7 +134,8 @@ export function createGrid(gridElement: HTMLElement, signal: AbortSignal) {
     },
     setStyle(next: IconStyle) {
       style = next;
-      for (const chunk of new Set([...chunksInView(), ...nearChunks])) paintChunk(chunk);
+      for (const chunk of new Set([...chunksInView(), ...nearChunks]))
+        paintChunk(chunk);
     },
     paths,
     paint,

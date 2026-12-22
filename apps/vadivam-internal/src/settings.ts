@@ -1,4 +1,11 @@
-export const TABS = ["create", "replace", "arrange", "rename", "audit", "library"] as const;
+export const TABS = [
+  "create",
+  "replace",
+  "arrange",
+  "rename",
+  "audit",
+  "library",
+] as const;
 
 export type Tab = (typeof TABS)[number];
 
@@ -23,7 +30,10 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   tab: "create",
 };
 
-export function clampCount(setting: CountSetting, value: unknown): number | null {
+export function clampCount(
+  setting: CountSetting,
+  value: unknown,
+): number | null {
   if (typeof value !== "number" || !Number.isInteger(value)) return null;
   return Math.min(COUNT_LIMITS[setting].max, Math.max(1, value));
 }

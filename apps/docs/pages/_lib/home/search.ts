@@ -2,12 +2,21 @@ import { searchIcons, searchTerms } from "../../../../figma-shared/search";
 import { setUrlParams } from "../site";
 import type { Entry, Grid } from "./grid";
 
-type SearchIndex = { categories: Record<string, string>; icons: [string, string[], string][] };
+type SearchIndex = {
+  categories: Record<string, string>;
+  icons: [string, string[], string][];
+};
 
-export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal) {
+export function createSearch(
+  grid: Grid,
+  chunkSize: number,
+  signal: AbortSignal,
+) {
   const search = document.querySelector<HTMLInputElement>("#iconSearch")!;
-  const searchClear = document.querySelector<HTMLButtonElement>("#iconSearchClear")!;
-  const categorySelect = document.querySelector<HTMLSelectElement>("#iconCategory")!;
+  const searchClear =
+    document.querySelector<HTMLButtonElement>("#iconSearchClear")!;
+  const categorySelect =
+    document.querySelector<HTMLSelectElement>("#iconCategory")!;
   const resultCount = document.querySelector<HTMLElement>("#resultCount")!;
   const results = document.querySelector<HTMLElement>("#iconResults")!;
   const emptyState = document.querySelector<HTMLElement>("#emptyState")!;
@@ -17,7 +26,11 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
   let indexPromise: Promise<void> | null = null;
   const loadIndex = () =>
     (indexPromise ??= fetch(search.dataset.index ?? "")
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+      .then((response) =>
+        response.ok
+          ? response.json()
+          : Promise.reject(new Error(`HTTP ${response.status}`)),
+      )
       .then((index: SearchIndex) => {
         categoryTitles = index.categories;
         for (const [name, tags, categories] of index.icons) {
@@ -25,7 +38,9 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
           if (!entry) continue;
           entry.tags = tags;
           entry.categories = categories ? categories.split(" ") : [];
-          entry.categoryTitles = entry.categories.map((id) => (categoryTitles[id] ?? id).toLowerCase());
+          entry.categoryTitles = entry.categories.map((id) =>
+            (categoryTitles[id] ?? id).toLowerCase(),
+          );
         }
       })
       .catch(() => {
@@ -53,7 +68,8 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
       const chunk = document.createElement("div");
       chunk.className = "icon-chunk";
       const chunkEnd = Math.min(end, renderedCount + chunkSize);
-      for (; renderedCount < chunkEnd; renderedCount += 1) chunk.append(cloneOf(matches[renderedCount]!));
+      for (; renderedCount < chunkEnd; renderedCount += 1)
+        chunk.append(cloneOf(matches[renderedCount]!));
       results.append(chunk);
     }
     if (renderedCount < matches.length) {
@@ -94,7 +110,11 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
         results.hidden = matches.length === 0;
         renderBatch(chunkSize);
         emptyState.hidden = matches.length > 0;
-        emptyQuery.textContent = [search.value.trim() && `“${search.value.trim()}”`, category && `in ${categorySelect.selectedOptions[0]?.textContent?.replace(/ \(\d+\)$/, "")}`]
+        emptyQuery.textContent = [
+          search.value.trim() && `“${search.value.trim()}”`,
+          category &&
+            `in ${categorySelect.selectedOptions[0]?.textContent?.replace(/ \(\d+\)$/, "")}`,
+        ]
           .filter(Boolean)
           .join(" ");
         resultCount.textContent = `${matches.length} of ${grid.entries.length} icons`;
@@ -106,7 +126,10 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
   const filterNow = () => {
     searchClear.hidden = search.value.length === 0;
     applyFilter();
-    setUrlParams({ q: search.value.trim() || null, category: categorySelect.value || null });
+    setUrlParams({
+      q: search.value.trim() || null,
+      category: categorySelect.value || null,
+    });
   };
 
   for (const eventName of ["focus", "pointerenter"]) {
@@ -137,8 +160,14 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
   addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "/" || event.altKey || event.metaKey || event.ctrlKey) return;
-      if ((event.target as HTMLElement).closest?.("input, select, textarea, [contenteditable], dialog")) return;
+      if (event.key !== "/" || event.altKey || event.metaKey || event.ctrlKey)
+        return;
+      if (
+        (event.target as HTMLElement).closest?.(
+          "input, select, textarea, [contenteditable], dialog",
+        )
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
       search.focus();
@@ -149,7 +178,12 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
 
   const initial = new URLSearchParams(location.search);
   search.value = initial.get("q") ?? "";
-  if (initial.get("category") && categorySelect.querySelector(`option[value="${CSS.escape(initial.get("category") ?? "")}"]`)) {
+  if (
+    initial.get("category") &&
+    categorySelect.querySelector(
+      `option[value="${CSS.escape(initial.get("category") ?? "")}"]`,
+    )
+  ) {
     categorySelect.value = initial.get("category") ?? "";
   }
   if (search.value || categorySelect.value) {
@@ -168,7 +202,10 @@ export function createSearch(grid: Grid, chunkSize: number, signal: AbortSignal)
     filtering: () => matches !== null,
     cloneOf,
     renderThrough(index: number) {
-      if (matches && index >= renderedCount) renderBatch(Math.ceil((index - renderedCount + 1) / chunkSize) * chunkSize);
+      if (matches && index >= renderedCount)
+        renderBatch(
+          Math.ceil((index - renderedCount + 1) / chunkSize) * chunkSize,
+        );
     },
     filterBy({ category, query }: { category?: string; query?: string }) {
       if (category) categorySelect.value = category;

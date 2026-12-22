@@ -1,6 +1,11 @@
 // The maths follows https://www.figma.com/blog/desperately-seeking-squircles/.
 
-import { arcCenter, parsePath, sampleSubpath, serializePath } from "./icon-geometry.mjs";
+import {
+  arcCenter,
+  parsePath,
+  sampleSubpath,
+  serializePath,
+} from "./icon-geometry.mjs";
 
 export const cornerSmoothing = 0.6;
 export const fullSmoothingEdge = 8;
@@ -23,7 +28,10 @@ const distance = (a, b) => length(sub(a, b));
 
 function isCyclic(subpath) {
   const end = subpath.segments.at(-1)?.to ?? subpath.start;
-  return subpath.segments.length > 1 && (subpath.closed || distance(subpath.start, end) <= 1e-3);
+  return (
+    subpath.segments.length > 1 &&
+    (subpath.closed || distance(subpath.start, end) <= 1e-3)
+  );
 }
 
 function neighbor(segments, index, offset, cyclic) {
@@ -45,10 +53,19 @@ function edgeSubpaths(d) {
     const segments = [];
     for (const segment of subpath.segments) {
       const last = segments.at(-1);
-      if (last && continuesLine(last, segment)) segments[segments.length - 1] = { ...last, to: segment.to, closing: segment.closing };
+      if (last && continuesLine(last, segment))
+        segments[segments.length - 1] = {
+          ...last,
+          to: segment.to,
+          closing: segment.closing,
+        };
       else segments.push(segment);
     }
-    if (segments.length > 2 && isCyclic({ ...subpath, segments }) && continuesLine(segments.at(-1), segments[0])) {
+    if (
+      segments.length > 2 &&
+      isCyclic({ ...subpath, segments }) &&
+      continuesLine(segments.at(-1), segments[0])
+    ) {
       const last = segments.pop();
       segments[0] = { ...segments[0], from: last.from };
       return { ...subpath, start: last.from, segments };
@@ -64,14 +81,19 @@ function inwardNormal(direction, point, center) {
 
 function roundedCorner(segments, index, cyclic) {
   const arc = segments[index];
-  if (arc.type !== "A" || arc.largeArc || arc.rx === 0 || arc.ry === 0) return null;
+  if (arc.type !== "A" || arc.largeArc || arc.rx === 0 || arc.ry === 0)
+    return null;
   const before = neighbor(segments, index, -1, cyclic);
   const after = neighbor(segments, index, 1, cyclic);
   if (before < 0 || after < 0 || before === after) return null;
   const incoming = segments[before];
   const outgoing = segments[after];
   if (incoming.type !== "L" || outgoing.type !== "L") return null;
-  if (distance(incoming.from, incoming.to) <= 1e-6 || distance(outgoing.from, outgoing.to) <= 1e-6) return null;
+  if (
+    distance(incoming.from, incoming.to) <= 1e-6 ||
+    distance(outgoing.from, outgoing.to) <= 1e-6
+  )
+    return null;
   const { cx, cy, rx, ry, delta } = arcCenter(arc);
   if (Math.abs(rx - ry) > 1e-3 * Math.max(rx, ry)) return null;
   const r = rx;
@@ -84,7 +106,10 @@ function roundedCorner(segments, index, cyclic) {
   if (Math.sign(cross(u, w)) !== Math.sign(delta)) return null;
   if (Math.abs(dot(u, sub(center, arc.from))) / r > tolerance) return null;
   if (Math.abs(dot(w, sub(center, arc.to))) / r > tolerance) return null;
-  const vertex = add(arc.from, scale(u, cross(sub(arc.to, arc.from), w) / cross(u, w)));
+  const vertex = add(
+    arc.from,
+    scale(u, cross(sub(arc.to, arc.from), w) / cross(u, w)),
+  );
   const tangent = r * Math.tan(turn / 2);
   return {
     index,
@@ -104,9 +129,12 @@ function roundedCorner(segments, index, cyclic) {
 
 function reach(corner, line, other) {
   const run = distance(line.from, line.to);
-  if (!other) return { budget: corner.tangent + run, edge: corner.tangent + run };
+  if (!other)
+    return { budget: corner.tangent + run, edge: corner.tangent + run };
   return {
-    budget: corner.tangent + (run * corner.tangent) / (corner.tangent + other.tangent),
+    budget:
+      corner.tangent +
+      (run * corner.tangent) / (corner.tangent + other.tangent),
     edge: corner.tangent + run + other.tangent,
   };
 }
@@ -116,8 +144,15 @@ function smoothedCorner(corner, limit, smoothing) {
   let amount = smoothing;
   const tan = Math.tan(corner.turn / 2);
   if ((1 + smoothing) * corner.tangent > limit.budget + 1e-9) {
-    const fitted = Math.floor(limit.budget / (1 + smoothing) / tan / radiusStep + 1e-9) * radiusStep;
-    if (limit.edge >= fullSmoothingEdge - 1e-6 && corner.turn <= Math.PI / 2 + tolerance && fitted > 0) r = fitted;
+    const fitted =
+      Math.floor(limit.budget / (1 + smoothing) / tan / radiusStep + 1e-9) *
+      radiusStep;
+    if (
+      limit.edge >= fullSmoothingEdge - 1e-6 &&
+      corner.turn <= Math.PI / 2 + tolerance &&
+      fitted > 0
+    )
+      r = fitted;
     else amount = limit.budget / corner.tangent - 1;
   }
   if (amount < minSmoothing) return null;
@@ -131,8 +166,14 @@ function smoothedCorner(corner, limit, smoothing) {
   const along = r * Math.sin(ease);
   const across = r * (1 - Math.cos(ease));
   const start = sub(vertex, scale(u, reachLength));
-  const arcStart = add(sub(vertex, scale(u, tangent - along)), scale(inIn, across));
-  const arcEnd = add(add(vertex, scale(w, tangent - along)), scale(outIn, across));
+  const arcStart = add(
+    sub(vertex, scale(u, tangent - along)),
+    scale(inIn, across),
+  );
+  const arcEnd = add(
+    add(vertex, scale(w, tangent - along)),
+    scale(outIn, across),
+  );
   const end = add(vertex, scale(w, reachLength));
   return {
     vertex,
@@ -141,9 +182,30 @@ function smoothedCorner(corner, limit, smoothing) {
     start,
     end,
     segments: [
-      { type: "C", from: start, c1: add(start, scale(u, a)), c2: sub(vertex, scale(u, tangent - handle)), to: arcStart },
-      { type: "A", from: arcStart, rx: r, ry: r, rotation: 0, largeArc: false, sweep: corner.sweep, to: arcEnd },
-      { type: "C", from: arcEnd, c1: add(vertex, scale(w, tangent - handle)), c2: sub(end, scale(w, a)), to: end },
+      {
+        type: "C",
+        from: start,
+        c1: add(start, scale(u, a)),
+        c2: sub(vertex, scale(u, tangent - handle)),
+        to: arcStart,
+      },
+      {
+        type: "A",
+        from: arcStart,
+        rx: r,
+        ry: r,
+        rotation: 0,
+        largeArc: false,
+        sweep: corner.sweep,
+        to: arcEnd,
+      },
+      {
+        type: "C",
+        from: arcEnd,
+        c1: add(vertex, scale(w, tangent - handle)),
+        c2: sub(end, scale(w, a)),
+        to: end,
+      },
     ],
   };
 }
@@ -151,14 +213,21 @@ function smoothedCorner(corner, limit, smoothing) {
 function planSubpath(subpath, smoothing) {
   const { segments } = subpath;
   const cyclic = isCyclic(subpath);
-  const corners = segments.map((_segment, index) => roundedCorner(segments, index, cyclic));
+  const corners = segments.map((_segment, index) =>
+    roundedCorner(segments, index, cyclic),
+  );
   return corners.map((corner) => {
     if (!corner) return null;
-    const previous = corners[neighbor(segments, corner.before, -1, cyclic)] ?? null;
+    const previous =
+      corners[neighbor(segments, corner.before, -1, cyclic)] ?? null;
     const next = corners[neighbor(segments, corner.after, 1, cyclic)] ?? null;
     const incoming = reach(corner, segments[corner.before], previous);
     const outgoing = reach(corner, segments[corner.after], next);
-    return smoothedCorner(corner, incoming.budget <= outgoing.budget ? incoming : outgoing, smoothing);
+    return smoothedCorner(
+      corner,
+      incoming.budget <= outgoing.budget ? incoming : outgoing,
+      smoothing,
+    );
   });
 }
 
@@ -182,25 +251,39 @@ function rebuildSubpath(subpath, plans) {
     const usedUp = (previous || next) && distance(from, to) <= 0.01;
     if (!usedUp || segment.closing) output.push({ ...segment, from, to });
   });
-  return { ...subpath, start: cyclic ? output[0].from : subpath.start, segments: output };
+  return {
+    ...subpath,
+    start: cyclic ? output[0].from : subpath.start,
+    segments: output,
+  };
 }
 
 export function smoothCorners(d, { smoothing = cornerSmoothing } = {}) {
   const subpaths = edgeSubpaths(d);
   const plans = subpaths.map((subpath) => planSubpath(subpath, smoothing));
   if (!plans.some((plan) => plan.some(Boolean))) return d;
-  return serializePath(subpaths.map((subpath, index) => rebuildSubpath(subpath, plans[index])));
+  return serializePath(
+    subpaths.map((subpath, index) => rebuildSubpath(subpath, plans[index])),
+  );
 }
 
 export function reattachEnds(before, after) {
-  const flatten = (paths) => paths.flatMap((subpaths, path) => subpaths.map((subpath) => ({ path, subpath })));
+  const flatten = (paths) =>
+    paths.flatMap((subpaths, path) =>
+      subpaths.map((subpath) => ({ path, subpath })),
+    );
   const oldSubpaths = flatten(before.map((d) => parsePath(d)));
   const newPaths = after.map((d) => parsePath(d));
   const newSubpaths = flatten(newPaths);
   if (oldSubpaths.length !== newSubpaths.length) return after;
-  const oldSamples = oldSubpaths.map(({ subpath }) => sampleSubpath(subpath, 0.02));
-  const newSamples = newSubpaths.map(({ subpath }) => sampleSubpath(subpath, 0.01));
-  const nearest = (point, samples) => Math.min(...samples.map((p) => distance(p, point)));
+  const oldSamples = oldSubpaths.map(({ subpath }) =>
+    sampleSubpath(subpath, 0.02),
+  );
+  const newSamples = newSubpaths.map(({ subpath }) =>
+    sampleSubpath(subpath, 0.01),
+  );
+  const nearest = (point, samples) =>
+    Math.min(...samples.map((p) => distance(p, point)));
   const changed = new Set();
 
   newSubpaths.forEach(({ path, subpath }, index) => {
@@ -214,7 +297,10 @@ export function reattachEnds(before, after) {
       const oldEnd = atEnd ? oldSubpath.segments.at(-1).to : oldSubpath.start;
       if (distance(end, oldEnd) > 1e-6) continue;
       const target = oldSamples.findIndex(
-        (samples, other) => other !== index && before[newSubpaths[other].path] !== after[newSubpaths[other].path] && nearest(oldEnd, samples) <= 0.02,
+        (samples, other) =>
+          other !== index &&
+          before[newSubpaths[other].path] !== after[newSubpaths[other].path] &&
+          nearest(oldEnd, samples) <= 0.02,
       );
       if (target < 0 || nearest(end, newSamples[target]) <= 0.03) continue;
       const anchor = atEnd ? segment.from : segment.to;
@@ -231,7 +317,11 @@ export function reattachEnds(before, after) {
         const s = cross(sub(p, anchor), direction) / denominator;
         if (s < 0 || s > 1 || t <= 0) continue;
         const hit = add(anchor, scale(direction, t));
-        if (distance(hit, end) <= 1 && (!best || distance(hit, end) < distance(best, end))) best = hit;
+        if (
+          distance(hit, end) <= 1 &&
+          (!best || distance(hit, end) < distance(best, end))
+        )
+          best = hit;
       }
       if (!best || distance(best, anchor) < 0.05) continue;
       if (atEnd) segment.to = best;
@@ -242,7 +332,9 @@ export function reattachEnds(before, after) {
       changed.add(path);
     }
   });
-  return after.map((d, path) => (changed.has(path) ? serializePath(newPaths[path]) : d));
+  return after.map((d, path) =>
+    changed.has(path) ? serializePath(newPaths[path]) : d,
+  );
 }
 
 export function findUnsmoothedCorners(d, { smoothing = cornerSmoothing } = {}) {
@@ -253,7 +345,8 @@ export function findUnsmoothedCorners(d, { smoothing = cornerSmoothing } = {}) {
   );
 }
 
-const onLine = (origin, direction, p) => Math.abs(cross(direction, sub(p, origin))) <= 0.005;
+const onLine = (origin, direction, p) =>
+  Math.abs(cross(direction, sub(p, origin))) <= 0.005;
 
 function cubicTangent(segment, atEnd) {
   const points = atEnd
@@ -272,13 +365,19 @@ export function measureCorners(d) {
     segments.forEach((segment, index) => {
       const plain = roundedCorner(segments, index, cyclic);
       if (plain) {
-        corners.push({ vertex: plain.vertex, r: plain.r, turn: plain.turn, smoothing: 0 });
+        corners.push({
+          vertex: plain.vertex,
+          r: plain.r,
+          turn: plain.turn,
+          smoothing: 0,
+        });
         return;
       }
       if (segment.type !== "A" || segment.largeArc) return;
       const before = segments[neighbor(segments, index, -1, cyclic)];
       const after = segments[neighbor(segments, index, 1, cyclic)];
-      if (before?.type !== "C" || after?.type !== "C" || before === after) return;
+      if (before?.type !== "C" || after?.type !== "C" || before === after)
+        return;
       const { cx, cy, rx, ry, delta } = arcCenter(segment);
       if (Math.abs(rx - ry) > 1e-3 * Math.max(rx, ry)) return;
       const center = [cx, cy];
@@ -287,13 +386,26 @@ export function measureCorners(d) {
       const u = cubicTangent(before, false);
       const w = cubicTangent(after, true);
       if (!intoArc || !outOfArc || !u || !w) return;
-      if (Math.abs(dot(intoArc, sub(center, segment.from))) / rx > tolerance) return;
-      if (Math.abs(dot(outOfArc, sub(center, segment.to))) / rx > tolerance) return;
-      if (!onLine(before.from, u, before.c2) || !onLine(after.to, w, after.c1)) return;
+      if (Math.abs(dot(intoArc, sub(center, segment.from))) / rx > tolerance)
+        return;
+      if (Math.abs(dot(outOfArc, sub(center, segment.to))) / rx > tolerance)
+        return;
+      if (!onLine(before.from, u, before.c2) || !onLine(after.to, w, after.c1))
+        return;
       const turn = Math.acos(Math.max(-1, Math.min(1, dot(u, w))));
-      if (turn < minTurn || turn > maxTurn || Math.abs(delta) > turn + tolerance) return;
+      if (
+        turn < minTurn ||
+        turn > maxTurn ||
+        Math.abs(delta) > turn + tolerance
+      )
+        return;
       if (Math.sign(cross(u, w)) !== Math.sign(delta)) return;
-      corners.push({ vertex: null, r: rx, turn, smoothing: 1 - Math.abs(delta) / turn });
+      corners.push({
+        vertex: null,
+        r: rx,
+        turn,
+        smoothing: 1 - Math.abs(delta) / turn,
+      });
     });
   }
   return corners;

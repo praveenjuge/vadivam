@@ -11,9 +11,17 @@
   --brand: var(--figma-color-bg-brand);
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; }
-button, input, select { font: inherit; }
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+}
 
 main {
   display: grid;
@@ -31,7 +39,8 @@ main {
   border-bottom: 1px solid var(--rule);
 }
 
-input, select {
+input,
+select {
   width: 100%;
   height: 28px;
   padding: 0 9px;
@@ -42,9 +51,13 @@ input, select {
   outline: none;
 }
 
-select { padding: 0 4px; text-overflow: ellipsis; }
+select {
+  padding: 0 4px;
+  text-overflow: ellipsis;
+}
 
-input:focus, select:focus {
+input:focus,
+select:focus {
   border-color: var(--figma-color-border-selected);
   box-shadow: 0 0 0 1px var(--figma-color-border-selected);
 }
@@ -60,8 +73,13 @@ input:focus, select:focus {
   background: var(--figma-color-bg-secondary);
 }
 
-#lucide-bar[hidden] { display: none; }
-#lucide-message { min-width: 0; color: var(--muted); }
+#lucide-bar[hidden] {
+  display: none;
+}
+#lucide-message {
+  min-width: 0;
+  color: var(--muted);
+}
 
 #lucide-swap {
   flex: none;
@@ -74,7 +92,10 @@ input:focus, select:focus {
   cursor: pointer;
 }
 
-#lucide-swap:disabled { cursor: default; opacity: 0.4; }
+#lucide-swap:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 
 #results {
   grid-row: 3;
@@ -101,13 +122,18 @@ input:focus, select:focus {
   cursor: pointer;
 }
 
-.icon-button:hover { background: var(--hover); }
+.icon-button:hover {
+  background: var(--hover);
+}
 .icon-button:focus-visible {
   background: var(--selected);
   border-color: var(--figma-color-border-selected);
   outline: none;
 }
-.icon-button:disabled { cursor: default; opacity: 0.4; }
+.icon-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 .icon-button svg {
   width: 24px;
   height: 24px;
@@ -145,7 +171,10 @@ input:focus, select:focus {
   outline-offset: -2px;
 }
 
-.style-switch svg { width: 14px; height: 14px; }
+.style-switch svg {
+  width: 14px;
+  height: 14px;
+}
 
 .empty {
   grid-column: 1 / -1;
@@ -165,14 +194,20 @@ dialog {
   box-shadow: var(--figma-elevation-300);
 }
 
-dialog::backdrop { background: rgb(0 0 0 / 24%); }
+dialog::backdrop {
+  background: rgb(0 0 0 / 24%);
+}
 dialog form {
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 8px;
   padding: 14px;
 }
-dialog p { grid-column: 1 / -1; margin: 0 0 6px; line-height: 1.45; }
+dialog p {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
 dialog button {
   min-width: 68px;
   height: 28px;
@@ -188,5 +223,7 @@ dialog .primary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { scroll-behavior: auto !important; }
+  * {
+    scroll-behavior: auto !important;
+  }
 }

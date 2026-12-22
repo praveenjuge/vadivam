@@ -15,7 +15,9 @@ function npmPublish(cwd) {
 }
 
 function versionExists({ stderr }) {
-  return /EPUBLISHCONFLICT|cannot publish over the previously published version/i.test(String(stderr ?? ""));
+  return /EPUBLISHCONFLICT|cannot publish over the previously published version/i.test(
+    String(stderr ?? ""),
+  );
 }
 
 function failureReason({ stdout, stderr }) {
@@ -27,7 +29,11 @@ function failureReason({ stdout, stderr }) {
 
 // Signing can fail with "an equivalent entry already exists in the transparency
 // log". A new publish signs with a new key.
-export async function publishPackage(label, cwd, { publish = npmPublish, delayMs = retryDelayMs } = {}) {
+export async function publishPackage(
+  label,
+  cwd,
+  { publish = npmPublish, delayMs = retryDelayMs } = {},
+) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     let reason;
     try {
@@ -37,7 +43,9 @@ export async function publishPackage(label, cwd, { publish = npmPublish, delayMs
     } catch (error) {
       reason = error.message;
     }
-    console.error(`npm publish failed for ${label} (attempt ${attempt} of ${attempts}):\n${reason}`);
+    console.error(
+      `npm publish failed for ${label} (attempt ${attempt} of ${attempts}):\n${reason}`,
+    );
     if (attempt < attempts) await Bun.sleep(delayMs);
   }
   return false;
@@ -49,7 +57,9 @@ async function isPublished(name, version) {
   });
   if (response.ok) return true;
   if (response.status === 404) return false;
-  throw new Error(`Could not query ${name}@${version}: HTTP ${response.status}`);
+  throw new Error(
+    `Could not query ${name}@${version}: HTTP ${response.status}`,
+  );
 }
 
 const warnAndReturnFalse = (error) => {
@@ -86,9 +96,12 @@ async function publishAll() {
   }
 
   const problems = [];
-  if (failed.length > 0) problems.push(`npm publish failed for ${failed.join(", ")}.`);
+  if (failed.length > 0)
+    problems.push(`npm publish failed for ${failed.join(", ")}.`);
   if (pending.size > 0) {
-    problems.push(`${[...pending.keys()].join(", ")} did not become visible on npm within ${verifyTimeoutMinutes} minutes.`);
+    problems.push(
+      `${[...pending.keys()].join(", ")} did not become visible on npm within ${verifyTimeoutMinutes} minutes.`,
+    );
   }
   if (problems.length > 0) throw new Error(problems.join("\n"));
   console.log(`Confirmed ${npmPackages.length} package versions on npm.`);

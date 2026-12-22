@@ -9,8 +9,16 @@
       "architect": {
         "build": {
           "builder": "@angular/build:application",
-          "options": { "browser": "src/main.ts", "tsConfig": "tsconfig.app.json", "index": "src/index.html", "outputPath": "dist/vadivam-integration-angular" },
-          "configurations": { "production": { "optimization": true, "outputHashing": "all" }, "development": { "optimization": false, "sourceMap": true } },
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "index": "src/index.html",
+            "outputPath": "dist/vadivam-integration-angular"
+          },
+          "configurations": {
+            "production": { "optimization": true, "outputHashing": "all" },
+            "development": { "optimization": false, "sourceMap": true }
+          },
           "defaultConfiguration": "production"
         }
       }

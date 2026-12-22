@@ -22,7 +22,9 @@ describe("vadivam package", () => {
 
   test("ships Lucide tags and categories in the manifest", () => {
     const categoryIds = new Set(categories.map((category) => category.id));
-    expect(categories.find((category) => category.id === "arrows")?.title).toBe("Arrows");
+    expect(categories.find((category) => category.id === "arrows")?.title).toBe(
+      "Arrows",
+    );
     expect(iconsByName.activity.tags).toContain("pulse");
     for (const icon of manifest) {
       expect(icon.categories.length).toBeGreaterThan(0);

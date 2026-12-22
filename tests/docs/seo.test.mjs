@@ -4,7 +4,11 @@ import { $ } from "bun";
 import { icons } from "vadivam/manifest";
 import docsConfig from "../../apps/docs/blume.config.ts";
 import { agentPrompt } from "../../apps/docs/pages/_lib/agent-prompt.ts";
-import { docsPaths, fromRoot, repoRoot as root } from "../../apps/docs/scripts/paths.mjs";
+import {
+  docsPaths,
+  fromRoot,
+  repoRoot as root,
+} from "../../apps/docs/scripts/paths.mjs";
 import { frameworks, siteUrl as site } from "../../scripts/packages.mjs";
 import { gridChunkSize } from "../../scripts/web-data.mjs";
 import { tagAttributes } from "../helpers.mjs";
@@ -21,12 +25,21 @@ const linkHrefs = (html, rel) =>
     .filter((link) => link.rel === rel)
     .map((link) => link.href);
 const builtPages = (folder) =>
-  [...new Bun.Glob("**/index.html").scanSync(path.join(dist, folder))]
-    .map((file) => [site, folder, ...path.dirname(file).split(path.sep)].filter((part) => part !== ".").join("/"));
+  [...new Bun.Glob("**/index.html").scanSync(path.join(dist, folder))].map(
+    (file) =>
+      [site, folder, ...path.dirname(file).split(path.sep)]
+        .filter((part) => part !== ".")
+        .join("/"),
+  );
 
 const committedIcons = async () => {
   const files = await $`git ls-tree --name-only HEAD icons/`.cwd(root).text();
-  return new Set(files.trim().split("\n").map((file) => path.basename(file, ".svg")));
+  return new Set(
+    files
+      .trim()
+      .split("\n")
+      .map((file) => path.basename(file, ".svg")),
+  );
 };
 
 function jsonLdNodes(html) {
@@ -49,7 +62,9 @@ describe("website SEO", () => {
       expect(metaContent(html, "og:image")).toEqual([`${site}/og.png`]);
       expect(metaContent(html, "twitter:site")).toEqual(["@praveenjuge"]);
       expect(metaContent(html, "twitter:creator")).toEqual(["@praveenjuge"]);
-      expect(jsonLdNodes(html).find(({ "@type": type }) => type === "WebPage")?.url).toBe(url);
+      expect(
+        jsonLdNodes(html).find(({ "@type": type }) => type === "WebPage")?.url,
+      ).toBe(url);
     },
   );
 
@@ -89,25 +104,46 @@ describe("website SEO", () => {
 
   test("homepage stays lean: path-only tiles, lazy tags, and a size budget", async () => {
     const html = await readDist("index.html");
-    expect(html).toContain('<a href="/icons/activity" aria-label="activity" data-astro-prefetch="false"><svg viewBox="0 0 24 24"><path');
-    const chunks = [...html.matchAll(/<div class="icon-chunk" data-solid="\/(icon-data\/solid-\d+\.[0-9a-f]{10}\.json)">/g)];
+    expect(html).toContain(
+      '<a href="/icons/activity" aria-label="activity" data-astro-prefetch="false"><svg viewBox="0 0 24 24"><path',
+    );
+    const chunks = [
+      ...html.matchAll(
+        /<div class="icon-chunk" data-solid="\/(icon-data\/solid-\d+\.[0-9a-f]{10}\.json)">/g,
+      ),
+    ];
     expect(chunks).toHaveLength(Math.ceil(icons.length / gridChunkSize));
     expect(html).toContain(`style="--chunk-size: ${gridChunkSize}"`);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
-    const solid = (await Promise.all(chunks.map(async ([, file]) => JSON.parse(await readDist(file))))).flat();
-    expect(solid).toEqual(icons.map((icon) => icon.solid.iconNode.map(([, { d }]) => d)));
+    const solid = (
+      await Promise.all(
+        chunks.map(async ([, file]) => JSON.parse(await readDist(file))),
+      )
+    ).flat();
+    expect(solid).toEqual(
+      icons.map((icon) => icon.solid.iconNode.map(([, { d }]) => d)),
+    );
     expect(html).not.toContain("heart rate monitor");
-    const indexPath = html.match(/data-index="\/(icon-data\/search\.[0-9a-f]{10}\.json)"/)?.[1];
+    const indexPath = html.match(
+      /data-index="\/(icon-data\/search\.[0-9a-f]{10}\.json)"/,
+    )?.[1];
     expect(indexPath).toBeDefined();
     const index = JSON.parse(await readDist(indexPath));
-    expect(index.icons.map(([name]) => name)).toEqual(icons.map((icon) => icon.name));
-    expect(index.icons.find(([name]) => name === "activity")[1]).toContain("heart rate monitor");
-    expect(index.icons.find(([name]) => name === "arrow-right-to-line")[1]).toContain("->|");
+    expect(index.icons.map(([name]) => name)).toEqual(
+      icons.map((icon) => icon.name),
+    );
+    expect(index.icons.find(([name]) => name === "activity")[1]).toContain(
+      "heart rate monitor",
+    );
+    expect(
+      index.icons.find(([name]) => name === "arrow-right-to-line")[1],
+    ).toContain("->|");
     expect(index.categories.arrows).toBe("Arrows");
   });
 
   test("homepage icon data is served from the asset layer and cached for good", async () => {
-    const rules = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json()).assets?.run_worker_first;
+    const rules = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json())
+      .assets?.run_worker_first;
     expect(rules).toContain("!/icon-data/*");
     expect(await readDist("_headers")).toMatch(
       /^\/icon-data\/\*\n {2}Cache-Control: public, max-age=31536000, immutable$/m,
@@ -151,7 +187,9 @@ describe("website SEO", () => {
     expect(metaContent(html, "twitter:site")).toEqual(["@praveenjuge"]);
     expect(metaContent(html, "twitter:creator")).toEqual(["@praveenjuge"]);
     expect(html).toContain('id="agentPromptCopy"');
-    expect(html).toMatch(/<textarea[^>]*id="agentPromptText"[^>]*readonly[^>]*hidden[^>]*>/);
+    expect(html).toMatch(
+      /<textarea[^>]*id="agentPromptText"[^>]*readonly[^>]*hidden[^>]*>/,
+    );
     expect(html).toContain(`>${agentPrompt.split("\n")[0]}`);
     expect(html).toContain('href="/icons/activity"');
     expect(html).toContain('data-tab="react-native"');
@@ -167,7 +205,9 @@ describe("website SEO", () => {
   test("icon pages install each framework's own package and link related icons", async () => {
     const html = await readDist("icons", "bell", "index.html");
     expect(html).toContain('data-install="vue">npm install vadivam-vue</code>');
-    expect(html).toContain('data-install="react-native">npm install vadivam-react-native react-native-svg</code>');
+    expect(html).toContain(
+      'data-install="react-native">npm install vadivam-react-native react-native-svg</code>',
+    );
     expect(html).toContain('data-install="core">npm install vadivam</code>');
     expect(html).toContain(`https://cdn.jsdelivr.net/npm/vadivam@`);
     expect(html).toContain('class="related-tile" href="/icons/bell-ring"');
@@ -205,7 +245,9 @@ describe("website SEO", () => {
   });
 
   test("dynamic icon pages share a valid social image", async () => {
-    const image = Buffer.from(await Bun.file(path.join(dist, "og.png")).bytes());
+    const image = Buffer.from(
+      await Bun.file(path.join(dist, "og.png")).bytes(),
+    );
     expect(image.subarray(1, 4).toString()).toBe("PNG");
     expect(image.readUInt32BE(16)).toBe(2400);
     expect(image.readUInt32BE(20)).toBe(1260);
@@ -256,10 +298,14 @@ describe("website SEO", () => {
     expect(iconEntries).toHaveLength(icons.length);
     const committed = await committedIcons();
     expect(committed.size).toBeGreaterThan(0);
-    const undated = iconEntries.filter(({ lastmod }) => lastmod === undefined).map(({ loc }) => loc.split("/").at(-1));
+    const undated = iconEntries
+      .filter(({ lastmod }) => lastmod === undefined)
+      .map(({ loc }) => loc.split("/").at(-1));
     expect(undated.filter((name) => committed.has(name))).toEqual([]);
     // Dates are in the committer's time zone, which can be a day ahead of UTC.
-    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     for (const { lastmod } of iconEntries) {
       if (lastmod === undefined) continue;
       expect(lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -281,8 +327,12 @@ describe("website SEO", () => {
 
   test("tracked icon counts and Cloudflare canonical policy stay aligned", async () => {
     const readme = await Bun.file(path.join(root, "README.md")).text();
-    const docsIndex = await Bun.file(path.join(root, "apps/docs/docs/index.mdx")).text();
-    const wrangler = await Bun.file(path.join(root, "apps/docs/wrangler.jsonc")).text();
+    const docsIndex = await Bun.file(
+      path.join(root, "apps/docs/docs/index.mdx"),
+    ).text();
+    const wrangler = await Bun.file(
+      path.join(root, "apps/docs/wrangler.jsonc"),
+    ).text();
     expect(readme).toContain(
       `library of ${icons.length} pixel-perfect 24px SVG icons, each in an outline and a solid style`,
     );
@@ -293,7 +343,7 @@ describe("website SEO", () => {
   });
 
   test("Cloudflare serves raw Markdown files from the asset layer", async () => {
-    const config = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json());
+    const config = await Bun.file(fromRoot(docsPaths.generatedConfig)).json();
     const rules = config.assets?.run_worker_first ?? [];
     expect(rules).toContain("/*");
     expect(rules).toContain("!/*.md");
@@ -301,11 +351,14 @@ describe("website SEO", () => {
   });
 
   test("shadcn registry ships as static JSON with CORS headers", async () => {
-    const rules = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json()).assets?.run_worker_first;
+    const rules = (await Bun.file(fromRoot(docsPaths.generatedConfig)).json())
+      .assets?.run_worker_first;
     expect(rules).toContain("!/r/*");
     const registry = JSON.parse(await readDist("r", "registry.json"));
     expect(registry.items).toHaveLength(icons.length + 1);
-    expect(JSON.parse(await readDist("r", "activity.json")).name).toBe("activity");
+    expect(JSON.parse(await readDist("r", "activity.json")).name).toBe(
+      "activity",
+    );
     expect(await readDist("_headers")).toMatch(
       /^\/r\/\*\n {2}Access-Control-Allow-Origin: \*$/m,
     );

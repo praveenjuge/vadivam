@@ -1,24 +1,38 @@
 import * as esbuild from "esbuild";
 import path from "node:path";
 import { buildPlugin, jsonModule } from "../../figma-shared/build.mjs";
-import { attributeString, canvasAttributes, styleIds, styles } from "../../../scripts/icon-styles.mjs";
+import {
+  attributeString,
+  canvasAttributes,
+  styleIds,
+  styles,
+} from "../../../scripts/icon-styles.mjs";
 
 function uiCatalogModule({ icons, categories }) {
   return jsonModule({
     categories: categories.map(({ id, title }) => [id, title]),
-    icons: icons.map(({ name, tags, categoryIds }) => [name, tags, categoryIds]),
+    icons: icons.map(({ name, tags, categoryIds }) => [
+      name,
+      tags,
+      categoryIds,
+    ]),
   });
 }
 
 function escapeAttribute(value) {
-  return String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;");
 }
 
 function shapes(iconNode) {
   return iconNode
     .map(([tag, attributes]) => {
       const attrs = Object.entries(attributes)
-        .map(([attribute, value]) => ` ${attribute}="${escapeAttribute(value)}"`)
+        .map(
+          ([attribute, value]) => ` ${attribute}="${escapeAttribute(value)}"`,
+        )
         .join("");
       return `<${tag}${attrs}/>`;
     })
@@ -28,7 +42,10 @@ function shapes(iconNode) {
 function sprite(icons) {
   const symbols = icons.flatMap((icon) =>
     styleIds.map((id) => {
-      const attributes = attributeString({ id: `${styles[id].spriteIdPrefix}${icon.name}`, viewBox: canvasAttributes.viewBox });
+      const attributes = attributeString({
+        id: `${styles[id].spriteIdPrefix}${icon.name}`,
+        viewBox: canvasAttributes.viewBox,
+      });
       return `<symbol ${attributes}>${shapes(icon.styles[id].iconNode)}</symbol>`;
     }),
   );

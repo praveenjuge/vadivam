@@ -3,7 +3,9 @@ import { styleIds } from "../../scripts/icon-styles.mjs";
 import { frameworks } from "../../scripts/packages.mjs";
 import { copyFormats } from "../../scripts/snippets.mjs";
 
-const declarations = await Bun.file(new URL("../../packages/vadivam-mcp/src/index.d.ts", import.meta.url)).text();
+const declarations = await Bun.file(
+  new URL("../../packages/vadivam-mcp/src/index.d.ts", import.meta.url),
+).text();
 
 function union(name) {
   const start = declarations.indexOf(`export type ${name} =`);
@@ -18,13 +20,20 @@ describe("vadivam-mcp type declarations", () => {
   });
 
   test("UsageFramework lists core and every framework", () => {
-    expect(union("UsageFramework")).toEqual(["core", ...frameworks.map((framework) => framework.id)]);
+    expect(union("UsageFramework")).toEqual([
+      "core",
+      ...frameworks.map((framework) => framework.id),
+    ]);
   });
 
   test("the MCP docs page lists every format", async () => {
-    const page = await Bun.file(new URL("../../apps/docs/docs/(tools)/03-mcp.mdx", import.meta.url)).text();
+    const page = await Bun.file(
+      new URL("../../apps/docs/docs/(tools)/03-mcp.mdx", import.meta.url),
+    ).text();
     const listed = page.match(/`format` accepts ([^.]*)\./)?.[1] ?? "";
-    expect([...listed.matchAll(/`([^`]+)`/g)].map((match) => match[1])).toEqual(copyFormats.map((format) => format.id));
+    expect([...listed.matchAll(/`([^`]+)`/g)].map((match) => match[1])).toEqual(
+      copyFormats.map((format) => format.id),
+    );
   });
 
   test("IconStyle lists every style", () => {

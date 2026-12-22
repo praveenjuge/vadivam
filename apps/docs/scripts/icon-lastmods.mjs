@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { styleIds, styles } from "../../../scripts/icon-styles.mjs";
 
-const sourceDirectories = new Set(styleIds.map((id) => styles[id].sourceDirectory));
+const sourceDirectories = new Set(
+  styleIds.map((id) => styles[id].sourceDirectory),
+);
 
 let lastmods;
 
@@ -15,12 +17,27 @@ function readIconLastmods() {
   try {
     output = execFileSync(
       "git",
-      ["log", "--format=%cI", "--name-only", "--", ...[...sourceDirectories].map((directory) => `:(top)${directory}/`)],
-      { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] },
+      [
+        "log",
+        "--format=%cI",
+        "--name-only",
+        "--",
+        ...[...sourceDirectories].map((directory) => `:(top)${directory}/`),
+      ],
+      {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
     );
   } catch (error) {
-    const reason = String(error.stderr ?? "").trim().split("\n")[0] || error.message;
-    console.warn(`Icon pages and the sitemap omit modified dates: git log failed (${reason}).`);
+    const reason =
+      String(error.stderr ?? "")
+        .trim()
+        .split("\n")[0] || error.message;
+    console.warn(
+      `Icon pages and the sitemap omit modified dates: git log failed (${reason}).`,
+    );
     return new Map();
   }
   const modified = new Map();
@@ -32,7 +49,12 @@ function readIconLastmods() {
       continue;
     }
     const match = line.match(/^([^/]+)\/([^/]+)\.svg$/);
-    if (match && sourceDirectories.has(match[1]) && committedAt && !modified.has(match[2])) {
+    if (
+      match &&
+      sourceDirectories.has(match[1]) &&
+      committedAt &&
+      !modified.has(match[2])
+    ) {
       modified.set(match[2], committedAt);
     }
   }

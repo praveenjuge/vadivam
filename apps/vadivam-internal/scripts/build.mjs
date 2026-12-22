@@ -9,22 +9,35 @@ const logo = path.join(repositoryRoot, "apps/docs/public/favicon.svg");
 
 async function inlineSvg(file, className) {
   const svg = await Bun.file(file).text();
-  return svg.trim().replace("<svg ", `<svg class="${className}" aria-hidden="true" `);
+  return svg
+    .trim()
+    .replace("<svg ", `<svg class="${className}" aria-hidden="true" `);
 }
 
 async function injectSvgs(template) {
   const pattern = /<!-- icon:(\S+) -->/g;
-  const names = [...new Set([...template.matchAll(pattern)].map((match) => match[1]))];
+  const names = [
+    ...new Set([...template.matchAll(pattern)].map((match) => match[1])),
+  ];
   const svgs = new Map(
     await Promise.all(
       names.map(async (name) => {
-        if (!isIconName(name)) throw new Error(`ui.html: ${name} is not an icon name`);
-        return [name, await inlineSvg(path.join(sourceDirectory(styles.outline), `${name}.svg`), "icon")];
+        if (!isIconName(name))
+          throw new Error(`ui.html: ${name} is not an icon name`);
+        return [
+          name,
+          await inlineSvg(
+            path.join(sourceDirectory(styles.outline), `${name}.svg`),
+            "icon",
+          ),
+        ];
       }),
     ),
   );
   const mark = await inlineSvg(logo, "logo");
-  return template.replace(pattern, (_, name) => svgs.get(name)).replace("<!-- logo -->", () => mark);
+  return template
+    .replace(pattern, (_, name) => svgs.get(name))
+    .replace("<!-- logo -->", () => mark);
 }
 
 await buildPlugin({

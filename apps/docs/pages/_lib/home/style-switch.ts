@@ -2,7 +2,11 @@ import { setUrlParams, styleParam, type IconStyle } from "../site";
 import { inView, type Entry, type Grid } from "./grid";
 import type { Search } from "./search";
 
-export function createStyleSwitch(grid: Grid, search: Search, drawnEntry: () => Entry | undefined) {
+export function createStyleSwitch(
+  grid: Grid,
+  search: Search,
+  drawnEntry: () => Entry | undefined,
+) {
   const button = document.querySelector<HTMLButtonElement>("#iconStyle")!;
   const listeners = new Set<() => void>();
   let requestedStyle: IconStyle = "outline";
@@ -11,8 +15,13 @@ export function createStyleSwitch(grid: Grid, search: Search, drawnEntry: () => 
     requestedStyle = style;
     if (style === grid.style) return;
     if (style === "solid") {
-      const resultsInView = search.shown().filter((entry) => entry.clone && inView(entry.clone));
-      const needed = new Set([...grid.chunksInView(), ...resultsInView.map((entry) => entry.chunk)]);
+      const resultsInView = search
+        .shown()
+        .filter((entry) => entry.clone && inView(entry.clone));
+      const needed = new Set([
+        ...grid.chunksInView(),
+        ...resultsInView.map((entry) => entry.chunk),
+      ]);
       const drawn = drawnEntry();
       if (drawn) needed.add(drawn.chunk);
       try {
@@ -30,11 +39,14 @@ export function createStyleSwitch(grid: Grid, search: Search, drawnEntry: () => 
     if (updateUrl) setUrlParams({ style: styleParam(style) });
   };
 
-  button.addEventListener("click", () => setStyle(requestedStyle === "solid" ? "outline" : "solid"));
+  button.addEventListener("click", () =>
+    setStyle(requestedStyle === "solid" ? "outline" : "solid"),
+  );
   button.addEventListener(
     "pointerenter",
     () => {
-      for (const chunk of grid.chunksInView()) grid.loadSolidChunk(chunk).catch(() => {});
+      for (const chunk of grid.chunksInView())
+        grid.loadSolidChunk(chunk).catch(() => {});
     },
     { once: true },
   );

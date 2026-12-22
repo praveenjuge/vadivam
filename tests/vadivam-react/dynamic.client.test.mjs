@@ -16,7 +16,7 @@ describe("DynamicIcon (client)", () => {
       createElement(DynamicIcon, {
         name: "activity",
         fallback: createElement("span", { "data-testid": "fb" }, "loading"),
-      })
+      }),
     );
 
     expect(container.querySelector('[data-testid="fb"]')).not.toBeNull();
@@ -38,7 +38,7 @@ describe("DynamicIcon (client)", () => {
           fallback: createElement("span", { "data-testid": "fb" }, "missing"),
         }),
         createElement(DynamicIcon, { name: "activity", fallback: null }),
-      )
+      ),
     );
     await waitFor(() => {
       expect(container.querySelector("svg")).not.toBeNull();
@@ -57,7 +57,7 @@ describe("DynamicIcon (client)", () => {
         "data-dyn": "yes",
         fallback: null,
         ref,
-      })
+      }),
     );
 
     await waitFor(() => {
@@ -78,9 +78,12 @@ describe("DynamicIcon (client)", () => {
         href: "javascript:alert(1)",
         color: "url(https://example.com/stroke.svg#x)",
         fill: "url(https://example.com/paint.svg#x)",
-        style: { color: "red", backgroundImage: "url(https://example.com/track.png)" },
+        style: {
+          color: "red",
+          backgroundImage: "url(https://example.com/track.png)",
+        },
         "data-dyn": "yes",
-      })
+      }),
     );
     await waitFor(() => {
       expect(container.querySelector("svg")).not.toBeNull();
@@ -99,29 +102,40 @@ describe("DynamicIcon (client)", () => {
       createElement(
         VadivamProvider,
         { color: "url(https://example.com/stroke.svg#x)" },
-        createElement(DynamicIcon, { name: "activity", fallback: null })
-      )
+        createElement(DynamicIcon, { name: "activity", fallback: null }),
+      ),
     );
     await waitFor(() => {
       expect(container.querySelector("svg")).not.toBeNull();
     });
-    expect(container.querySelector("svg").getAttribute("stroke")).toBe("currentColor");
+    expect(container.querySelector("svg").getAttribute("stroke")).toBe(
+      "currentColor",
+    );
   });
 
   test("keeps a safe color inherited from VadivamProvider", async () => {
     const { container } = render(
-      createElement(VadivamProvider, { color: "purple" }, createElement(DynamicIcon, { name: "activity", fallback: null }))
+      createElement(
+        VadivamProvider,
+        { color: "purple" },
+        createElement(DynamicIcon, { name: "activity", fallback: null }),
+      ),
     );
     await waitFor(() => {
       expect(container.querySelector("svg")).not.toBeNull();
     });
-    expect(container.querySelector("svg").getAttribute("stroke")).toBe("purple");
+    expect(container.querySelector("svg").getAttribute("stroke")).toBe(
+      "purple",
+    );
   });
 
   test("renders the fallback for inherited object keys", () => {
     for (const name of ["constructor", "toString", "__proto__"]) {
       const { container, unmount } = render(
-        createElement(DynamicIcon, { name, fallback: createElement("span", { "data-testid": "fb" }) })
+        createElement(DynamicIcon, {
+          name,
+          fallback: createElement("span", { "data-testid": "fb" }),
+        }),
       );
       expect(container.querySelector('[data-testid="fb"]')).not.toBeNull();
       unmount();

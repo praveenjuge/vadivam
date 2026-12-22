@@ -29,7 +29,16 @@ const indexExports = (icons) => [
   { from: "./createVadivamIcon.js", values: ["createVadivamIcon"] },
   { from: "./icons.js", values: ["icons"] },
   { from: "./Icon.js", types: ["IconProps"] },
-  { from: "./types.js", types: ["IconName", "IconNode", "SVGElementType", "VadivamIcon", "VadivamProps"] },
+  {
+    from: "./types.js",
+    types: [
+      "IconName",
+      "IconNode",
+      "SVGElementType",
+      "VadivamIcon",
+      "VadivamProps",
+    ],
+  },
 ];
 
 export const apiExports = exportedNames(indexExports([]));
@@ -43,12 +52,32 @@ export async function build({ iconsByStyle, directory }) {
 
 async function buildQwikEntry(dist, icons, style) {
   const shared = style.shared;
-  const strokeProps = style.stroked ? `strokeWidth = ${defaultStrokeWidth}, absoluteStrokeWidth = false, ` : "strokeWidth: _strokeWidth, absoluteStrokeWidth: _absoluteStrokeWidth, ";
-  const paint = objectEntries(paintBindings(style, { color: "sanitizePaint(color)", strokeWidth: "strokeWidth", size: "size", absolute: "absoluteStrokeWidth" }));
+  const strokeProps = style.stroked
+    ? `strokeWidth = ${defaultStrokeWidth}, absoluteStrokeWidth = false, `
+    : "strokeWidth: _strokeWidth, absoluteStrokeWidth: _absoluteStrokeWidth, ";
+  const paint = objectEntries(
+    paintBindings(style, {
+      color: "sanitizePaint(color)",
+      strokeWidth: "strokeWidth",
+      size: "size",
+      absolute: "absoluteStrokeWidth",
+    }),
+  );
   // PublicProps accepts plain functions, which the Qwik optimizer makes QRLs.
-  await write(dist, "types.d.ts", `import type { FunctionComponent, PropsOf, PublicProps } from "@qwik.dev/core";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends Omit<PropsOf<"svg">, "color" | "size"${style.stroked ? "" : ' | "stroke-width"'}> { size?: string | number; color?: string;${strokePropTypes(style)} title?: string; }\nexport type VadivamIcon = FunctionComponent<PublicProps<VadivamProps>>;\nexport type IconName = ${iconNameType(icons)};\n`);
-  await write(dist, "defaultAttributes.js", `export default ${defaultAttributesSource(style)};\n`);
-  await write(dist, "IconBase.js", `import { jsx } from "@qwik.dev/core";
+  await write(
+    dist,
+    "types.d.ts",
+    `import type { FunctionComponent, PropsOf, PublicProps } from "@qwik.dev/core";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends Omit<PropsOf<"svg">, "color" | "size"${style.stroked ? "" : ' | "stroke-width"'}> { size?: string | number; color?: string;${strokePropTypes(style)} title?: string; }\nexport type VadivamIcon = FunctionComponent<PublicProps<VadivamProps>>;\nexport type IconName = ${iconNameType(icons)};\n`,
+  );
+  await write(
+    dist,
+    "defaultAttributes.js",
+    `export default ${defaultAttributesSource(style)};\n`,
+  );
+  await write(
+    dist,
+    "IconBase.js",
+    `import { jsx } from "@qwik.dev/core";
 import defaultAttributes from "./defaultAttributes.js";
 import { sanitizePaint, sanitizeRootAttributes } from "${shared}runtimePolicy.js";
 
@@ -85,18 +114,59 @@ export function IconBase({ color, size = ${defaultSize}, ${strokeProps}children,
     children: [title ? jsx("title", { children: title }) : null, ...iconNode.map(([tag, attrs]) => jsx(tag, attrs)), children],
   });
 }
-`);
-  await write(dist, "Icon.js", `import { IconBase } from "./IconBase.js";\nimport { sanitizeIconNode } from "${shared}runtimePolicy.js";\nexport function Icon({ iconNode, ...props }) { return IconBase({ ...props, iconNode: sanitizeIconNode(iconNode) }); }\nexport default Icon;\n`);
-  await write(dist, "Icon.d.ts", `import type { IconNode, VadivamProps } from "./types.js";\nexport interface IconProps extends VadivamProps { iconNode: IconNode; name?: string; }\nexport declare function Icon(props: IconProps): import("@qwik.dev/core").JSXOutput;\nexport default Icon;\n`);
-  await write(dist, "createVadivamIcon.js", `import { Icon } from "./Icon.js";\nexport function createVadivamIcon(name, iconNode) { return (props) => Icon({ ...props, name, iconNode }); }\nexport default createVadivamIcon;\n`);
-  await write(dist, "createVadivamIcon.d.ts", `import type { IconNode, VadivamIcon } from "./types.js";\nexport declare function createVadivamIcon(name: string, iconNode: IconNode): VadivamIcon;\nexport default createVadivamIcon;\n`);
+`,
+  );
+  await write(
+    dist,
+    "Icon.js",
+    `import { IconBase } from "./IconBase.js";\nimport { sanitizeIconNode } from "${shared}runtimePolicy.js";\nexport function Icon({ iconNode, ...props }) { return IconBase({ ...props, iconNode: sanitizeIconNode(iconNode) }); }\nexport default Icon;\n`,
+  );
+  await write(
+    dist,
+    "Icon.d.ts",
+    `import type { IconNode, VadivamProps } from "./types.js";\nexport interface IconProps extends VadivamProps { iconNode: IconNode; name?: string; }\nexport declare function Icon(props: IconProps): import("@qwik.dev/core").JSXOutput;\nexport default Icon;\n`,
+  );
+  await write(
+    dist,
+    "createVadivamIcon.js",
+    `import { Icon } from "./Icon.js";\nexport function createVadivamIcon(name, iconNode) { return (props) => Icon({ ...props, name, iconNode }); }\nexport default createVadivamIcon;\n`,
+  );
+  await write(
+    dist,
+    "createVadivamIcon.d.ts",
+    `import type { IconNode, VadivamIcon } from "./types.js";\nexport declare function createVadivamIcon(name: string, iconNode: IconNode): VadivamIcon;\nexport default createVadivamIcon;\n`,
+  );
   for (const icon of icons) {
-    await write(dist, `icons/${icon.name}.js`, `import { IconBase } from "../IconBase.js";\nexport const __iconNode = ${iconNode(icon)};\nexport default function ${icon.componentName}(props) { return IconBase({ ...props, name: "${icon.name}", iconNode: __iconNode }); }\n`);
-    await write(dist, `icons/${icon.name}.d.ts`, `import type { IconNode, VadivamIcon } from "../types.js";\nexport declare const __iconNode: IconNode;\ndeclare const icon: VadivamIcon;\nexport default icon;\n`);
+    await write(
+      dist,
+      `icons/${icon.name}.js`,
+      `import { IconBase } from "../IconBase.js";\nexport const __iconNode = ${iconNode(icon)};\nexport default function ${icon.componentName}(props) { return IconBase({ ...props, name: "${icon.name}", iconNode: __iconNode }); }\n`,
+    );
+    await write(
+      dist,
+      `icons/${icon.name}.d.ts`,
+      `import type { IconNode, VadivamIcon } from "../types.js";\nexport declare const __iconNode: IconNode;\ndeclare const icon: VadivamIcon;\nexport default icon;\n`,
+    );
   }
-  await write(dist, "icons.js", `${iconImports(icons)}\nexport const icons = {\n${iconRegistryEntries(icons)}\n};\nexport default icons;\n`);
-  await write(dist, "icons.d.ts", `import type { VadivamIcon } from "./types.js";\nexport declare const icons: {\n${iconRegistryTypes(icons, "VadivamIcon")}\n};\nexport default icons;\n`);
-  await write(dist, "icons/index.js", `${iconExports(icons, { prefix: "./" })}\n`);
-  await write(dist, "icons/index.d.ts", `${iconExports(icons, { prefix: "./" })}\n`);
+  await write(
+    dist,
+    "icons.js",
+    `${iconImports(icons)}\nexport const icons = {\n${iconRegistryEntries(icons)}\n};\nexport default icons;\n`,
+  );
+  await write(
+    dist,
+    "icons.d.ts",
+    `import type { VadivamIcon } from "./types.js";\nexport declare const icons: {\n${iconRegistryTypes(icons, "VadivamIcon")}\n};\nexport default icons;\n`,
+  );
+  await write(
+    dist,
+    "icons/index.js",
+    `${iconExports(icons, { prefix: "./" })}\n`,
+  );
+  await write(
+    dist,
+    "icons/index.d.ts",
+    `${iconExports(icons, { prefix: "./" })}\n`,
+  );
   await writeExports(dist, "index", indexExports(icons));
 }

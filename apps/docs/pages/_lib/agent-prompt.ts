@@ -1,10 +1,19 @@
-import { frameworks, registryNames, siteUrl } from "../../../../scripts/packages.mjs";
+import {
+  frameworks,
+  registryNames,
+  siteUrl,
+} from "../../../../scripts/packages.mjs";
 import { mcpRoute } from "../../worker/routes.mjs";
 
-const packageLines = frameworks.map(({ label, title, packageName, peers = [], registry }) => {
-  const source = registry === "npm" ? "" : ` from ${registryNames[registry as keyof typeof registryNames]}`;
-  return `   - ${title ?? label}: ${[packageName, ...peers].join(" and ")}${source}`;
-});
+const packageLines = frameworks.map(
+  ({ label, title, packageName, peers = [], registry }) => {
+    const source =
+      registry === "npm"
+        ? ""
+        : ` from ${registryNames[registry as keyof typeof registryNames]}`;
+    return `   - ${title ?? label}: ${[packageName, ...peers].join(" and ")}${source}`;
+  },
+);
 const mcpUrl = `${siteUrl}${mcpRoute}`;
 
 export const agentPrompt = `Set up Vadivam icons in this project (${siteUrl}).

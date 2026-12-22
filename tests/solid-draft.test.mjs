@@ -1,22 +1,43 @@
 import { describe, expect, test } from "bun:test";
-import { draftSolid, solidPath, solidSvg, spliceCorner } from "../scripts/solid-draft.mjs";
+import {
+  draftSolid,
+  solidPath,
+  solidSvg,
+  spliceCorner,
+} from "../scripts/solid-draft.mjs";
 import { area, loadPathKit, toPathData } from "../scripts/skia-path.mjs";
 import { svgPathData } from "../scripts/icon-styles.mjs";
 import { readIcons } from "../scripts/icon-source.mjs";
 import hints from "../metadata/solid-hints.json";
 
 const PK = await loadPathKit();
-const outlines = new Map((await readIcons()).map(({ name, svg }) => [name, svg]));
+const outlines = new Map(
+  (await readIcons()).map(({ name, svg }) => [name, svg]),
+);
 const outline = (name) => svgPathData(outlines.get(name));
 const inkCircle = Math.PI * 11 ** 2;
 const coverage = (drafted, [x, y]) => {
-  const square = PK.FromSVGString(`M${x - 0.5} ${y - 0.5}h1v1h-1z`).transform(64, 0, 0, 0, 64, 0, 0, 0, 1);
+  const square = PK.FromSVGString(`M${x - 0.5} ${y - 0.5}h1v1h-1z`).transform(
+    64,
+    0,
+    0,
+    0,
+    64,
+    0,
+    0,
+    0,
+    1,
+  );
   return area(PK.MakeFromOp(drafted, square, PK.PathOp.INTERSECT));
 };
 const ink = (d, width) =>
   PK.FromSVGString(d)
     .transform(64, 0, 0, 0, 64, 0, 0, 0, 1)
-    .stroke({ width: width * 64, join: PK.StrokeJoin.ROUND, cap: PK.StrokeCap.ROUND })
+    .stroke({
+      width: width * 64,
+      join: PK.StrokeJoin.ROUND,
+      cap: PK.StrokeCap.ROUND,
+    })
     .simplify();
 
 describe("solid drafts", () => {
@@ -36,17 +57,33 @@ describe("solid drafts", () => {
     const off = draftSolid(PK, outline("circle-off"), { base });
     expect(area(off)).toBeLessThan(area(base) - 20);
     const saved = solidPath(PK, solidSvg(toPathData(base)));
-    expect(area(draftSolid(PK, outline("circle-off"), { base: saved }))).toBeCloseTo(area(off), 0);
+    expect(
+      area(draftSolid(PK, outline("circle-off"), { base: saved })),
+    ).toBeCloseTo(area(off), 0);
   });
 
   test("reads a saved base's overlapping elements as one filled area", () => {
-    const svg = solidSvg("M4 4h10v10H4z").replace("\n</svg>", '\n<path d="M10 10h10v10H10z"/>\n</svg>');
+    const svg = solidSvg("M4 4h10v10H4z").replace(
+      "\n</svg>",
+      '\n<path d="M10 10h10v10H10z"/>\n</svg>',
+    );
     const base = solidPath(PK, svg);
     expect(area(base)).toBeCloseTo(184, 1);
-    expect(area(solidPath(PK, svg.replace('<path d="M10 10h10v10H10z"/>', '<rect x="10" y="10" width="10" height="10"/>')))).toBeCloseTo(184, 1);
+    expect(
+      area(
+        solidPath(
+          PK,
+          svg.replace(
+            '<path d="M10 10h10v10H10z"/>',
+            '<rect x="10" y="10" width="10" height="10"/>',
+          ),
+        ),
+      ),
+    ).toBeCloseTo(184, 1);
     const off = draftSolid(PK, ["M2 2l20 20"], { base });
     const clearance = ink("M2 2l20 20", 6.5);
-    const outside = (path) => area(PK.MakeFromOp(path, clearance, PK.PathOp.DIFFERENCE));
+    const outside = (path) =>
+      area(PK.MakeFromOp(path, clearance, PK.PathOp.DIFFERENCE));
     expect(outside(off)).toBeCloseTo(outside(base), 1);
   });
 
@@ -54,23 +91,33 @@ describe("solid drafts", () => {
     const square = "M4 4h16v16H4z";
     const alone = area(draftSolid(PK, [square]));
     expect(area(draftSolid(PK, [square, "M8 12h8"]))).toBeLessThan(alone - 10);
-    expect(area(draftSolid(PK, [square, "M8 12h8"], { hints: { drop: [1] } }))).toBeCloseTo(alone, 0);
+    expect(
+      area(draftSolid(PK, [square, "M8 12h8"], { hints: { drop: [1] } })),
+    ).toBeCloseTo(alone, 0);
   });
 
   test("draws a badge in a shape's gap in front of it with a gap", () => {
     const drafted = draftSolid(PK, outline("file-check-corner"));
     const check = "M4 18.25l2.5 2.5s2.5-3.5 4.5-4.5";
     const checkInk = ink(check, 2.5);
-    expect(area(PK.MakeFromOp(checkInk, drafted, PK.PathOp.DIFFERENCE))).toBeLessThan(0.5);
+    expect(
+      area(PK.MakeFromOp(checkInk, drafted, PK.PathOp.DIFFERENCE)),
+    ).toBeLessThan(0.5);
     const ring = PK.MakeFromOp(ink(check, 6), checkInk, PK.PathOp.DIFFERENCE);
-    expect(area(PK.MakeFromOp(ring, drafted, PK.PathOp.INTERSECT))).toBeLessThan(1);
+    expect(
+      area(PK.MakeFromOp(ring, drafted, PK.PathOp.INTERSECT)),
+    ).toBeLessThan(1);
   });
 
   test("trims a loose line back from a fill instead of cutting the fill", () => {
     const square = "M4 4h10v10H4z";
     const alone = area(draftSolid(PK, [square]));
     const withLine = draftSolid(PK, [square, "M17 4v10"]);
-    const squareOnly = PK.MakeFromOp(withLine, solidPath(PK, solidSvg("M2 2h13.5v14H2z")), PK.PathOp.INTERSECT);
+    const squareOnly = PK.MakeFromOp(
+      withLine,
+      solidPath(PK, solidSvg("M2 2h13.5v14H2z")),
+      PK.PathOp.INTERSECT,
+    );
     expect(area(squareOnly)).toBeCloseTo(alone, 0);
     expect(area(withLine)).toBeGreaterThan(alone + 10);
   });
@@ -123,7 +170,10 @@ describe("solid drafts", () => {
   });
 
   test("writes conic arcs as cubics that keep the shape", () => {
-    const circle = solidPath(PK, solidSvg("M1 12a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"));
+    const circle = solidPath(
+      PK,
+      solidSvg("M1 12a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"),
+    );
     expect(circle.toCmds().some(([verb]) => verb === 3)).toBe(true);
     const redrawn = solidPath(PK, solidSvg(toPathData(circle)));
     expect(Math.abs(area(redrawn) - area(circle))).toBeLessThan(0.2);

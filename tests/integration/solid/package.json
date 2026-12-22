@@ -2,7 +2,17 @@
   "name": "vadivam-integration-solid",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "tsc --noEmit", "build": "vite build" },
-  "dependencies": { "solid-js": "1.9.18", "vadivam-solid": "file:../../../packages/vadivam-solid" },
-  "devDependencies": { "typescript": "7.1.2", "vite": "8.4.5", "vite-plugin-solid": "2.11.17" }
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "solid-js": "1.9.18",
+    "vadivam-solid": "file:../../../packages/vadivam-solid"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vite-plugin-solid": "2.11.17"
+  }
 }

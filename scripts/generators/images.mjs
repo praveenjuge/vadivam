@@ -108,4 +108,3 @@ export async function buildOg() {
     `Wrote ${path.relative(root, ogPath)} (${icons.length} unique icons, ${tiles.length} tiles, ${width * pixelRatio}x${height * pixelRatio}).`,
   );
 }
-

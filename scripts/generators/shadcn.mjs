@@ -23,9 +23,18 @@ function baseComponentSource(style) {
   const bindings = [
     ["width", "size"],
     ["height", "size"],
-    ...paintBindings(style, { color: "color", strokeWidth: "strokeWidth", size: "size", absolute: "absoluteStrokeWidth" }),
+    ...paintBindings(style, {
+      color: "color",
+      strokeWidth: "strokeWidth",
+      size: "size",
+      absolute: "absoluteStrokeWidth",
+    }),
   ];
-  const helpers = [mergeClassesSource, isLabelledSource, ...(style.stroked ? [scaledStrokeWidthSource] : [])]
+  const helpers = [
+    mergeClassesSource,
+    isLabelledSource,
+    ...(style.stroked ? [scaledStrokeWidthSource] : []),
+  ]
     .map((source) => `${source({ typeScript: true })}\n`)
     .join("");
   return `import type * as React from "react";
@@ -69,7 +78,9 @@ function jsxElement([tag, attrs]) {
     .map(([name, value]) => {
       const text = String(value);
       if (!/^[a-z][a-zA-Z0-9]*$/.test(name) || /["{}<>\\]/.test(text)) {
-        throw new Error(`Unsafe ${tag} attribute for the shadcn registry: ${name}`);
+        throw new Error(
+          `Unsafe ${tag} attribute for the shadcn registry: ${name}`,
+        );
       }
       return ` ${name}="${text}"`;
     })
@@ -79,7 +90,9 @@ function jsxElement([tag, attrs]) {
 
 function iconComponentSource(icon) {
   const { componentName, name } = icon;
-  const children = icon.iconNode.map((node) => `      ${jsxElement(node)}`).join("\n");
+  const children = icon.iconNode
+    .map((node) => `      ${jsxElement(node)}`)
+    .join("\n");
   return `import { VadivamIcon, type VadivamIconProps } from "./${baseItemName}";
 
 export function ${componentName}(props: VadivamIconProps) {
@@ -130,7 +143,9 @@ export function iconItem(icon, { baseUrl = siteUrl, style = "outline" } = {}) {
     description: `${icon.componentName} icon from Vadivam, a 24px ${style} icon set.${tags}`,
     author,
     registryDependencies: [shadcnItemUrl(baseItemName, baseUrl, style)],
-    files: [componentFile(icon.name, iconComponentSource(icon), styleOf(style))],
+    files: [
+      componentFile(icon.name, iconComponentSource(icon), styleOf(style)),
+    ],
     categories: icon.categories,
     meta: { tags: icon.tags, lucide: icon.name },
     docs: `Preview and other formats: ${siteUrl}/icons/${icon.name}`,
@@ -140,10 +155,15 @@ export function iconItem(icon, { baseUrl = siteUrl, style = "outline" } = {}) {
 export function registryItems(icons, options = {}) {
   for (const icon of icons) {
     if (icon.name === baseItemName || icon.name === "registry") {
-      throw new Error(`Icon name collides with a shadcn registry file: ${icon.name}`);
+      throw new Error(
+        `Icon name collides with a shadcn registry file: ${icon.name}`,
+      );
     }
   }
-  return [baseItem(styleOf(options.style)), ...icons.map((icon) => iconItem(icon, options))];
+  return [
+    baseItem(styleOf(options.style)),
+    ...icons.map((icon) => iconItem(icon, options)),
+  ];
 }
 
 /** The shadcn directory's rules want no file contents in the index. */
@@ -166,9 +186,15 @@ export async function buildShadcnRegistry(iconsByStyle, outDir, options = {}) {
     const directory = path.join(outDir, style.entryDirectory);
     const items = registryItems(icons, { ...options, style: style.id });
     await $`rm -rf ${directory}`;
-    await Bun.write(path.join(directory, "registry.json"), `${JSON.stringify(registryIndex(items, style))}\n`);
+    await Bun.write(
+      path.join(directory, "registry.json"),
+      `${JSON.stringify(registryIndex(items, style))}\n`,
+    );
     for (const item of items) {
-      await Bun.write(path.join(directory, `${item.name}.json`), `${JSON.stringify(item, null, 2)}\n`);
+      await Bun.write(
+        path.join(directory, `${item.name}.json`),
+        `${JSON.stringify(item, null, 2)}\n`,
+      );
     }
   }
 }

@@ -1,7 +1,10 @@
 {
   "name": "vadivam-integration-angular",
   "private": true,
-  "scripts": { "typecheck": "ng build --configuration development", "build": "ng build --configuration production" },
+  "scripts": {
+    "typecheck": "ng build --configuration development",
+    "build": "ng build --configuration production"
+  },
   "dependencies": {
     "@angular/common": "22.3.4",
     "@angular/compiler": "22.3.4",
@@ -12,5 +15,10 @@
     "vadivam-angular": "file:../../../packages/vadivam-angular",
     "zone.js": "0.16.4"
   },
-  "devDependencies": { "@angular/build": "22.3.2", "@angular/cli": "22.3.2", "@angular/compiler-cli": "22.3.4", "typescript": "6.0.3" }
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "typescript": "6.0.3"
+  }
 }

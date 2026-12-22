@@ -2,7 +2,16 @@
   "name": "vadivam-integration-lit",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "tsc --noEmit", "build": "vite build" },
-  "dependencies": { "lit": "3.3.3", "vadivam-lit": "file:../../../packages/vadivam-lit" },
-  "devDependencies": { "typescript": "7.1.2", "vite": "8.4.5" }
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "lit": "3.3.3",
+    "vadivam-lit": "file:../../../packages/vadivam-lit"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
 }

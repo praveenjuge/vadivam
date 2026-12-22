@@ -7,13 +7,16 @@ import {
 
 describe("decodeStringLiteral", () => {
   test("decodes a template-literal JSON payload", () => {
-    const source = 'const a=JSON.parse(`{"icons":[{"name":"x","note":"a\\`b\\$c"}]}`);';
+    const source =
+      'const a=JSON.parse(`{"icons":[{"name":"x","note":"a\\`b\\$c"}]}`);';
     const decoded = decodeStringLiteral(source.match(/`.*`/s)[0]);
-    expect(JSON.parse(decoded)).toEqual({ icons: [{ name: "x", note: "a`b$c" }] });
+    expect(JSON.parse(decoded)).toEqual({
+      icons: [{ name: "x", note: "a`b$c" }],
+    });
   });
 
   test("rejects template substitutions", () => {
-    const source = "`{\"icons\":[${icons}]}`";
+    const source = '`{"icons":[${icons}]}`';
     expect(() => decodeStringLiteral(source)).toThrow(
       "Unsupported template substitution in Lucide data",
     );
@@ -68,8 +71,13 @@ describe("rankLucideIcons", () => {
   });
 
   test("throws when more than the threshold of icons are unlisted", () => {
-    const names = Array.from({ length: MAX_UNLISTED_ICONS + 1 }, (_, index) => `icon-${index}`);
-    expect(() => rankLucideIcons(names.slice(1), new Map(), new Map())).not.toThrow();
+    const names = Array.from(
+      { length: MAX_UNLISTED_ICONS + 1 },
+      (_, index) => `icon-${index}`,
+    );
+    expect(() =>
+      rankLucideIcons(names.slice(1), new Map(), new Map()),
+    ).not.toThrow();
     expect(() => rankLucideIcons(names, new Map(), new Map())).toThrow(
       `Lucide site is missing ${MAX_UNLISTED_ICONS + 1} canonical icons`,
     );

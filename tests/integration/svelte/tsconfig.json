@@ -1,1 +1,10 @@
-{ "extends": "$app/tsconfig", "include": ["src", "*"], "compilerOptions": { "allowJs": true, "checkJs": true, "strict": true, "moduleResolution": "Bundler" } }
+{
+  "extends": "$app/tsconfig",
+  "include": ["src", "*"],
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "moduleResolution": "Bundler"
+  }
+}

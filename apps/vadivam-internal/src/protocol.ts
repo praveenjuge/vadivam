@@ -29,9 +29,13 @@ export interface IconAuditSummary {
   rounded: number;
 }
 
-export type RenameReason = "format" | "deprecated" | "reordered" | "tag" | "spelling" | "similar";
+export type RenameReason =
+  "format" | "deprecated" | "reordered" | "tag" | "spelling" | "similar";
 
-export const EXACT_RENAME_REASONS: ReadonlySet<RenameReason> = new Set(["format", "deprecated"]);
+export const EXACT_RENAME_REASONS: ReadonlySet<RenameReason> = new Set([
+  "format",
+  "deprecated",
+]);
 
 export const MAX_SVG_FILES = 2_000;
 export const MAX_SVG_LENGTH = 100_000;
@@ -61,15 +65,41 @@ export type PluginToUiMessage =
   | { type: "loading" }
   | { type: "settings"; settings: PluginSettings }
   | { type: "page"; page: PageStatus }
-  | { type: "library-synced"; count: number; created: boolean; added: number; retained: number }
-  | { type: "catalog"; progress: CatalogProgress; candidates: LucideIconRanking[]; scan: boolean }
+  | {
+      type: "library-synced";
+      count: number;
+      created: boolean;
+      added: number;
+      retained: number;
+    }
+  | {
+      type: "catalog";
+      progress: CatalogProgress;
+      candidates: LucideIconRanking[];
+      scan: boolean;
+    }
   | { type: "generated"; names: string[] }
   | { type: "arranged"; count: number; columns: number; rows: number }
-  | { type: "replaced"; replaced: ReplacedIcon[]; added: ReplacedIcon[]; skipped: SkippedSvg[] }
+  | {
+      type: "replaced";
+      replaced: ReplacedIcon[];
+      added: ReplacedIcon[];
+      skipped: SkippedSvg[];
+    }
   | { type: "rename-ideas"; icons: RenameSuggestion[]; renamed: number }
   | { type: "audit"; summary: IconAuditSummary; issues: IconAuditIssue[] }
-  | { type: "remote-checked"; source: RemoteSource; version: string; missing: string[] }
-  | { type: "remote-added"; version: string; added: string[]; failed: RemoteFailure[] }
+  | {
+      type: "remote-checked";
+      source: RemoteSource;
+      version: string;
+      missing: string[];
+    }
+  | {
+      type: "remote-added";
+      version: string;
+      added: string[];
+      failed: RemoteFailure[];
+    }
   | { type: "error"; message: string };
 
 export type UiToPluginMessage =

@@ -4,7 +4,12 @@ import { $ } from "bun";
 import { openSync } from "fontkit";
 import { icons as manifest } from "vadivam/manifest";
 import { asArray, root, validateIconName } from "../scripts/icon-source.mjs";
-import { canvasAttributes, packagePath, styles, svgElementTypes } from "../scripts/icon-styles.mjs";
+import {
+  canvasAttributes,
+  packagePath,
+  styles,
+  svgElementTypes,
+} from "../scripts/icon-styles.mjs";
 import {
   allocateFontCodepoints,
   buildStaticAssets,
@@ -21,25 +26,34 @@ const packageRoot = path.join(root, "packages/vadivam");
 const packageDist = path.join(packageRoot, "dist");
 const registry = await readFontCodepoints(fontCodepointsPath);
 const currentNames = new Set(manifest.map(({ name }) => name));
-const retiredNames = Object.keys(registry).filter((name) => !currentNames.has(name));
+const retiredNames = Object.keys(registry).filter(
+  (name) => !currentNames.has(name),
+);
 
 async function spriteSymbols(style) {
-  const sprite = await Bun.file(path.join(packageRoot, packagePath(style, "sprite.svg"))).text();
+  const sprite = await Bun.file(
+    path.join(packageRoot, packagePath(style, "sprite.svg")),
+  ).text();
   expect(sprite).not.toMatch(/<(?:script|style|foreignObject|image|use)\b/i);
   const parsed = Bun.XML.parse(sprite);
-  return new Map(asArray(parsed.svg.symbol).map((symbol) => [symbol["@id"], symbol]));
+  return new Map(
+    asArray(parsed.svg.symbol).map((symbol) => [symbol["@id"], symbol]),
+  );
 }
 
 function cssCodepoints(css) {
   return Object.fromEntries(
-    [...css.matchAll(/\.vadivam-icon-([a-z0-9-]+)::before\s*\{\s*content:\s*"\\([0-9a-f]+)"/g)].map(([, name, hex]) => [
-      name,
-      Number.parseInt(hex, 16),
-    ]),
+    [
+      ...css.matchAll(
+        /\.vadivam-icon-([a-z0-9-]+)::before\s*\{\s*content:\s*"\\([0-9a-f]+)"/g,
+      ),
+    ].map(([, name, hex]) => [name, Number.parseInt(hex, 16)]),
   );
 }
 
-const expectedCodepoints = Object.fromEntries(manifest.map(({ name }) => [name, registry[name]]));
+const expectedCodepoints = Object.fromEntries(
+  manifest.map(({ name }) => [name, registry[name]]),
+);
 
 describe("static SVG assets", () => {
   test("exports every canonical SVG as an exact string", async () => {
@@ -59,27 +73,43 @@ describe("static SVG assets", () => {
         font: import.meta.resolve("vadivam/font/vadivam.woff2"),
       }));
     `;
-    const resolved = await $`node --input-type=module --eval ${script}`.cwd(root).json();
-    expect(resolved.activity).toBe(manifest.find(({ name }) => name === "activity").svg);
+    const resolved = await $`node --input-type=module --eval ${script}`
+      .cwd(root)
+      .json();
+    expect(resolved.activity).toBe(
+      manifest.find(({ name }) => name === "activity").svg,
+    );
     expect(resolved.sprite).toEndWith("/packages/vadivam/dist/sprite.svg");
     expect(resolved.css).toEndWith("/packages/vadivam/dist/font/vadivam.css");
-    expect(resolved.font).toEndWith("/packages/vadivam/dist/font/vadivam.woff2");
+    expect(resolved.font).toEndWith(
+      "/packages/vadivam/dist/font/vadivam.woff2",
+    );
   });
 
   test("builds a complete, safe sprite with matching geometry", async () => {
     const symbols = await spriteSymbols(styles.outline);
     expect(symbols.size).toBe(manifest.length);
     for (const icon of manifest) {
-      const symbol = symbols.get(`${styles.outline.spriteIdPrefix}${icon.name}`);
+      const symbol = symbols.get(
+        `${styles.outline.spriteIdPrefix}${icon.name}`,
+      );
       expect(symbol?.["@viewBox"]).toBe(canvasAttributes.viewBox);
-      const geometryCount = svgElementTypes.reduce((count, tag) => count + asArray(symbol?.[tag]).length, 0);
+      const geometryCount = svgElementTypes.reduce(
+        (count, tag) => count + asArray(symbol?.[tag]).length,
+        0,
+      );
       expect(geometryCount).toBe(icon.iconNode.length);
     }
   });
 
   test("rejects icon names that are unsafe in paths, CSS, or IDs", () => {
     expect(() => validateIconName("activity")).not.toThrow();
-    for (const name of ["Activity", "../activity", "activity icon", 'activity"']) {
+    for (const name of [
+      "Activity",
+      "../activity",
+      "activity icon",
+      'activity"',
+    ]) {
       expect(() => validateIconName(name)).toThrow("lowercase kebab-case");
     }
   });
@@ -97,18 +127,31 @@ describe("font codepoints", () => {
   });
 
   test("fails clearly for missing, duplicate, and invalid codepoints", () => {
-    expect(() => validateFontCodepoints([{ name: "activity" }], {})).toThrow("icons:font-codepoints");
+    expect(() => validateFontCodepoints([{ name: "activity" }], {})).toThrow(
+      "icons:font-codepoints",
+    );
     expect(() =>
-      validateFontCodepoints([{ name: "activity" }], { activity: privateUseStart, search: privateUseStart }),
+      validateFontCodepoints([{ name: "activity" }], {
+        activity: privateUseStart,
+        search: privateUseStart,
+      }),
     ).toThrow("already allocated");
-    expect(() => validateFontCodepoints([{ name: "activity" }], { activity: 65 })).toThrow("Private Use Area");
+    expect(() =>
+      validateFontCodepoints([{ name: "activity" }], { activity: 65 }),
+    ).toThrow("Private Use Area");
   });
 
   test("appends new allocations without reusing reserved entries", async () => {
     await using directory = await temporaryDirectory();
     const fixturePath = path.join(directory.path, "codepoints.json");
-    await Bun.write(fixturePath, `${JSON.stringify({ activity: privateUseStart, removed: privateUseStart + 2 })}\n`);
-    await allocateFontCodepoints([{ name: "activity" }, { name: "search" }], fixturePath);
+    await Bun.write(
+      fixturePath,
+      `${JSON.stringify({ activity: privateUseStart, removed: privateUseStart + 2 })}\n`,
+    );
+    await allocateFontCodepoints(
+      [{ name: "activity" }, { name: "search" }],
+      fixturePath,
+    );
     expect(await readFontCodepoints(fixturePath)).toEqual({
       activity: privateUseStart,
       removed: privateUseStart + 2,
@@ -120,9 +163,19 @@ describe("font codepoints", () => {
     const baseline = await fontCacheKey(manifest, registry, root);
     expect(await fontCacheKey(manifest, registry, root)).toBe(baseline);
     expect(
-      await fontCacheKey([{ ...manifest[0], svg: `${manifest[0].svg} ` }, ...manifest.slice(1)], registry, root),
+      await fontCacheKey(
+        [{ ...manifest[0], svg: `${manifest[0].svg} ` }, ...manifest.slice(1)],
+        registry,
+        root,
+      ),
     ).not.toBe(baseline);
-    expect(await fontCacheKey(manifest, { ...registry, [manifest[0].name]: privateUseEnd }, root)).not.toBe(baseline);
+    expect(
+      await fontCacheKey(
+        manifest,
+        { ...registry, [manifest[0].name]: privateUseEnd },
+        root,
+      ),
+    ).not.toBe(baseline);
   });
 });
 
@@ -130,9 +183,19 @@ describe("WOFF2 font", () => {
   test("rebuilds every static asset deterministically", async () => {
     await using scratch = await temporaryDirectory();
     const outputDirectory = scratch.path;
-    await buildStaticAssets(manifest, { iconsDirectory: path.join(root, "icons"), outputDirectory });
-    for (const asset of ["sprite.svg", "font/vadivam.css", "font/vadivam.woff2", "strings/activity.js"]) {
-      expect(await Bun.file(path.join(outputDirectory, asset)).bytes()).toEqual(await Bun.file(path.join(packageDist, asset)).bytes());
+    await buildStaticAssets(manifest, {
+      iconsDirectory: path.join(root, "icons"),
+      outputDirectory,
+    });
+    for (const asset of [
+      "sprite.svg",
+      "font/vadivam.css",
+      "font/vadivam.woff2",
+      "strings/activity.js",
+    ]) {
+      expect(await Bun.file(path.join(outputDirectory, asset)).bytes()).toEqual(
+        await Bun.file(path.join(packageDist, asset)).bytes(),
+      );
     }
   });
 
@@ -147,13 +210,21 @@ describe("WOFF2 font", () => {
       expect(glyphId).toBeGreaterThan(0);
       const geometry = JSON.stringify(
         icon.iconNode
-          .map(([tag, attrs]) => [tag, Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== "key"))])
-          .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
+          .map(([tag, attrs]) => [
+            tag,
+            Object.fromEntries(
+              Object.entries(attrs).filter(([name]) => name !== "key"),
+            ),
+          ])
+          .sort((left, right) =>
+            JSON.stringify(left).localeCompare(JSON.stringify(right)),
+          ),
       );
       expect(glyphGeometries.get(glyphId) ?? geometry).toBe(geometry);
       glyphGeometries.set(glyphId, geometry);
     }
-    for (const name of retiredNames) expect(font.glyphForCodePoint(registry[name]).id).toBe(0);
+    for (const name of retiredNames)
+      expect(font.glyphForCodePoint(registry[name]).id).toBe(0);
     expect(font.numGlyphs).toBe(glyphGeometries.size + 1);
   });
 
@@ -174,7 +245,9 @@ describe("WOFF2 font", () => {
   test("ships a solid font on the same codepoints", async () => {
     const fontDirectory = path.join(packageDist, "font");
     const { font: solidFont } = styles.solid;
-    const css = await Bun.file(path.join(fontDirectory, "vadivam-solid.css")).text();
+    const css = await Bun.file(
+      path.join(fontDirectory, "vadivam-solid.css"),
+    ).text();
     expect(css).toContain('url("./vadivam-solid.woff2") format("woff2")');
     expect(css).toContain(`font-family: "${solidFont.fontFamily}"`);
     expect(css).toContain(`.${solidFont.baseClass} {`);
@@ -194,8 +267,12 @@ describe("solid static assets", () => {
     for (const icon of manifest) {
       const module = await import(`vadivam/solid/strings/${icon.name}`);
       expect(module.default).toBe(icon.solid.svg);
-      expect(symbols.get(`${styles.solid.spriteIdPrefix}${icon.name}`)?.["@viewBox"]).toBe(canvasAttributes.viewBox);
-      expect(await Bun.file(path.join(packageDist, icon.solid.svgPath)).text()).toBe(icon.solid.svg);
+      expect(
+        symbols.get(`${styles.solid.spriteIdPrefix}${icon.name}`)?.["@viewBox"],
+      ).toBe(canvasAttributes.viewBox);
+      expect(
+        await Bun.file(path.join(packageDist, icon.solid.svgPath)).text(),
+      ).toBe(icon.solid.svg);
     }
   });
 });

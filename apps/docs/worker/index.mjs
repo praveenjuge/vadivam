@@ -7,7 +7,9 @@ import { mcpRoute } from "./routes.mjs";
 const renamed = new Map(Object.entries(renamedIcons()));
 
 function renamedIconRedirect(url) {
-  const current = renamed.get(url.pathname.match(/^\/icons\/([a-z0-9-]+)\/?$/)?.[1]);
+  const current = renamed.get(
+    url.pathname.match(/^\/icons\/([a-z0-9-]+)\/?$/)?.[1],
+  );
   if (!current) return null;
   const target = new URL(url);
   target.pathname = `/icons/${current}`;
@@ -39,14 +41,20 @@ async function handleMcp(request) {
   mcp ??= createVadivamHttpHandler();
   const response = await mcp.fetch(request);
   const headers = new Headers(response.headers);
-  for (const [name, value] of Object.entries(corsHeaders)) headers.set(name, value);
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  for (const [name, value] of Object.entries(corsHeaders))
+    headers.set(name, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
-    if (url.pathname === mcpRoute || url.pathname === `${mcpRoute}/`) return handleMcp(request);
+    if (url.pathname === mcpRoute || url.pathname === `${mcpRoute}/`)
+      return handleMcp(request);
     return renamedIconRedirect(url) ?? blume.fetch(request, env, context);
   },
 };

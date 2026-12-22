@@ -15,23 +15,40 @@ const NON_ICON_EXPORTS = new Set([
   "useVadivamContext",
 ]);
 
-const iconAliases = (icon) => [icon.componentName, `${icon.componentName}Icon`, `Vadivam${icon.componentName}`];
+const iconAliases = (icon) => [
+  icon.componentName,
+  `${icon.componentName}Icon`,
+  `Vadivam${icon.componentName}`,
+];
 
 describe("vadivam-react-native exports", () => {
   test("exports each icon under its three names and nothing unexpected", () => {
     const aliases = icons.flatMap(iconAliases);
-    expect(Object.keys(named).sort()).toEqual([...NON_ICON_EXPORTS, ...aliases].sort());
+    expect(Object.keys(named).sort()).toEqual(
+      [...NON_ICON_EXPORTS, ...aliases].sort(),
+    );
     expect(Object.keys(iconsBarrel).sort()).toEqual(aliases.sort());
   });
 
   // Metro does not tree-shake.
   test("a direct icon import reaches no other icon", async () => {
-    const { modules } = await bundle('export { default } from "vadivam-react-native/icons/activity";\n', {
-      external: ["react", "react-native-svg"],
-    });
-    const reached = modules.filter((file) => file.includes("vadivam-react-native/dist/"));
-    expect(reached.some((file) => file.endsWith("/icons/activity.js"))).toBe(true);
-    expect(reached.filter((file) => /\/(?:icons\/(?!activity\.js$)|index\.js$)/.test(file))).toEqual([]);
+    const { modules } = await bundle(
+      'export { default } from "vadivam-react-native/icons/activity";\n',
+      {
+        external: ["react", "react-native-svg"],
+      },
+    );
+    const reached = modules.filter((file) =>
+      file.includes("vadivam-react-native/dist/"),
+    );
+    expect(reached.some((file) => file.endsWith("/icons/activity.js"))).toBe(
+      true,
+    );
+    expect(
+      reached.filter((file) =>
+        /\/(?:icons\/(?!activity\.js$)|index\.js$)/.test(file),
+      ),
+    ).toEqual([]);
   });
 
   test.each(icons.map((icon) => [icon.name, icon]))(
@@ -49,8 +66,12 @@ describe("vadivam-react-native exports", () => {
       expect(alias.default).toBe(subpath.default);
       const keys = subpath.__iconNode.map(([, attrs]) => attrs.key);
       expect(new Set(keys).size).toBe(keys.length);
-      expect(keys.every((key) => typeof key === "string" && key.length > 0)).toBe(true);
-      expect(subpath.__iconNode.map(([tag, { key, ...attrs }]) => [tag, attrs])).toEqual(icon.iconNode);
+      expect(
+        keys.every((key) => typeof key === "string" && key.length > 0),
+      ).toBe(true);
+      expect(
+        subpath.__iconNode.map(([tag, { key, ...attrs }]) => [tag, attrs]),
+      ).toEqual(icon.iconNode);
     },
   );
 });

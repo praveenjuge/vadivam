@@ -10,14 +10,22 @@ export async function buildWebAssets(iconsByStyle) {
     const directory = path.join(docsPublicDirectory, style.sourceDirectory);
     await $`rm -rf ${directory}`;
     for (const icon of iconsByStyle[style.id]) {
-      await Bun.write(path.join(directory, icon.fileName), Bun.file(path.join(sourceDirectory(style), icon.fileName)));
+      await Bun.write(
+        path.join(directory, icon.fileName),
+        Bun.file(path.join(sourceDirectory(style), icon.fileName)),
+      );
     }
   }
   const dataDirectory = path.join(docsPublicDirectory, iconDataDir);
   await $`rm -rf ${dataDirectory}`;
-  const solidByName = new Map(iconsByStyle.solid.map((icon) => [icon.name, icon]));
+  const solidByName = new Map(
+    iconsByStyle.solid.map((icon) => [icon.name, icon]),
+  );
   const { searchIndex, solidChunks } = iconDataFiles(
-    iconsByStyle.outline.map((icon) => ({ ...icon, solid: solidByName.get(icon.name) })),
+    iconsByStyle.outline.map((icon) => ({
+      ...icon,
+      solid: solidByName.get(icon.name),
+    })),
     iconCategories,
   );
   for (const file of [searchIndex, ...solidChunks]) {

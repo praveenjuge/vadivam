@@ -4,34 +4,55 @@ import { styleIds, styles, svgField } from "../icon-styles.mjs";
 import { iconCategories, lucideRankings } from "../icon-source.mjs";
 import { root } from "../lib/paths.mjs";
 
-export const sharedModules = ["snippets.mjs", "packages.mjs", "package-names.mjs", "icon-styles.mjs"];
+export const sharedModules = [
+  "snippets.mjs",
+  "packages.mjs",
+  "package-names.mjs",
+  "icon-styles.mjs",
+];
 
 export async function build({ iconsByStyle, directory }) {
   const dist = path.join(directory, "dist");
   const source = path.join(directory, "src");
   await $`rm -rf ${dist}`;
-  const { version } = await Bun.file(path.join(directory, "package.json")).json();
+  const { version } = await Bun.file(
+    path.join(directory, "package.json"),
+  ).json();
   for (const file of new Bun.Glob("*").scanSync(source)) {
     await Bun.write(path.join(dist, file), Bun.file(path.join(source, file)));
   }
   await $`chmod 755 ${path.join(dist, "cli.js")}`;
   for (const file of sharedModules) {
-    await Bun.write(path.join(dist, file), Bun.file(path.join(root, "scripts", file)));
+    await Bun.write(
+      path.join(dist, file),
+      Bun.file(path.join(root, "scripts", file)),
+    );
   }
   const svgsByStyle = Object.fromEntries(
-    styleIds.map((id) => [id, new Map(iconsByStyle[id].map(({ name, svg }) => [name, svg.trim()]))]),
+    styleIds.map((id) => [
+      id,
+      new Map(iconsByStyle[id].map(({ name, svg }) => [name, svg.trim()])),
+    ]),
   );
-  const data = iconsByStyle.outline.map(({ name, componentName, tags, categories }) => ({
-    name,
-    componentName,
-    tags,
-    categories,
-    ...Object.fromEntries(styleIds.filter((id) => svgsByStyle[id].has(name)).map((id) => [svgField(styles[id]), svgsByStyle[id].get(name)])),
-  }));
+  const data = iconsByStyle.outline.map(
+    ({ name, componentName, tags, categories }) => ({
+      name,
+      componentName,
+      tags,
+      categories,
+      ...Object.fromEntries(
+        styleIds
+          .filter((id) => svgsByStyle[id].has(name))
+          .map((id) => [svgField(styles[id]), svgsByStyle[id].get(name)]),
+      ),
+    }),
+  );
   const { icons: rankings } = await lucideRankings();
   const names = new Set(data.map((icon) => icon.name));
   const ranks = Object.fromEntries(
-    rankings.filter(({ name }) => names.has(name)).map(({ name, rank }) => [name, rank]),
+    rankings
+      .filter(({ name }) => names.has(name))
+      .map(({ name, rank }) => [name, rank]),
   );
   await Bun.write(
     path.join(dist, "data.js"),

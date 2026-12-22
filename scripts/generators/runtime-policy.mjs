@@ -2,8 +2,17 @@ import { geometryAttributes, svgElementTypes } from "../icon-styles.mjs";
 
 const measuredTags = new Set(["path", "polygon", "polyline", "rect"]);
 const allowedGeometry = svgElementTypes
-  .map((tag) => [tag, [...geometryAttributes[tag], ...(measuredTags.has(tag) ? ["pathLength"] : [])]])
-  .map(([tag, names]) => `  ${tag}: /* @__PURE__ */ new Set([${names.map((name) => JSON.stringify(name)).join(", ")}]),`)
+  .map((tag) => [
+    tag,
+    [
+      ...geometryAttributes[tag],
+      ...(measuredTags.has(tag) ? ["pathLength"] : []),
+    ],
+  ])
+  .map(
+    ([tag, names]) =>
+      `  ${tag}: /* @__PURE__ */ new Set([${names.map((name) => JSON.stringify(name)).join(", ")}]),`,
+  )
   .join("\n");
 
 function buildRuntimePolicy({ typeScript = false, children = false } = {}) {
@@ -17,11 +26,21 @@ function buildRuntimePolicy({ typeScript = false, children = false } = {}) {
     iconNodeReturn: typeScript ? ": IconNode" : "",
     rootReturn: typeScript ? ": Record<string, unknown>" : "",
     styleRecord: typeScript ? ": Record<string, string | number>" : "",
-    iconAttributes: typeScript ? ": Record<string, string | number | boolean>" : "",
+    iconAttributes: typeScript
+      ? ": Record<string, string | number | boolean>"
+      : "",
     rootAttributes: typeScript ? ": Record<string, unknown>" : "",
-    nodes: typeScript ? children ? ": [SVGElementType, Record<string, string | number | boolean>, IconNode?][]" : ": [SVGElementType, Record<string, string | number | boolean>][]" : "",
-    traversalArguments: typeScript ? ": unknown, activeArrays: WeakSet<object>, state: { count: number }, depth: number" : ", activeArrays, state, depth",
-    nodeCast: typeScript ? " as [SVGElementType, Record<string, unknown>, unknown?]" : "",
+    nodes: typeScript
+      ? children
+        ? ": [SVGElementType, Record<string, string | number | boolean>, IconNode?][]"
+        : ": [SVGElementType, Record<string, string | number | boolean>][]"
+      : "",
+    traversalArguments: typeScript
+      ? ": unknown, activeArrays: WeakSet<object>, state: { count: number }, depth: number"
+      : ", activeArrays, state, depth",
+    nodeCast: typeScript
+      ? " as [SVGElementType, Record<string, unknown>, unknown?]"
+      : "",
     regexMatch: typeScript ? ": RegExpExecArray | null" : "",
   };
   return `// Pure annotations let bundlers drop the icon-node policy when only the
@@ -134,8 +153,12 @@ function sanitizeNodes(iconNode${types.traversalArguments})${types.iconNodeRetur
     for (const [name, value] of Object.entries(attrs)) {
       if (isSafeIconAttribute(tag, name) && isSafeValue(name, value)) safeAttrs[name] = value;
     }
-    ${children ? `const safeChildren = sanitizeNodes(children, activeArrays, state, depth + 1);
-    safeNodes.push(safeChildren.length ? [tag, safeAttrs, safeChildren] : [tag, safeAttrs]);` : "safeNodes.push([tag, safeAttrs]);"}
+    ${
+      children
+        ? `const safeChildren = sanitizeNodes(children, activeArrays, state, depth + 1);
+    safeNodes.push(safeChildren.length ? [tag, safeAttrs, safeChildren] : [tag, safeAttrs]);`
+        : "safeNodes.push([tag, safeAttrs]);"
+    }
   }
   activeArrays.delete(iconNode);
   return safeNodes;
@@ -166,8 +189,12 @@ export function sanitizeRootAttributes(attrs${types.unknown}, allowEventFunction
 }
 
 export const runtimePolicySource = buildRuntimePolicy();
-export const runtimePolicyRecursiveSource = buildRuntimePolicy({ children: true });
-export const runtimePolicyTypeScriptSource = buildRuntimePolicy({ typeScript: true });
+export const runtimePolicyRecursiveSource = buildRuntimePolicy({
+  children: true,
+});
+export const runtimePolicyTypeScriptSource = buildRuntimePolicy({
+  typeScript: true,
+});
 
 export async function assertIconNodesPassRuntimePolicy(icons) {
   const { sanitizeIconNode } = await import(
@@ -183,7 +210,9 @@ export async function assertIconNodesPassRuntimePolicy(icons) {
       }
       for (const [name, value] of Object.entries(attrs)) {
         if (safeNode[1][name] !== value) {
-          problems.push(`${icon.fileName}: <${tag}> attribute ${name} is not allowed at runtime`);
+          problems.push(
+            `${icon.fileName}: <${tag}> attribute ${name} is not allowed at runtime`,
+          );
         }
       }
     }

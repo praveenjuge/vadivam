@@ -30,7 +30,10 @@ function nameTable(entries: Iterable<readonly [string, string]>): NameTable {
     exact.set(key, name);
     const letters = compact(key);
     const previous = compacted.get(letters);
-    compacted.set(letters, previous === undefined || previous === name ? name : null);
+    compacted.set(
+      letters,
+      previous === undefined || previous === name ? name : null,
+    );
   }
   return { exact, compact: compacted };
 }
@@ -38,7 +41,8 @@ function nameTable(entries: Iterable<readonly [string, string]>): NameTable {
 function lookUp(table: NameTable, value: string): string | null {
   const key = layerNameKey(value);
   for (const candidate of new Set([key, withoutAffixes(key)])) {
-    const name = table.exact.get(candidate) ?? table.compact.get(compact(candidate));
+    const name =
+      table.exact.get(candidate) ?? table.compact.get(compact(candidate));
     if (name) return name;
   }
   return null;
@@ -50,17 +54,25 @@ export interface IconNames {
   icon(layerName: string): string | null;
 }
 
-export function iconNames(names: Iterable<string>, deprecated: Readonly<Record<string, string>>): IconNames {
+export function iconNames(
+  names: Iterable<string>,
+  deprecated: Readonly<Record<string, string>>,
+): IconNames {
   const current = nameTable([...names].map((name) => [name, name] as const));
   const aliases = nameTable(Object.entries(deprecated));
   return {
     current: (layerName) => lookUp(current, layerName),
     replacement: (layerName) => lookUp(aliases, layerName),
-    icon: (layerName) => lookUp(current, layerName) ?? lookUp(aliases, layerName),
+    icon: (layerName) =>
+      lookUp(current, layerName) ?? lookUp(aliases, layerName),
   };
 }
 
-export function editDistance(left: string, right: string, limit: number): number {
+export function editDistance(
+  left: string,
+  right: string,
+  limit: number,
+): number {
   if (Math.abs(left.length - right.length) > limit) return limit + 1;
   let beforePrevious: number[] = [];
   let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
@@ -69,8 +81,17 @@ export function editDistance(left: string, right: string, limit: number): number
     let rowMinimum = i;
     for (let j = 1; j <= right.length; j += 1) {
       const cost = left[i - 1] === right[j - 1] ? 0 : 1;
-      let value = Math.min(previous[j]! + 1, current[j - 1]! + 1, previous[j - 1]! + cost);
-      if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1]) {
+      let value = Math.min(
+        previous[j]! + 1,
+        current[j - 1]! + 1,
+        previous[j - 1]! + cost,
+      );
+      if (
+        i > 1 &&
+        j > 1 &&
+        left[i - 1] === right[j - 2] &&
+        left[i - 2] === right[j - 1]
+      ) {
         value = Math.min(value, beforePrevious[j - 2]! + 1);
       }
       current.push(value);

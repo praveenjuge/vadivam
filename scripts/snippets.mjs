@@ -1,5 +1,22 @@
-import { attributeString, canvasSize, entryPath, packagePath, paintAttribute, resizeSvg, styleIds, styleOf, styles } from "./icon-styles.mjs";
-import { angularSelectorPrefix, composePackage, dartIconName, iconsOwner, shadcnItemPath, styleEntry } from "./package-names.mjs";
+import {
+  attributeString,
+  canvasSize,
+  entryPath,
+  packagePath,
+  paintAttribute,
+  resizeSvg,
+  styleIds,
+  styleOf,
+  styles,
+} from "./icon-styles.mjs";
+import {
+  angularSelectorPrefix,
+  composePackage,
+  dartIconName,
+  iconsOwner,
+  shadcnItemPath,
+  styleEntry,
+} from "./package-names.mjs";
 import { frameworks, siteUrl, targetsById } from "./packages.mjs";
 
 export const iconDefaults = Object.freeze({
@@ -14,12 +31,17 @@ const optionsStyle = (options) => styleOf(options?.style ?? "outline");
 export function resolveOptions(options = {}) {
   const size = Number(options.size);
   const strokeWidth = Number(options.strokeWidth);
-  const color = typeof options.color === "string" && /^[#\w(),.%\s-]{1,64}$/.test(options.color.trim())
-    ? options.color.trim()
-    : iconDefaults.color;
+  const color =
+    typeof options.color === "string" &&
+    /^[#\w(),.%\s-]{1,64}$/.test(options.color.trim())
+      ? options.color.trim()
+      : iconDefaults.color;
   return {
     size: Number.isFinite(size) && size > 0 ? size : iconDefaults.size,
-    strokeWidth: Number.isFinite(strokeWidth) && strokeWidth > 0 ? strokeWidth : iconDefaults.strokeWidth,
+    strokeWidth:
+      Number.isFinite(strokeWidth) && strokeWidth > 0
+        ? strokeWidth
+        : iconDefaults.strokeWidth,
     color,
     absoluteStrokeWidth: options.absoluteStrokeWidth === true,
   };
@@ -27,7 +49,9 @@ export function resolveOptions(options = {}) {
 
 export function effectiveStrokeWidth(options = {}) {
   const { size, strokeWidth, absoluteStrokeWidth } = resolveOptions(options);
-  const value = absoluteStrokeWidth ? (strokeWidth * canvasSize) / size : strokeWidth;
+  const value = absoluteStrokeWidth
+    ? (strokeWidth * canvasSize) / size
+    : strokeWidth;
   return Number(value.toFixed(3));
 }
 
@@ -39,7 +63,8 @@ export function installCommand(targetId, { manager = "npm", version } = {}) {
   const target = targetsById[targetId];
   if (!target) throw new Error(`Unknown package: ${targetId}`);
   if (target.registry === "pub") return `flutter pub add ${target.packageName}`;
-  if (target.registry === "maven") return `implementation("${target.packageName}:${version ?? "<version>"}")`;
+  if (target.registry === "maven")
+    return `implementation("${target.packageName}:${version ?? "<version>"}")`;
   return `${manager} ${manager === "npm" ? "install" : "add"} ${[target.packageName, ...(target.peers ?? [])].join(" ")}`;
 }
 
@@ -47,15 +72,19 @@ export function dynamicIconUsage(targetId) {
   const { packageName, dynamicIcon } = targetsById[targetId];
   const docs = `${siteUrl}/docs/dynamic-icons`;
   if (dynamicIcon.lookup) return `${dynamicIcon.lookup} ${docs}`;
-  const binding = dynamicIcon.export === "default" ? "DynamicIcon" : "{ DynamicIcon }";
-  const directive = dynamicIcon.directive ? ` (directive: <svg ${dynamicIcon.directive} name="activity"></svg>)` : "";
+  const binding =
+    dynamicIcon.export === "default" ? "DynamicIcon" : "{ DynamicIcon }";
+  const directive = dynamicIcon.directive
+    ? ` (directive: <svg ${dynamicIcon.directive} name="activity"></svg>)`
+    : "";
   return `import ${binding} from "${packageName}/dynamic"${directive}. Validate runtime names against iconNames first. ${docs}`;
 }
 
 function argbHex(color) {
   const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
   if (!hex) return null;
-  const full = hex.length === 3 ? [...hex].map((char) => char + char).join("") : hex;
+  const full =
+    hex.length === 3 ? [...hex].map((char) => char + char).join("") : hex;
   return `0xFF${full.toUpperCase()}`;
 }
 
@@ -63,58 +92,86 @@ function changedProps(options) {
   const resolved = resolveOptions(options);
   const props = [];
   if (resolved.size !== iconDefaults.size) props.push(["size", resolved.size]);
-  if (resolved.color !== iconDefaults.color) props.push(["color", resolved.color]);
+  if (resolved.color !== iconDefaults.color)
+    props.push(["color", resolved.color]);
   if (!optionsStyle(options).stroked) return props;
-  if (resolved.strokeWidth !== iconDefaults.strokeWidth) props.push(["strokeWidth", resolved.strokeWidth]);
+  if (resolved.strokeWidth !== iconDefaults.strokeWidth)
+    props.push(["strokeWidth", resolved.strokeWidth]);
   if (resolved.absoluteStrokeWidth) props.push(["absoluteStrokeWidth", true]);
   return props;
 }
 
-const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+const kebab = (name) =>
+  name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 export function propsSource(frameworkId, options) {
   const props = changedProps(options);
   if (frameworkId === "flutter") {
     return props
-      .map(([name, value]) => name === "color" ? (argbHex(value) ? `, color: Color(${argbHex(value)})` : "") : `, ${name}: ${value}`)
+      .map(([name, value]) =>
+        name === "color"
+          ? argbHex(value)
+            ? `, color: Color(${argbHex(value)})`
+            : ""
+          : `, ${name}: ${value}`,
+      )
       .join("");
   }
   if (frameworkId === "compose") {
     const { size, strokeWidth, absoluteStrokeWidth } = resolveOptions(options);
     const named = Object.fromEntries(props);
     let source = "";
-    if (optionsStyle(options).stroked && (named.strokeWidth !== undefined || absoluteStrokeWidth)) {
+    if (
+      optionsStyle(options).stroked &&
+      (named.strokeWidth !== undefined || absoluteStrokeWidth)
+    ) {
       source += `.withStrokeWidth(${strokeWidth}f${absoluteStrokeWidth ? `, absoluteSize = ${size}.dp` : ""})`;
     }
     source += ",\n    contentDescription = null";
-    if (named.size !== undefined) source += `,\n    modifier = Modifier.size(${named.size}.dp)`;
-    if (named.color !== undefined && argbHex(named.color)) source += `,\n    tint = Color(${argbHex(named.color)})`;
+    if (named.size !== undefined)
+      source += `,\n    modifier = Modifier.size(${named.size}.dp)`;
+    if (named.color !== undefined && argbHex(named.color))
+      source += `,\n    tint = Color(${argbHex(named.color)})`;
     return source;
   }
   if (frameworkId === "lit") {
-    return props.length ? `{ ${props.map(([name, value]) => `${name}: ${typeof value === "string" ? JSON.stringify(value) : value}`).join(", ")} }` : "";
+    return props.length
+      ? `{ ${props.map(([name, value]) => `${name}: ${typeof value === "string" ? JSON.stringify(value) : value}`).join(", ")} }`
+      : "";
   }
   return props
     .map(([name, value]) => {
       if (frameworkId === "vue") {
         // Vue passes a bare attribute to these props as "".
         if (value === true) return `:${kebab(name)}="true"`;
-        return typeof value === "number" ? `:${kebab(name)}="${value}"` : `${kebab(name)}="${value}"`;
+        return typeof value === "number"
+          ? `:${kebab(name)}="${value}"`
+          : `${kebab(name)}="${value}"`;
       }
       if (frameworkId === "angular") {
         if (value === true) return `[${name}]="true"`;
-        return typeof value === "number" ? `[${name}]="${value}"` : `${name}="${value}"`;
+        return typeof value === "number"
+          ? `[${name}]="${value}"`
+          : `${name}="${value}"`;
       }
       if (value === true) return name;
-      return typeof value === "number" ? `${name}={${value}}` : `${name}="${value}"`;
+      return typeof value === "number"
+        ? `${name}={${value}}`
+        : `${name}="${value}"`;
     })
     .map((prop) => ` ${prop}`)
     .join("");
 }
 
-export function componentSource(frameworkId, componentName, props, styleId = "outline") {
+export function componentSource(
+  frameworkId,
+  componentName,
+  props,
+  styleId = "outline",
+) {
   const framework = targetsById[frameworkId];
-  if (!framework?.framework) throw new Error(`Unknown framework: ${frameworkId}`);
+  if (!framework?.framework)
+    throw new Error(`Unknown framework: ${frameworkId}`);
   const style = styleOf(styleId);
   const from = styleEntry(framework.packageName, style);
   switch (frameworkId) {
@@ -138,14 +195,27 @@ export function componentSource(frameworkId, componentName, props, styleId = "ou
 }
 
 export function componentSnippet(frameworkId, componentName, options = {}) {
-  return componentSource(frameworkId, componentName, propsSource(frameworkId, options), optionsStyle(options).id);
+  return componentSource(
+    frameworkId,
+    componentName,
+    propsSource(frameworkId, options),
+    optionsStyle(options).id,
+  );
 }
 
 export function customizeSvg(svg, options = {}) {
   const { size, color } = resolveOptions(options);
   const style = optionsStyle(options);
-  const painted = resizeSvg(svg, size).replace(new RegExp(` ${paintAttribute(style)}="[^"]*"`), ` ${paintAttribute(style)}="${color}"`);
-  return style.stroked ? painted.replace(/ stroke-width="[^"]*"/, ` stroke-width="${effectiveStrokeWidth(options)}"`) : painted;
+  const painted = resizeSvg(svg, size).replace(
+    new RegExp(` ${paintAttribute(style)}="[^"]*"`),
+    ` ${paintAttribute(style)}="${color}"`,
+  );
+  return style.stroked
+    ? painted.replace(
+        / stroke-width="[^"]*"/,
+        ` stroke-width="${effectiveStrokeWidth(options)}"`,
+      )
+    : painted;
 }
 
 const jsxAttributes = {
@@ -160,7 +230,9 @@ const jsxAttributes = {
 export function svgToJsx(svg) {
   return svg
     .trim()
-    .replace(/ ([a-z-]+)="/g, (match, name) => (jsxAttributes[name] ? ` ${jsxAttributes[name]}="` : match))
+    .replace(/ ([a-z-]+)="/g, (match, name) =>
+      jsxAttributes[name] ? ` ${jsxAttributes[name]}="` : match,
+    )
     .replace(/<path /g, "\n  <path ")
     .replace(/<(circle|rect|line|polyline|polygon|ellipse) /g, "\n  <$1 ")
     .replace(/\n?<\/svg>$/, "\n</svg>")
@@ -235,27 +307,76 @@ const styledSvg = (icon, options) => customizeSvg(icon.svg, options);
 export const copyFormats = Object.freeze(
   [
     { id: "svg", label: "SVG", render: styledSvg },
-    { id: "jsx", label: "JSX", render: (icon, options) => svgToJsx(styledSvg(icon, options)) },
+    {
+      id: "jsx",
+      label: "JSX",
+      render: (icon, options) => svgToJsx(styledSvg(icon, options)),
+    },
     ...frameworks.map(({ id, label }) => ({
       id,
       label,
       framework: true,
       install: id,
-      render: (icon, options) => componentSnippet(id, icon.componentName, options),
+      render: (icon, options) =>
+        componentSnippet(id, icon.componentName, options),
     })),
-    { id: "data-uri", label: "Data URI", render: (icon, options) => svgDataUri(styledSvg(icon, options)) },
-    { id: "base64", label: "Base64", render: (icon, options) => svgBase64(styledSvg(icon, options)) },
-    { id: "css-mask", label: "CSS mask", render: (icon, options) => cssMaskSnippet(icon.name, icon.svg, options) },
-    { id: "tailwind", label: "Tailwind class", render: (icon, options) => tailwindMaskSnippet(icon.svg, options) },
-    { id: "cdn", label: "CDN URL", render: (icon, options, version) => cdnUrl(icon.name, version, options.style) },
-    { id: "sprite", label: "Sprite <use>", install: "core", render: (icon, options) => spriteSnippet(icon.name, options.style) },
-    { id: "font", label: "Icon font", install: "core", render: (icon, options) => fontSnippet(icon.name, options.style) },
-    { id: "iconify", label: "Iconify name", styles: ["outline"], render: (icon) => iconifySnippet(icon.name) },
-    { id: "shadcn", label: "shadcn add", render: (icon, options) => shadcnAddCommand(icon.name, options.style) },
-  ].map((format) => Object.freeze({ styles: styleIds, framework: false, ...format })),
+    {
+      id: "data-uri",
+      label: "Data URI",
+      render: (icon, options) => svgDataUri(styledSvg(icon, options)),
+    },
+    {
+      id: "base64",
+      label: "Base64",
+      render: (icon, options) => svgBase64(styledSvg(icon, options)),
+    },
+    {
+      id: "css-mask",
+      label: "CSS mask",
+      render: (icon, options) => cssMaskSnippet(icon.name, icon.svg, options),
+    },
+    {
+      id: "tailwind",
+      label: "Tailwind class",
+      render: (icon, options) => tailwindMaskSnippet(icon.svg, options),
+    },
+    {
+      id: "cdn",
+      label: "CDN URL",
+      render: (icon, options, version) =>
+        cdnUrl(icon.name, version, options.style),
+    },
+    {
+      id: "sprite",
+      label: "Sprite <use>",
+      install: "core",
+      render: (icon, options) => spriteSnippet(icon.name, options.style),
+    },
+    {
+      id: "font",
+      label: "Icon font",
+      install: "core",
+      render: (icon, options) => fontSnippet(icon.name, options.style),
+    },
+    {
+      id: "iconify",
+      label: "Iconify name",
+      styles: ["outline"],
+      render: (icon) => iconifySnippet(icon.name),
+    },
+    {
+      id: "shadcn",
+      label: "shadcn add",
+      render: (icon, options) => shadcnAddCommand(icon.name, options.style),
+    },
+  ].map((format) =>
+    Object.freeze({ styles: styleIds, framework: false, ...format }),
+  ),
 );
 
-export const copyFormatsById = Object.freeze(Object.fromEntries(copyFormats.map((format) => [format.id, format])));
+export const copyFormatsById = Object.freeze(
+  Object.fromEntries(copyFormats.map((format) => [format.id, format])),
+);
 
 export function unsupportedStyle(format, style = "outline") {
   return format.styles.includes(style)
@@ -265,7 +386,10 @@ export function unsupportedStyle(format, style = "outline") {
 
 export function renderCopyFormat(formatId, icon, options = {}, version) {
   const format = copyFormatsById[formatId];
-  if (!format) throw new Error(`Unknown format "${formatId}". Use one of: ${copyFormats.map(({ id }) => id).join(", ")}.`);
+  if (!format)
+    throw new Error(
+      `Unknown format "${formatId}". Use one of: ${copyFormats.map(({ id }) => id).join(", ")}.`,
+    );
   const problem = unsupportedStyle(format, options.style);
   if (problem) throw new Error(problem);
   return format.render(icon, options, version);

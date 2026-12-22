@@ -2,7 +2,12 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { lucideAliases, lucideComponentAliases } from "./lucide-aliases.js";
 import { icons } from "./manifest.js";
-import { lucidePackages, manualLucidePackages, packageExports, siteUrl } from "./package-exports.js";
+import {
+  lucidePackages,
+  manualLucidePackages,
+  packageExports,
+  siteUrl,
+} from "./package-exports.js";
 
 export const packageMap = lucidePackages;
 
@@ -11,69 +16,133 @@ const manualPackages = manualLucidePackages;
 export const guideUrl = `${siteUrl}/docs/migrate-from-lucide`;
 
 const sourceExtensions = new Set([
-  ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts",
-  ".vue", ".svelte", ".astro", ".mdx", ".html",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".vue",
+  ".svelte",
+  ".astro",
+  ".mdx",
+  ".html",
 ]);
 const styleExtensions = new Set([".css", ".scss", ".sass", ".less"]);
 const skippedDirectories = new Set([
-  "node_modules", ".git", "dist", "build", "out", "coverage",
-  ".next", ".nuxt", ".output", ".svelte-kit", ".astro", ".turbo", ".vercel", ".expo",
+  "node_modules",
+  ".git",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  ".next",
+  ".nuxt",
+  ".output",
+  ".svelte-kit",
+  ".astro",
+  ".turbo",
+  ".vercel",
+  ".expo",
 ]);
-const dependencyFields = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+const dependencyFields = [
+  "dependencies",
+  "devDependencies",
+  "peerDependencies",
+  "optionalDependencies",
+];
 
 const iconNames = new Set(icons.map((icon) => icon.name));
 const componentNames = icons.map((icon) => icon.componentName);
 const exportsByPackage = new Map(
-  Object.entries(packageExports).map(([packageName, { names, iconAliases }]) => [
-    packageName,
-    new Set([
-      "default",
-      ...names,
-      ...iconAliases.flatMap(([prefix, suffix]) => componentNames.map((name) => `${prefix}${name}${suffix}`)),
-    ]),
-  ]),
+  Object.entries(packageExports).map(
+    ([packageName, { names, iconAliases }]) => [
+      packageName,
+      new Set([
+        "default",
+        ...names,
+        ...iconAliases.flatMap(([prefix, suffix]) =>
+          componentNames.map((name) => `${prefix}${name}${suffix}`),
+        ),
+      ]),
+    ],
+  ),
 );
 
-const specifierPattern = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\.mock\s*\(\s*)(["'])([^"'\n]+)\2/g;
+const specifierPattern =
+  /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\.mock\s*\(\s*)(["'])([^"'\n]+)\2/g;
 const bindingLists = [
-  { kind: "import", separator: " as ", pattern: /\bimport\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']/g },
-  { kind: "export", separator: " as ", pattern: /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']/g },
-  { kind: "require", separator: ": ", pattern: /\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\s*\(\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']\s*\)/g },
+  {
+    kind: "import",
+    separator: " as ",
+    pattern:
+      /\bimport\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']/g,
+  },
+  {
+    kind: "export",
+    separator: " as ",
+    pattern:
+      /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']/g,
+  },
+  {
+    kind: "require",
+    separator: ": ",
+    pattern:
+      /\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\s*\(\s*["'](vadivam(?:-[a-z-]+)?)(?:\/dynamic)?["']\s*\)/g,
+  },
 ];
 const bindingEntry = /((?:type\s+)?)([\w$]+)(?:\s*(?:\bas\b|:)\s*([\w$]+))?/g;
 
 function splitSpecifier(specifier) {
   const parts = specifier.split("/");
   const length = specifier.startsWith("@") ? 2 : 1;
-  return { name: parts.slice(0, length).join("/"), subpath: parts.slice(length).join("/") };
+  return {
+    name: parts.slice(0, length).join("/"),
+    subpath: parts.slice(length).join("/"),
+  };
 }
 
 export function mapSpecifier(specifier) {
   const { name, subpath } = splitSpecifier(specifier);
-  if (manualPackages[name]) return { manual: `${name}: ${manualPackages[name]}` };
+  if (manualPackages[name])
+    return { manual: `${name}: ${manualPackages[name]}` };
   const target = packageMap[name];
   if (!target) return null;
   if (subpath === "") return { specifier: target };
-  if (target !== "vadivam" && (subpath === "dynamic" || subpath === "dynamicIconImports")) {
+  if (
+    target !== "vadivam" &&
+    (subpath === "dynamic" || subpath === "dynamicIconImports")
+  ) {
     return { specifier: `${target}/${subpath}` };
   }
-  const iconPath = subpath.match(/^(?:dist\/esm\/)?icons\/([a-z0-9-]+?)(?:\.m?js)?$/)?.[1];
+  const iconPath = subpath.match(
+    /^(?:dist\/esm\/)?icons\/([a-z0-9-]+?)(?:\.m?js)?$/,
+  )?.[1];
   const icon = lucideAliases[iconPath] ?? iconPath;
   if (icon) {
-    if (!iconNames.has(icon)) return { manual: `${specifier}: Vadivam has no "${icon}" icon` };
+    if (!iconNames.has(icon))
+      return { manual: `${specifier}: Vadivam has no "${icon}" icon` };
     return { specifier: `${target}/icons/${icon}` };
   }
   return { manual: `${specifier}: no Vadivam equivalent for this subpath` };
 }
 
 function canonicalExport(name) {
-  const [, prefix, base, suffix] = name.match(/^(Vadivam)?(\w+?)(Icon)?$/) ?? [];
-  const canonical = base && Object.prototype.hasOwnProperty.call(lucideComponentAliases, base) && lucideComponentAliases[base];
+  const [, prefix, base, suffix] =
+    name.match(/^(Vadivam)?(\w+?)(Icon)?$/) ?? [];
+  const canonical =
+    base &&
+    Object.prototype.hasOwnProperty.call(lucideComponentAliases, base) &&
+    lucideComponentAliases[base];
   return canonical ? `${prefix ?? ""}${canonical}${suffix ?? ""}` : name;
 }
 
 const renameIdentifier = (identifier) =>
-  identifier !== "Lucide" && identifier !== "LUCIDE" && /Lucide|LUCIDE/.test(identifier)
+  identifier !== "Lucide" &&
+  identifier !== "LUCIDE" &&
+  /Lucide|LUCIDE/.test(identifier)
     ? identifier.replace(/Lucide/g, "Vadivam").replace(/LUCIDE/g, "VADIVAM")
     : identifier;
 
@@ -87,13 +156,18 @@ function stringEnd(text, position) {
   if (position > 0 && /[\w$]/.test(text[position - 1])) return -1;
   const quote = text[position];
   let stop = position + 1;
-  while (stop < text.length && text[stop] !== quote && text[stop] !== "\n") stop += text[stop] === "\\" ? 2 : 1;
+  while (stop < text.length && text[stop] !== quote && text[stop] !== "\n")
+    stop += text[stop] === "\\" ? 2 : 1;
   return stop < text.length && text[stop] === quote ? stop + 1 : -1;
 }
 
 function regexEnd(text, position) {
   let inClass = false;
-  for (let stop = position + 1; stop < text.length && text[stop] !== "\n"; stop += 1) {
+  for (
+    let stop = position + 1;
+    stop < text.length && text[stop] !== "\n";
+    stop += 1
+  ) {
     if (text[stop] === "\\") stop += 1;
     else if (text[stop] === "[") inClass = true;
     else if (text[stop] === "]") inClass = false;
@@ -104,9 +178,12 @@ function regexEnd(text, position) {
 
 const regexCanStart = (previous, output) =>
   previous === "" ||
-  (/[(,=:[!&|?{;+\-*%~^]/.test(previous) && !/(?:\+\+|--|[\w$)\]]!)\s*$/.test(output.slice(-64))) ||
+  (/[(,=:[!&|?{;+\-*%~^]/.test(previous) &&
+    !/(?:\+\+|--|[\w$)\]]!)\s*$/.test(output.slice(-64))) ||
   (/[\w$]/.test(previous) &&
-    /(?:^|[^\w$.])(?:return|typeof|case|do|else|in|of|void|yield|await|delete|new|instanceof)\s*$/.test(output.slice(-64)));
+    /(?:^|[^\w$.])(?:return|typeof|case|do|else|in|of|void|yield|await|delete|new|instanceof)\s*$/.test(
+      output.slice(-64),
+    ));
 
 function scanCode(text, position, expression) {
   let output = "";
@@ -179,7 +256,8 @@ function looksLikeShorthand(text, start, end) {
     let depth = 0;
     for (let position = start - 1; position >= 0; position -= 1) {
       const character = text[position];
-      if (character === ")" || character === "]" || character === "}") depth += 1;
+      if (character === ")" || character === "]" || character === "}")
+        depth += 1;
       else if (character === "(" || character === "[" || character === "{") {
         if (depth === 0) return character === "{";
         depth -= 1;
@@ -201,25 +279,33 @@ export function migrateSource(text, { styles = false } = {}) {
     });
   if (styles) return { text: migrateCss(text), changes, warnings };
   let migrated = false;
-  let output = text.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (match, open, css, close) => `${open}${migrateCss(css)}${close}`);
-  output = output.replace(specifierPattern, (match, prefix, quote, specifier) => {
-    const mapped = mapSpecifier(specifier);
-    if (!mapped) return match;
-    if (mapped.manual) {
-      warnings.push(mapped.manual);
-      return match;
-    }
-    migrated = true;
-    changes += 1;
-    return `${prefix}${quote}${mapped.specifier}${quote}`;
-  });
+  let output = text.replace(
+    /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+    (match, open, css, close) => `${open}${migrateCss(css)}${close}`,
+  );
+  output = output.replace(
+    specifierPattern,
+    (match, prefix, quote, specifier) => {
+      const mapped = mapSpecifier(specifier);
+      if (!mapped) return match;
+      if (mapped.manual) {
+        warnings.push(mapped.manual);
+        return match;
+      }
+      migrated = true;
+      changes += 1;
+      return `${prefix}${quote}${mapped.specifier}${quote}`;
+    },
+  );
   if (migrated) {
     const renames = new Map();
     for (const { kind, separator, pattern } of bindingLists) {
       output = output.replace(pattern, (statement, names) =>
         statement.replace(names, (list) =>
           list.replace(bindingEntry, (entry, type, imported, local) => {
-            const binding = local ?? (kind === "export" ? imported : renameIdentifier(imported));
+            const binding =
+              local ??
+              (kind === "export" ? imported : renameIdentifier(imported));
             const exported = canonicalExport(renameIdentifier(imported));
             if (!local && binding !== imported) renames.set(imported, binding);
             const next = `${type}${exported}${binding === exported ? "" : `${separator}${binding}`}`;
@@ -237,12 +323,15 @@ export function migrateSource(text, { styles = false } = {}) {
         (match, exportList, identifier, offset) => {
           if (exportList !== undefined) {
             return match.replace(exportList, (list) =>
-              list.replace(/([\w$]+)(\s+as\s+[\w$]+)?/g, (entry, name, alias) => {
-                const renamed = renames.get(name);
-                if (!renamed) return entry;
-                changes += 1;
-                return `${renamed}${alias ?? ` as ${name}`}`;
-              }),
+              list.replace(
+                /([\w$]+)(\s+as\s+[\w$]+)?/g,
+                (entry, name, alias) => {
+                  const renamed = renames.get(name);
+                  if (!renamed) return entry;
+                  changes += 1;
+                  return `${renamed}${alias ?? ` as ${name}`}`;
+                },
+              ),
             );
           }
           const renamed = identifier && renames.get(identifier);
@@ -250,7 +339,9 @@ export function migrateSource(text, { styles = false } = {}) {
           changes += 1;
           if (looksLikeShorthand(code, offset, offset + match.length)) {
             const line = code.slice(0, offset).split("\n").length;
-            shorthands.add(`line ${line}: { ${match} } is now { ${renamed} }; if ${match} is an object key, write { ${match}: ${renamed} }`);
+            shorthands.add(
+              `line ${line}: { ${match} } is now { ${renamed} }; if ${match} is an object key, write { ${match}: ${renamed} }`,
+            );
           }
           return renamed;
         },
@@ -258,20 +349,29 @@ export function migrateSource(text, { styles = false } = {}) {
       warnings.push(...shorthands);
     }
     if (/\.mock\s*\(\s*["']vadivam[^"']*["']\s*,/.test(output)) {
-      warnings.push("a test mock factory for a Vadivam package: check that its keys use Vadivam export names");
+      warnings.push(
+        "a test mock factory for a Vadivam package: check that its keys use Vadivam export names",
+      );
     }
   }
-  output = output.replace(/\bdata-lucide=(?:(["'])([a-z0-9-]+)\1)?/g, (match, quote, name) => {
-    changes += 1;
-    return name ? `data-vadivam=${quote}${lucideAliases[name] ?? name}${quote}` : "data-vadivam=";
-  });
+  output = output.replace(
+    /\bdata-lucide=(?:(["'])([a-z0-9-]+)\1)?/g,
+    (match, quote, name) => {
+      changes += 1;
+      return name
+        ? `data-vadivam=${quote}${lucideAliases[name] ?? name}${quote}`
+        : "data-vadivam=";
+    },
+  );
   for (const { pattern } of bindingLists) {
     for (const [, names, packageName] of output.matchAll(pattern)) {
       const exported = exportsByPackage.get(packageName);
       if (!exported) continue;
       for (const [, , imported] of names.matchAll(bindingEntry)) {
         if (exported.has(imported)) continue;
-        warnings.push(`${imported} from ${packageName}: not a Vadivam export; search ${siteUrl}/?q=${encodeURIComponent(imported)}`);
+        warnings.push(
+          `${imported} from ${packageName}: not a Vadivam export; search ${siteUrl}/?q=${encodeURIComponent(imported)}`,
+        );
       }
     }
   }
@@ -283,7 +383,11 @@ export function migratePackageJson(text, version) {
   try {
     manifest = JSON.parse(text);
   } catch (error) {
-    return { text, changes: 0, warnings: [`not valid JSON, skipped: ${error.message}`] };
+    return {
+      text,
+      changes: 0,
+      warnings: [`not valid JSON, skipped: ${error.message}`],
+    };
   }
   const warnings = [];
   let changes = 0;
@@ -292,14 +396,18 @@ export function migratePackageJson(text, version) {
     if (!dependencies || typeof dependencies !== "object") continue;
     const entries = [];
     for (const [name, range] of Object.entries(dependencies)) {
-      if (manualPackages[name]) warnings.push(`${field}.${name}: ${manualPackages[name]}`);
+      if (manualPackages[name])
+        warnings.push(`${field}.${name}: ${manualPackages[name]}`);
       const target = packageMap[name];
       if (!target) {
         entries.push([name, range]);
         continue;
       }
       changes += 1;
-      if (!(target in dependencies) && !entries.some(([existing]) => existing === target)) {
+      if (
+        !(target in dependencies) &&
+        !entries.some(([existing]) => existing === target)
+      ) {
         entries.push([target, `^${version}`]);
       }
     }
@@ -307,14 +415,20 @@ export function migratePackageJson(text, version) {
   }
   if (changes === 0) return { text, changes, warnings };
   const indent = text.match(/^[ \t]+(?=")/m)?.[0] ?? "  ";
-  return { text: `${JSON.stringify(manifest, null, indent)}${text.endsWith("\n") ? "\n" : ""}`, changes, warnings };
+  return {
+    text: `${JSON.stringify(manifest, null, indent)}${text.endsWith("\n") ? "\n" : ""}`,
+    changes,
+    warnings,
+  };
 }
 
 async function* walk(target) {
-  const entries = await readdir(target, { withFileTypes: true }).catch((error) => {
-    if (error.code === "ENOTDIR") return null;
-    throw error;
-  });
+  const entries = await readdir(target, { withFileTypes: true }).catch(
+    (error) => {
+      if (error.code === "ENOTDIR") return null;
+      throw error;
+    },
+  );
   if (!entries) {
     yield target;
     return;
@@ -335,7 +449,12 @@ export async function migrateLucide(targets, { write = false, version }) {
     for await (const file of walk(target)) {
       const extension = path.extname(file);
       const isManifest = path.basename(file) === "package.json";
-      if (!isManifest && !sourceExtensions.has(extension) && !styleExtensions.has(extension)) continue;
+      if (
+        !isManifest &&
+        !sourceExtensions.has(extension) &&
+        !styleExtensions.has(extension)
+      )
+        continue;
       const text = await readFile(file, "utf8");
       if (!/lucide/i.test(text)) continue;
       const result = isManifest

@@ -7,7 +7,11 @@ export interface IconPosition {
   y: number;
 }
 
-export function getGridPositions(count: number, columns: number, origin: IconPosition): IconPosition[] {
+export function getGridPositions(
+  count: number,
+  columns: number,
+  origin: IconPosition,
+): IconPosition[] {
   return Array.from({ length: count }, (_, index) => ({
     x: origin.x + (index % columns) * COLUMN_STEP,
     y: origin.y + Math.floor(index / columns) * ROW_STEP,

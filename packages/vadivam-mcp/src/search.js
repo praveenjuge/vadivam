@@ -32,7 +32,9 @@ export function findIcon(name) {
     iconsByName.get(raw) ??
     iconsByName.get(kebab) ??
     iconsByComponentName.get(compact) ??
-    iconsByComponentName.get(compact.replace(/^vadivam/, "").replace(/icon$/, ""))
+    iconsByComponentName.get(
+      compact.replace(/^vadivam/, "").replace(/icon$/, ""),
+    )
   );
 }
 
@@ -70,9 +72,13 @@ function tokenScore(icon, terms, token) {
 
 function scoreIcon(icon, query) {
   const tokens = tokenize(query);
-  if (tokens.length === 0) return icon.tags.includes(normalize(query)) ? 250 : 0;
+  if (tokens.length === 0)
+    return icon.tags.includes(normalize(query)) ? 250 : 0;
   const phrase = tokens.join("-");
-  if (icon.name === phrase || icon.componentName.toLowerCase() === tokens.join("")) {
+  if (
+    icon.name === phrase ||
+    icon.componentName.toLowerCase() === tokens.join("")
+  ) {
     return 10_000;
   }
   const terms = searchTerms.get(icon);
@@ -84,7 +90,8 @@ function scoreIcon(icon, query) {
   }
   if (icon.name.startsWith(phrase)) score += 2_000;
   else if (tokens.length > 1 && icon.name.includes(phrase)) score += 1_000;
-  else if (tokens.length > 1 && icon.tags.includes(tokens.join(" "))) score += 600;
+  else if (tokens.length > 1 && icon.tags.includes(tokens.join(" ")))
+    score += 600;
   return score;
 }
 
@@ -102,7 +109,11 @@ export function searchIcons(query, { limit = 20, category } = {}) {
   const count = Math.min(Math.max(Math.trunc(Number(limit) || 20), 1), 100);
   let pool = icons;
   let categoryId;
-  if (category !== undefined && category !== null && String(category).trim() !== "") {
+  if (
+    category !== undefined &&
+    category !== null &&
+    String(category).trim() !== ""
+  ) {
     const match = findCategory(category);
     if (!match) {
       throw new Error(
@@ -115,7 +126,9 @@ export function searchIcons(query, { limit = 20, category } = {}) {
   let ranked;
   if (normalize(query) === "") {
     ranked = categoryId
-      ? [...pool].sort((a, b) => a.name.localeCompare(b.name)).map((icon) => ({ icon }))
+      ? [...pool]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((icon) => ({ icon }))
       : [];
   } else {
     ranked = pool
@@ -160,7 +173,10 @@ export function closestIconNames(name, limit = 5) {
     const target = tokenize(name).join("-");
     const bySpelling = icons
       .filter((icon) => !names.includes(icon.name))
-      .map((icon) => ({ name: icon.name, distance: editDistance(target, icon.name) }))
+      .map((icon) => ({
+        name: icon.name,
+        distance: editDistance(target, icon.name),
+      }))
       .sort((a, b) => a.distance - b.distance || a.name.localeCompare(b.name));
     for (const { name: candidate } of bySpelling) {
       if (names.length >= limit) break;
@@ -171,25 +187,74 @@ export function closestIconNames(name, limit = 5) {
 }
 
 const fillerWords = new Set([
-  "a", "an", "the", "my", "our", "your", "this", "that", "some", "each", "every",
-  "of", "in", "on", "at", "by", "for", "to", "from", "into", "as",
-  "page", "pages", "screen", "screens", "view", "section", "panel", "button", "buttons",
-  "icon", "icons", "ui", "app", "component", "components", "link", "links", "item", "items",
-  "show", "shows", "showing", "need", "needs", "want", "use", "using",
+  "a",
+  "an",
+  "the",
+  "my",
+  "our",
+  "your",
+  "this",
+  "that",
+  "some",
+  "each",
+  "every",
+  "of",
+  "in",
+  "on",
+  "at",
+  "by",
+  "for",
+  "to",
+  "from",
+  "into",
+  "as",
+  "page",
+  "pages",
+  "screen",
+  "screens",
+  "view",
+  "section",
+  "panel",
+  "button",
+  "buttons",
+  "icon",
+  "icons",
+  "ui",
+  "app",
+  "component",
+  "components",
+  "link",
+  "links",
+  "item",
+  "items",
+  "show",
+  "shows",
+  "showing",
+  "need",
+  "needs",
+  "want",
+  "use",
+  "using",
 ]);
 const maxConcepts = 12;
 
-const singular = (word) => word.replace(/(?:(?<=(?:x|ch|sh|ss))es|(?<=[^su])s)$/, "");
+const singular = (word) =>
+  word.replace(/(?:(?<=(?:x|ch|sh|ss))es|(?<=[^su])s)$/, "");
 
 function searchConcept(words, limit) {
-  const variants = [...new Set([words.join(" "), words.map(singular).join(" ")])];
+  const variants = [
+    ...new Set([words.join(" "), words.map(singular).join(" ")]),
+  ];
   return icons
     .map((icon) => {
       const nameWords = searchTerms.get(icon).nameWords;
       const score = Math.max(
         ...variants.map((variant) => {
           const value = scoreIcon(icon, variant);
-          return value > 0 && variant.split(" ").every((word) => nameWords.includes(word)) ? value + 3_000 : value;
+          return value > 0 &&
+            variant.split(" ").every((word) => nameWords.includes(word))
+            ? value + 3_000
+            : value;
         }),
       );
       return { icon, score };
@@ -198,7 +263,8 @@ function searchConcept(words, limit) {
     .sort(
       (a, b) =>
         b.score - a.score ||
-        (iconRanks[a.icon.name] ?? Infinity) - (iconRanks[b.icon.name] ?? Infinity) ||
+        (iconRanks[a.icon.name] ?? Infinity) -
+          (iconRanks[b.icon.name] ?? Infinity) ||
         a.icon.name.length - b.icon.name.length ||
         a.icon.name.localeCompare(b.icon.name),
     )

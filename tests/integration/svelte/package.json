@@ -2,7 +2,21 @@
   "name": "vadivam-integration-svelte",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json", "build": "vite build" },
-  "dependencies": { "@sveltejs/kit": "3.6.0", "svelte": "5.63.0", "vadivam-svelte": "file:../../../packages/vadivam-svelte" },
-  "devDependencies": { "@sveltejs/adapter-static": "4.0.2", "@sveltejs/vite-plugin-svelte": "7.4.0", "@types/node": "24.19.2", "svelte-check": "^4.8.2", "typescript": "6.0.3", "vite": "8.4.5" }
+  "scripts": {
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@sveltejs/kit": "3.6.0",
+    "svelte": "5.63.0",
+    "vadivam-svelte": "file:../../../packages/vadivam-svelte"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "4.0.2",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/node": "24.19.2",
+    "svelte-check": "^4.8.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.5"
+  }
 }

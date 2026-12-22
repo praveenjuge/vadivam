@@ -1,10 +1,15 @@
-import { styleIds, styleOf, type styles } from "../../../../scripts/icon-styles.mjs";
+import {
+  styleIds,
+  styleOf,
+  type styles,
+} from "../../../../scripts/icon-styles.mjs";
 
 export type IconStyle = keyof typeof styles;
 
 export const defaultStyle = styleOf().id as IconStyle;
 
-export const isIconStyle = (value: unknown): value is IconStyle => (styleIds as readonly unknown[]).includes(value);
+export const isIconStyle = (value: unknown): value is IconStyle =>
+  (styleIds as readonly unknown[]).includes(value);
 
 export const storageKeys = {
   settings: "vadivam:settings",
@@ -47,7 +52,8 @@ export function setUrlParams(params: Record<string, string | null>) {
   history.replaceState(history.state, "", url);
 }
 
-export const styleParam = (style: IconStyle) => (style === defaultStyle ? null : style);
+export const styleParam = (style: IconStyle) =>
+  style === defaultStyle ? null : style;
 
 export const styleFromUrl = (): IconStyle => {
   const style = new URLSearchParams(location.search).get("style");

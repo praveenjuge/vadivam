@@ -2,7 +2,17 @@
   "name": "vadivam-integration-preact",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "tsc --noEmit", "build": "vite build" },
-  "dependencies": { "preact": "10.29.8", "vadivam-preact": "file:../../../packages/vadivam-preact" },
-  "devDependencies": { "@preact/preset-vite": "2.10.6", "typescript": "7.1.2", "vite": "8.4.5" }
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "preact": "10.29.8",
+    "vadivam-preact": "file:../../../packages/vadivam-preact"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.6",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
 }

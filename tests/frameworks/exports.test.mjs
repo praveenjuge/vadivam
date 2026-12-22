@@ -8,13 +8,25 @@ const names = await iconNames();
 const resolve = (specifier) => Bun.resolveSync(specifier, import.meta.dir);
 const exists = (file) => Bun.file(file).exists();
 const packageName = (id) => targetsById[id].packageName;
-const aliases = (name) => [pascalCase(name), `${pascalCase(name)}Icon`, `Vadivam${pascalCase(name)}`];
+const aliases = (name) => [
+  pascalCase(name),
+  `${pascalCase(name)}Icon`,
+  `Vadivam${pascalCase(name)}`,
+];
 const exportedNames = async (specifier) =>
-  new Set(new Bun.Transpiler({ loader: "js" }).scan(await Bun.file(resolve(specifier)).text()).exports);
+  new Set(
+    new Bun.Transpiler({ loader: "js" }).scan(
+      await Bun.file(resolve(specifier)).text(),
+    ).exports,
+  );
 async function iconTypes(name, subpath) {
   const manifestPath = resolve(`${name}/package.json`);
   const { exports } = await Bun.file(manifestPath).json();
-  return (icon) => path.join(path.dirname(manifestPath), exports[subpath].types.replaceAll("*", icon));
+  return (icon) =>
+    path.join(
+      path.dirname(manifestPath),
+      exports[subpath].types.replaceAll("*", icon),
+    );
 }
 
 const importable = ["vue", "preact", "solid"];
@@ -23,8 +35,12 @@ const testedElsewhere = ["angular", "react", "react-native", "lit", "qwik"];
 
 describe("generated framework exports", () => {
   test("every npm framework package is checked", () => {
-    const npmFrameworks = frameworks.filter((target) => target.registry === "npm").map((target) => target.id);
-    expect([...importable, ...componentFiles, ...testedElsewhere].sort()).toEqual(npmFrameworks.sort());
+    const npmFrameworks = frameworks
+      .filter((target) => target.registry === "npm")
+      .map((target) => target.id);
+    expect(
+      [...importable, ...componentFiles, ...testedElsewhere].sort(),
+    ).toEqual(npmFrameworks.sort());
   });
 
   for (const id of importable) {
@@ -68,8 +84,11 @@ describe("generated framework exports", () => {
         const exported = await exportedNames(`${name}${entry}`);
         const types = await iconTypes(name, `.${entry}/icons/*`);
         for (const icon of names) {
-          for (const alias of aliases(icon)) expect(exported.has(alias)).toBe(true);
-          expect(await exists(resolve(`${name}${entry}/icons/${icon}`))).toBe(true);
+          for (const alias of aliases(icon))
+            expect(exported.has(alias)).toBe(true);
+          expect(await exists(resolve(`${name}${entry}/icons/${icon}`))).toBe(
+            true,
+          );
           expect(await exists(types(icon))).toBe(true);
         }
         const dynamic = await import(`${name}${entry}/dynamicIconImports`);
@@ -109,6 +128,9 @@ describe("generated framework exports", () => {
     expect(solid.provideVadivamConfig).toBe(outline.provideVadivamConfig);
     expect(Object.keys(solid.icons)).toHaveLength(names.length);
     expect(solid.iconNames).toEqual(names);
-    for (const icon of names) expect(await exists(resolve(`vadivam-angular/solid/icons/${icon}`))).toBe(true);
+    for (const icon of names)
+      expect(await exists(resolve(`vadivam-angular/solid/icons/${icon}`))).toBe(
+        true,
+      );
   });
 });
