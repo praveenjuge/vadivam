@@ -54,7 +54,7 @@ For solid icons, `color` sets the fill. They have no stroke, so `strokeWidth` an
 
 ## Absolute stroke width
 
-Scaling an SVG also scales its stroke. Set `absoluteStrokeWidth` to keep the stroke at `strokeWidth` pixels at any icon size:
+Scaling an SVG also scales its stroke. Set `absoluteStrokeWidth` to keep the stroke at `strokeWidth` pixels. It needs a `size` in pixels, not a CSS length such as `2em`:
 
 ```tsx
 <Activity size={48} strokeWidth={2} absoluteStrokeWidth />
@@ -85,7 +85,7 @@ Every web and React Native package accepts these props. All except Lit also acce
     },
     absoluteStrokeWidth: {
       type: "boolean",
-      description: "Keeps the stroke at strokeWidth pixels when the icon is scaled.",
+      description: "Keeps the stroke at strokeWidth pixels when size is a number.",
     },
     title: {
       type: "string",

@@ -25,4 +25,4 @@ On the [homepage](/), **Copy prompt for AI agents** copies a setup prompt for Cl
 - **Packages.** [Installation](/docs/installation) lists the package for each framework. Plain HTML and htmx use [`<vadivam-icon name="…">`](/docs/html).
 - **shadcn/ui registry.** Each icon is at `https://vadivam.praveenjuge.com/r/<kebab-name>.json`, indexed at `https://vadivam.praveenjuge.com/r/registry.json`. See [shadcn/ui](/docs/shadcn).
 
-Search with the MCP server or the manifest instead of guessing icon names. Validate runtime icon names against [`iconNames`](/docs/dynamic-icons) before rendering.
+Search with the MCP server or the manifest instead of guessing icon names. Validate runtime icon names before rendering, as [Dynamic icons](/docs/dynamic-icons) shows for each framework.

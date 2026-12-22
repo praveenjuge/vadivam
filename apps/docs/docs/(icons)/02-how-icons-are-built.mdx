@@ -86,7 +86,7 @@ A solid icon has its own folder, `icons-solid/`, and its own page in the Figma f
    bun run icons:draft-solid
    ```
 
-   The draft follows the [solid rules](/docs/design-guide#solid). An `-off` icon starts from its base icon's saved solid. When a draft reads the outline wrong, add a hint to `metadata/solid-hints.json` and draft again.
+   The draft follows the [solid rules](/docs/design-guide#solid). An `-off` icon starts from its base icon's saved solid, or from the new draft when the base is redrafted too. When a draft reads the outline wrong, add a hint to `metadata/solid-hints.json` and draft again.
 2. Refine it in Figma as a filled shape, with cut-outs as holes. Keep plain circular corners, because optimizing smooths them.
 3. Export it into `icons-solid/` and run `bun run icons:optimize` and `bun run icons:check`. Optimizing redraws a shape that Figma fills by nonzero winding, so overlapping parts don't turn into holes.
 
@@ -100,10 +100,11 @@ A solid icon has its own folder, `icons-solid/`, and its own page in the Figma f
 | `corners` | Named regions that a `corner` hint can use |
 | `icons` | Hints for single icons, listed below |
 
-An entry under `icons` picks subpaths by index, except for `largestHole` and `corner`:
+An entry under `icons` picks subpaths by index, except for `mode`, `largestHole`, and `corner`:
 
 | Hint | Effect |
 | --- | --- |
+| `mode` | `line` or `letters`, the same as listing the icon under that key |
 | `fill`, `line`, `drop` | Fill the subpath, keep it as a line, or leave it out |
 | `front`, `behind` | Draw the subpath in front of the shape, or put it behind |
 | `closeCorner` | Close an open shape at the corner its ends point to |

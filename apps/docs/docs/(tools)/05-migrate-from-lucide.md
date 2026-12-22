@@ -9,7 +9,7 @@ search:
   keywords: [lucide, lucide-react, migrate, migration, codemod, replace, drop-in]
 ---
 
-Vadivam redraws Lucide's icons under the same names, on the same 24px grid with the same 2px stroke. Each framework package mirrors the matching Lucide package's API. The newest Lucide icons can be missing for a release, and the codemod lists any import Vadivam doesn't export yet.
+Vadivam redraws Lucide's icons under the same names, on the same 24px grid with the same 2px stroke. Except for [Angular](#angular), each framework package mirrors the matching Lucide package's API. The newest Lucide icons can be missing for a release, and the codemod lists any import Vadivam doesn't export yet.
 
 ## Run the codemod
 
@@ -71,7 +71,7 @@ Rendered icons have `vadivam vadivam-<name>` classes instead of `lucide lucide-<
 <svg vadivamArrowRight size="20"></svg>
 ```
 
-Import `ArrowRight` from `vadivam-angular` in the component. Use `provideVadivamConfig()` for app-wide defaults. See [Angular](/docs/angular).
+Import `ArrowRight` from `vadivam-angular` and add it to the component's `imports`. Use `provideVadivamConfig()` for app-wide defaults. See [Angular](/docs/angular).
 
 ## Static assets
 

@@ -11,7 +11,7 @@ search:
   keywords: [dart, pub.dev, widget, ios, android, mobile, iconData]
 ---
 
-The `vadivam` package on [pub.dev](https://pub.dev/packages/vadivam) draws every icon as vector strokes. It needs Flutter 3.29 or newer and has no other dependencies.
+The `vadivam` package on [pub.dev](https://pub.dev/packages/vadivam) draws every icon as vector paths. It needs Flutter 3.29 or newer and has no other dependencies.
 
 ```sh
 flutter pub add vadivam

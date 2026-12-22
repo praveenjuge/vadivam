@@ -19,7 +19,7 @@ Use the hosted endpoint at `https://vadivam.praveenjuge.com/mcp`, or run the `va
 | ----------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `search_icons`    | `query`, optional `limit` (default 20, max 100), optional `category`     | Ranked icons: exact name, then name prefix or word, then tag, then category                   |
 | `suggest_icons`   | `description`, optional `perConcept` (default 3, max 10)                 | Candidate icons for each thing the description mentions, plus the parts nothing matched|
-| `get_icon`        | `name`, optional `format`, `style`, `size`, `strokeWidth`, `color`, `absoluteStrokeWidth` | The icon's code in that format, with its install command |
+| `get_icon`        | `name`, optional `format`, `style`, `size`, `strokeWidth`, `color`, `absoluteStrokeWidth` | The icon's code in that format, with the install command if it needs a package |
 | `list_categories` | none                                                                     | Every category with its id, title, description, and icon count                                |
 | `get_usage`       | `framework`                                                              | Install command, import example, solid import example, dynamic icon API, and docs link        |
 

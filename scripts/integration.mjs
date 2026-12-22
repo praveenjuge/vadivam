@@ -133,6 +133,7 @@ async function step(command, cwd) {
     cwd,
     stdio: ["ignore", "inherit", "inherit"],
     timeout: commandTimeoutMs,
+    killSignal: "SIGKILL",
   });
   const exitCode = await child.exited;
   if (exitCode !== 0)
