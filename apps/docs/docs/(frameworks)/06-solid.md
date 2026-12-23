@@ -11,7 +11,7 @@ search:
   keywords: [solidjs, solidstart]
 ---
 
-`vadivam-solid` supports Solid 1.9 and publishes Solid-aware source conditions alongside standard ESM output.
+`vadivam-solid` supports Solid 1.9.
 
 ```sh
 npm install vadivam-solid
@@ -44,7 +44,7 @@ export function Toolbar() {
 }
 ```
 
-The root entry point also exports `useVadivamContext`, a generic `Icon`, `createVadivamIcon`, and the icon-node registry for advanced use.
+The root entry point also exports `useVadivamContext`, a generic `Icon`, `createVadivamIcon`, and the icon-node registry.
 
 ## Solid icons
 
@@ -81,6 +81,4 @@ import { DynamicIcon } from "vadivam-solid/dynamic";
 <DynamicIcon name="activity" size={20} fallback={null} />;
 ```
 
-The dynamic entry point exports `DynamicIcon`, `iconNames`, and `dynamicIconImports`. The component accepts normal icon props plus a kebab-case `name` and optional JSX fallback.
-
-Use static imports for names known in source. See [Dynamic icons](/docs/dynamic-icons), [Usage](/docs/usage), and [Accessibility](/docs/accessibility).
+The `/dynamic` entry point also exports `iconNames` and `dynamicIconImports`. `fallback` takes JSX. See [Dynamic icons](/docs/dynamic-icons).

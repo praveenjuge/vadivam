@@ -1,14 +1,16 @@
 import index from "vadivam:ui-catalog";
 import { styles } from "../../../scripts/icon-styles.mjs";
-import { element, onPluginMessage, postToPlugin } from "../../figma-shared/channel";
+import {
+  element,
+  onPluginMessage,
+  postToPlugin,
+} from "../../figma-shared/channel";
 import { isIconStyle, type IconStyle } from "../../figma-shared/icons";
 import { createEntries, searchIcons, type IconEntry } from "./catalog";
 import type { PluginToUiMessage, UiToPluginMessage } from "./protocol";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-// The grid's width; ui.css reads it as --columns.
 const COLUMNS = 6;
-// About three screens of icons; more render as the list scrolls near its end.
 const BATCH_SIZE = 180;
 const LOAD_MORE_DISTANCE = 480;
 
@@ -20,10 +22,11 @@ const confirmMessage = element<HTMLParagraphElement>("#confirm-message");
 const lucideBar = element<HTMLDivElement>("#lucide-bar");
 const lucideMessage = element<HTMLSpanElement>("#lucide-message");
 const lucideSwap = element<HTMLButtonElement>("#lucide-swap");
-const styleButtons = [...document.querySelectorAll<HTMLButtonElement>(".style-switch [data-style]")];
+const styleButtons = [
+  ...document.querySelectorAll<HTMLButtonElement>(".style-switch [data-style]"),
+];
 
 const entries = createEntries(index.icons, new Map(index.categories));
-// Buttons are built once per icon and reused, so a keystroke only moves existing nodes.
 const buttons = new Map<string, HTMLButtonElement>();
 let visible: IconEntry[] = [];
 let renderedCount = 0;
@@ -42,13 +45,17 @@ for (const [id, title] of index.categories) {
 
 const send: (message: UiToPluginMessage) => void = postToPlugin;
 
-const paintAttributes = [...new Set(Object.values(styles).flatMap((each) => Object.keys(each.paint)))];
+const paintAttributes = [
+  ...new Set(Object.values(styles).flatMap((each) => Object.keys(each.paint))),
+];
 
-// Points a preview at its style's sprite symbol and paints it like that style's icon files.
 function drawPreview(svg: SVGElement, name: string): void {
   for (const attribute of paintAttributes) svg.removeAttribute(attribute);
-  for (const [attribute, value] of Object.entries(styles[style].paint)) svg.setAttribute(attribute, String(value));
-  svg.querySelector("use")?.setAttribute("href", `#${styles[style].spriteIdPrefix}${name}`);
+  for (const [attribute, value] of Object.entries(styles[style].paint))
+    svg.setAttribute(attribute, String(value));
+  svg
+    .querySelector("use")
+    ?.setAttribute("href", `#${styles[style].spriteIdPrefix}${name}`);
 }
 
 function setPending(value: boolean): void {
@@ -119,8 +126,10 @@ function focusResult(index: number): void {
 
 function setStyle(next: IconStyle): void {
   style = next;
-  for (const button of styleButtons) button.setAttribute("aria-pressed", String(button.dataset.style === next));
-  for (const [name, button] of buttons) drawPreview(button.querySelector("svg")!, name);
+  for (const button of styleButtons)
+    button.setAttribute("aria-pressed", String(button.dataset.style === next));
+  for (const [name, button] of buttons)
+    drawPreview(button.querySelector("svg")!, name);
 }
 
 for (const button of styleButtons) {
@@ -142,13 +151,18 @@ search.addEventListener("keydown", (event) => {
 });
 
 results.addEventListener("scroll", () => {
-  if (results.scrollHeight - results.scrollTop - results.clientHeight < LOAD_MORE_DISTANCE) {
+  if (
+    results.scrollHeight - results.scrollTop - results.clientHeight <
+    LOAD_MORE_DISTANCE
+  ) {
     renderMore();
   }
 });
 
 results.addEventListener("click", (event) => {
-  const button = (event.target as Element).closest<HTMLButtonElement>(".icon-button");
+  const button = (event.target as Element).closest<HTMLButtonElement>(
+    ".icon-button",
+  );
   if (button?.dataset.iconName) choose(button.dataset.iconName);
 });
 

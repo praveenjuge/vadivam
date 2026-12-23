@@ -1,5 +1,3 @@
-// Exercises every public entry point of vadivam-react in a Vite + React build:
-// named exports, aliases, provider, generic Icon, subpaths and dynamic loader.
 import {
   Activity,
   ActivityIcon,
@@ -9,7 +7,9 @@ import {
   VadivamProvider,
 } from "vadivam-react";
 import { DynamicIcon, iconNames } from "vadivam-react/dynamic";
-import PersonWheelchairMobility, { __iconNode } from "vadivam-react/icons/person-wheelchair-mobility";
+import PersonWheelchairMobility, {
+  __iconNode,
+} from "vadivam-react/icons/person-wheelchair-mobility";
 import AArrowDown from "vadivam-react/a-arrow-down";
 
 export default function App() {
@@ -24,7 +24,12 @@ export default function App() {
         <PersonWheelchairMobility absoluteStrokeWidth size={48} />
         <Icon iconNode={__iconNode} />
         <AArrowDown size={20} />
-        <DynamicIcon name="activity" size={40} color="blue" fallback={<span>…</span>} />
+        <DynamicIcon
+          name="activity"
+          size={40}
+          color="blue"
+          fallback={<span>…</span>}
+        />
       </main>
     </VadivamProvider>
   );

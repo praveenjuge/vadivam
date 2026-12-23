@@ -1,14 +1,11 @@
+// @vitest-environment happy-dom
 import "./mock.mjs";
 import { describe, expect, test } from "bun:test";
-import React, { createElement, createRef } from "react";
+import { createElement, createRef } from "react";
 import { render } from "@testing-library/react";
 
-const {
-  Activity,
-  Icon,
-  VadivamProvider,
-  createVadivamIcon,
-} = await import("vadivam-react-native");
+const { Activity, Icon, VadivamProvider, createVadivamIcon } =
+  await import("vadivam-react-native");
 
 function renderActivity(props = {}, children) {
   const { container } = render(createElement(Activity, props, children));
@@ -31,7 +28,9 @@ describe("vadivam-react-native Icon", () => {
 
   test("supports numeric and string sizes", () => {
     expect(renderActivity({ size: 40 }).svg.getAttribute("width")).toBe("40");
-    expect(renderActivity({ size: "2em" }).svg.getAttribute("height")).toBe("2em");
+    expect(renderActivity({ size: "2em" }).svg.getAttribute("height")).toBe(
+      "2em",
+    );
   });
 
   test("supports color, stroke, strokeWidth, fill and arbitrary SvgProps", () => {
@@ -70,21 +69,39 @@ describe("vadivam-react-native Icon", () => {
   });
 
   test("an explicit accessibilityLabel wins over the title", () => {
-    const { svg } = renderActivity({ title: "Pulse", accessibilityLabel: "Heartbeat" });
+    const { svg } = renderActivity({
+      title: "Pulse",
+      accessibilityLabel: "Heartbeat",
+    });
     expect(svg.getAttribute("data-rn-label")).toBe("Heartbeat");
-    const unset = renderActivity({ title: "Pulse", accessibilityLabel: undefined }).svg;
+    const unset = renderActivity({
+      title: "Pulse",
+      accessibilityLabel: undefined,
+    }).svg;
     expect(unset.getAttribute("data-rn-label")).toBe("Pulse");
   });
 
   test("calculates absolute stroke width only for valid numeric sizes", () => {
     expect(
-      renderActivity({ size: 48, strokeWidth: 2, absoluteStrokeWidth: true }).svg.getAttribute("stroke-width"),
+      renderActivity({
+        size: 48,
+        strokeWidth: 2,
+        absoluteStrokeWidth: true,
+      }).svg.getAttribute("stroke-width"),
     ).toBe("1");
     expect(
-      renderActivity({ size: "2em", strokeWidth: 3, absoluteStrokeWidth: true }).svg.getAttribute("stroke-width"),
+      renderActivity({
+        size: "2em",
+        strokeWidth: 3,
+        absoluteStrokeWidth: true,
+      }).svg.getAttribute("stroke-width"),
     ).toBe("3");
     expect(
-      renderActivity({ size: 0, strokeWidth: 3, absoluteStrokeWidth: true }).svg.getAttribute("stroke-width"),
+      renderActivity({
+        size: 0,
+        strokeWidth: 3,
+        absoluteStrokeWidth: true,
+      }).svg.getAttribute("stroke-width"),
     ).toBe("3");
   });
 
@@ -92,7 +109,12 @@ describe("vadivam-react-native Icon", () => {
     const { container } = render(
       createElement(
         VadivamProvider,
-        { size: 48, color: "purple", strokeWidth: 4, absoluteStrokeWidth: true },
+        {
+          size: 48,
+          color: "purple",
+          strokeWidth: 4,
+          absoluteStrokeWidth: true,
+        },
         createElement(Activity, { size: 32, color: "green" }),
       ),
     );
@@ -109,19 +131,20 @@ describe("vadivam-react-native Icon", () => {
   });
 
   test("renders one or several children after generated primitives", () => {
-    const { svg } = renderActivity(
-      {},
-      [
-        createElement("circle", { key: "one", "data-child": "one" }),
-        createElement("rect", { key: "two", "data-child": "two" }),
-      ],
-    );
+    const { svg } = renderActivity({}, [
+      createElement("circle", { key: "one", "data-child": "one" }),
+      createElement("rect", { key: "two", "data-child": "two" }),
+    ]);
     expect(svg.querySelectorAll("[data-child]").length).toBe(2);
     expect(svg.lastElementChild.getAttribute("data-child")).toBe("two");
   });
 
   test("duplicates visual props onto generated children for OTA updates", () => {
-    const { svg } = renderActivity({ fill: "red", color: "white", strokeWidth: 10 });
+    const { svg } = renderActivity({
+      fill: "red",
+      color: "white",
+      strokeWidth: 10,
+    });
     for (const child of svg.children) {
       expect(child.getAttribute("fill")).toBe("red");
       expect(child.getAttribute("stroke")).toBe("white");
@@ -142,7 +165,8 @@ describe("vadivam-react-native Icon", () => {
     const Custom = createVadivamIcon("custom-native", iconNode);
     expect(Custom.displayName).toBe("CustomNative");
     const { container } = render(createElement(Custom));
-    for (const [tag] of iconNode) expect(container.querySelector(tag)).not.toBeNull();
+    for (const [tag] of iconNode)
+      expect(container.querySelector(tag)).not.toBeNull();
 
     const direct = render(createElement(Icon, { iconNode }));
     expect(direct.container.querySelector("svg rect")).not.toBeNull();

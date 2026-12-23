@@ -36,7 +36,6 @@ Docs: ${siteUrl}/docs`;
 
 const formatIds = copyFormats.map((format) => format.id);
 
-// The core package, for raw SVG and JavaScript, then every framework package.
 const usageIds = ["core", ...frameworks.map((framework) => framework.id)];
 
 const readOnly = {
@@ -62,10 +61,11 @@ function errorResult(text) {
   return { content: [{ type: "text", text }], isError: true };
 }
 
-/** Code for one icon in one format and style, with any customization applied. */
 export function renderIcon(icon, format = "svg", options = {}) {
   const style = options.style ?? "outline";
-  const svg = Object.hasOwn(styles, style) ? icon[svgField(styles[style])] : undefined;
+  const svg = Object.hasOwn(styles, style)
+    ? icon[svgField(styles[style])]
+    : undefined;
   if (!svg) throw new Error(`"${icon.name}" has no ${style} style.`);
   return renderCopyFormat(format, { ...icon, svg }, options, version);
 }
@@ -73,9 +73,9 @@ export function renderIcon(icon, format = "svg", options = {}) {
 const coreExample = (entry) =>
   `import { Activity, createElement } from "${entry}";\nimport activitySvg from "${entry}/strings/activity";`;
 
-/** Install command, import example, and docs link for one framework (or "core"). */
 export function usageFor(frameworkId) {
-  const { label, packageName, documentation, framework } = targetsById[frameworkId];
+  const { label, packageName, documentation, framework } =
+    targetsById[frameworkId];
   return {
     framework: frameworkId,
     label,
@@ -92,7 +92,6 @@ export function usageFor(frameworkId) {
   };
 }
 
-/** A fresh MCP server with the Vadivam tools. Shared by the stdio CLI and the remote endpoint. */
 export function createVadivamServer() {
   const server = new McpServer(
     {
@@ -114,9 +113,23 @@ export function createVadivamServer() {
         query: z
           .string()
           .max(200)
-          .describe("Words to match, such as \"arrow right\", \"delete\", or \"weather\". May be empty when category is set."),
-        limit: z.number().int().min(1).max(100).optional().describe("Maximum results (default 20, max 100)."),
-        category: z.string().max(100).optional().describe("Category id or title from list_categories, such as \"arrows\"."),
+          .describe(
+            'Words to match, such as "arrow right", "delete", or "weather". May be empty when category is set.',
+          ),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe("Maximum results (default 20, max 100)."),
+        category: z
+          .string()
+          .max(100)
+          .optional()
+          .describe(
+            'Category id or title from list_categories, such as "arrows".',
+          ),
       }),
       outputSchema: z.object({
         query: z.string(),
@@ -152,18 +165,31 @@ export function createVadivamServer() {
     {
       title: "Suggest icons for a UI",
       description:
-        "Suggest icons for each thing a UI description mentions, such as \"settings sidebar with search, profile, and logout\". Splits on commas and words like \"and\" or \"with\", then ranks icons per concept. Pick one per concept, then call get_icon.",
+        'Suggest icons for each thing a UI description mentions, such as "settings sidebar with search, profile, and logout". Splits on commas and words like "and" or "with", then ranks icons per concept. Pick one per concept, then call get_icon.',
       inputSchema: z.object({
         description: z
           .string()
           .min(1)
           .max(500)
-          .describe("A short description of the screen, feature, or list of actions that need icons."),
-        perConcept: z.number().int().min(1).max(10).optional().describe("Candidates per concept (default 3, max 10)."),
+          .describe(
+            "A short description of the screen, feature, or list of actions that need icons.",
+          ),
+        perConcept: z
+          .number()
+          .int()
+          .min(1)
+          .max(10)
+          .optional()
+          .describe("Candidates per concept (default 3, max 10)."),
       }),
       outputSchema: z.object({
         description: z.string(),
-        concepts: z.array(z.object({ concept: z.string(), results: z.array(iconSummarySchema) })),
+        concepts: z.array(
+          z.object({
+            concept: z.string(),
+            results: z.array(iconSummarySchema),
+          }),
+        ),
         unmatched: z.array(z.string()),
       }),
       annotations: readOnly,
@@ -171,13 +197,18 @@ export function createVadivamServer() {
     async ({ description, perConcept }) => {
       const result = suggestIcons(description, { perConcept });
       const lines = result.concepts.map(
-        ({ concept, results }) => `${concept}: ${results.map((icon) => `${icon.name} (${icon.componentName})`).join(", ")}`,
+        ({ concept, results }) =>
+          `${concept}: ${results.map((icon) => `${icon.name} (${icon.componentName})`).join(", ")}`,
       );
       if (result.unmatched.length > 0) {
-        lines.push(`No match for: ${result.unmatched.join(", ")}. Try search_icons with a synonym.`);
+        lines.push(
+          `No match for: ${result.unmatched.join(", ")}. Try search_icons with a synonym.`,
+        );
       }
       return textResult(
-        lines.length > 0 ? lines.join("\n") : "Describe the UI with a few nouns or actions, such as \"search, settings, logout\".",
+        lines.length > 0
+          ? lines.join("\n")
+          : 'Describe the UI with a few nouns or actions, such as "search, settings, logout".',
         result,
       );
     },
@@ -190,13 +221,47 @@ export function createVadivamServer() {
       description:
         "Get one icon, outline or solid, as SVG, JSX, a framework component snippet, a data URI, CSS mask, Tailwind class, CDN URL, sprite, font, Iconify id, or shadcn command. Unknown names return the closest real names.",
       inputSchema: z.object({
-        name: z.string().max(100).describe("Icon name from search_icons, such as \"arrow-right\" (PascalCase also works)."),
-        format: z.enum(formatIds).optional().describe("Output format (default \"svg\"). Framework ids return an import snippet."),
-        style: z.enum(styleIds).optional().describe("Icon style (default \"outline\"). \"solid\" is the filled twin, for selected or active states; it ignores stroke options."),
-        size: z.number().positive().max(1024).optional().describe("Width and height in pixels (default 24)."),
-        strokeWidth: z.number().positive().max(24).optional().describe("Stroke width (default 2). Outline only."),
-        color: z.string().max(64).optional().describe("Stroke color, or fill color for solid (default currentColor)."),
-        absoluteStrokeWidth: z.boolean().optional().describe("Keep the stroke width constant when resizing."),
+        name: z
+          .string()
+          .max(100)
+          .describe(
+            'Icon name from search_icons, such as "arrow-right" (PascalCase also works).',
+          ),
+        format: z
+          .enum(formatIds)
+          .optional()
+          .describe(
+            'Output format (default "svg"). Framework ids return an import snippet.',
+          ),
+        style: z
+          .enum(styleIds)
+          .optional()
+          .describe(
+            'Icon style (default "outline"). "solid" is the filled twin, for selected or active states; it ignores stroke options.',
+          ),
+        size: z
+          .number()
+          .positive()
+          .max(1024)
+          .optional()
+          .describe("Width and height in pixels (default 24)."),
+        strokeWidth: z
+          .number()
+          .positive()
+          .max(24)
+          .optional()
+          .describe("Stroke width (default 2). Outline only."),
+        color: z
+          .string()
+          .max(64)
+          .optional()
+          .describe(
+            "Stroke color, or fill color for solid (default currentColor).",
+          ),
+        absoluteStrokeWidth: z
+          .boolean()
+          .optional()
+          .describe("Keep the stroke width constant when resizing."),
       }),
       outputSchema: z.object({
         name: z.string(),
@@ -224,7 +289,8 @@ export function createVadivamServer() {
         return errorResult(error.message);
       }
       const installTarget = copyFormatsById[format].install;
-      const install = installTarget && installCommand(installTarget, { version });
+      const install =
+        installTarget && installCommand(installTarget, { version });
       const output = {
         name: icon.name,
         componentName: icon.componentName,
@@ -242,7 +308,8 @@ export function createVadivamServer() {
     "list_categories",
     {
       title: "List categories",
-      description: "List every icon category with its id, title, description, and icon count. Pass an id to search_icons as category.",
+      description:
+        "List every icon category with its id, title, description, and icon count. Pass an id to search_icons as category.",
       inputSchema: z.object({}),
       outputSchema: z.object({
         categories: z.array(
@@ -259,10 +326,16 @@ export function createVadivamServer() {
     async () => {
       const list = categories.map((category) => ({
         ...category,
-        iconCount: icons.filter((icon) => icon.categories.includes(category.id)).length,
+        iconCount: icons.filter((icon) => icon.categories.includes(category.id))
+          .length,
       }));
       return textResult(
-        list.map((category) => `${category.id}: ${category.title} (${category.iconCount})`).join("\n"),
+        list
+          .map(
+            (category) =>
+              `${category.id}: ${category.title} (${category.iconCount})`,
+          )
+          .join("\n"),
         { categories: list },
       );
     },
@@ -272,9 +345,12 @@ export function createVadivamServer() {
     "get_usage",
     {
       title: "Get framework usage",
-      description: "Install command, import example, dynamic icon API, and docs link for a framework package, or \"core\" for raw SVG and JavaScript.",
+      description:
+        'Install command, import example, dynamic icon API, and docs link for a framework package, or "core" for raw SVG and JavaScript.',
       inputSchema: z.object({
-        framework: z.enum(usageIds).describe("Framework id, or \"core\" for the vadivam SVG package."),
+        framework: z
+          .enum(usageIds)
+          .describe('Framework id, or "core" for the vadivam SVG package.'),
       }),
       outputSchema: z.object({
         framework: z.string(),

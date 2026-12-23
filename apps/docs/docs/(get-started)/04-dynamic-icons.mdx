@@ -9,13 +9,13 @@ search:
   keywords: [DynamicIcon, lazy load, runtime icon name, iconNames]
 ---
 
-Use a dynamic icon only when the icon name is data rather than source code—for example, a CMS field or navigation configuration. For known icons, prefer a static named import because it is simpler and directly tree-shakeable.
+Use a dynamic icon only when the icon name is data, such as a CMS field or navigation configuration. For icons you know in advance, use a named import.
 
-Dynamic names are kebab-case values such as `activity`, `arrow-right`, and `trash`. Framework packages type them as `IconName` and expose an `iconNames` list and lazy `dynamicIconImports` map.
+Dynamic names are kebab-case values such as `arrow-right`. Framework packages type them as `IconName`.
 
 ## Component API
 
-React, React Native, Vue, Solid, Preact, and Lit export a named `DynamicIcon` from their `/dynamic` entry point. Svelte and Astro expose their dynamic component as the default export, and Angular uses a standalone directive. Qwik, Flutter, and Compose look icons up in a registry instead, and in plain HTML the [`<vadivam-icon>` element](/docs/html) takes a `name` attribute. Pick your framework:
+Qwik, Flutter, and Compose look icons up in a registry. The other packages load one module per icon.
 
 <Tabs syncKey="framework">
   <Tab title="React">
@@ -156,7 +156,11 @@ VadivamIcons.byName("activity")?.let { Icon(it, contentDescription = null) }
   </Tab>
 </Tabs>
 
-The component loads the matching per-icon module. A fallback is optional. Keep untrusted strings outside the component until they have been checked against `iconNames`:
+The optional `fallback` renders until the icon loads, or when the name is unknown. Its type differs by framework: React, React Native, Preact, and Lit take anything they can render, Solid takes JSX, Svelte takes a snippet, Vue takes a `fallback` slot, and Angular takes icon-node data. Astro loads the icon at render time, so its `fallback` slot shows only for unknown names.
+
+## Validate names
+
+TypeScript restricts `name` to generated icon names, except in Angular, which accepts any string. Runtime data always needs a check against `iconNames`:
 
 ```ts
 import { iconNames, type IconName } from "vadivam-react/dynamic";
@@ -166,17 +170,15 @@ export function isIconName(value: string): value is IconName {
 }
 ```
 
-See each [framework guide](/docs/#choose-a-package) for complete syntax.
+Svelte and Astro export `iconNames` from `/dynamicIconImports` instead of `/dynamic`.
 
 ## Custom icon data
 
-Validate runtime icon names against `iconNames` before rendering them. The generic `Icon` and `createVadivamIcon` APIs also accept custom icon data, but constrain it to safe SVG geometry: `circle`, `ellipse`, `line`, `path`, `polygon`, `polyline`, and `rect`, with geometry, presentation, accessibility, class, and data attributes. Scripts, animation elements, links, images, raw HTML, string event handlers, URL attributes, and malformed property names are discarded.
-
-This custom-data API is for icon geometry, not arbitrary SVG documents. Named generated icons and dynamic icons selected from `iconNames` are unchanged.
+The generic `Icon` and `createVadivamIcon` APIs accept custom icon data, limited to icon geometry: `circle`, `ellipse`, `line`, `path`, `polygon`, `polyline`, and `rect`, with geometry, presentation, accessibility, class, and data attributes. They discard everything else, including scripts, animation elements, links, images, raw HTML, string event handlers, and URL attributes.
 
 ## Import map API
 
-Each framework package exports its generated lazy-import map from `/dynamicIconImports`:
+Use the lazy-import map from `/dynamicIconImports` to build your own cache or loading boundary:
 
 ```ts
 import dynamicIconImports, {
@@ -187,29 +189,6 @@ const module = await dynamicIconImports.activity();
 const Activity = module.default;
 ```
 
-This low-level API is useful for a custom cache or loading boundary. Its module shape is framework-specific, so do not share loaded modules across framework packages.
+The module shape is framework-specific, so do not share loaded modules across framework packages.
 
-## Bundle and rendering notes
-
-<Accordion>
-  <AccordionItem title="How are dynamic icons bundled?">
-
-Dynamic imports create separate asynchronous modules; the exact chunks depend on the bundler.
-
-  </AccordionItem>
-  <AccordionItem title="Do I still need to validate names at runtime?">
-
-Yes. The `name` API is restricted to generated icon names in TypeScript, but runtime data still needs validation against `iconNames`.
-
-  </AccordionItem>
-  <AccordionItem title="What fallback types are supported?">
-
-Fallback types differ by framework: React-family packages accept renderable nodes, Svelte accepts a snippet, and Angular's directive accepts icon-node data.
-
-  </AccordionItem>
-  <AccordionItem title="Can I use dynamic icons with the core package?">
-
-The core `vadivam` package has no lazy `DynamicIcon` component. Use a small icon-node map with `createIcons`, or choose a framework package.
-
-  </AccordionItem>
-</Accordion>
+The core `vadivam` package has no `DynamicIcon` component. Use [`<vadivam-icon>`](/docs/html), or [`createIcons`](/docs/core) with a small map of icon nodes.

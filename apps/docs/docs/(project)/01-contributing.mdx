@@ -9,101 +9,77 @@ search:
   keywords: [figma, pull request, icons:optimize, icons:check, bun, playwright]
 ---
 
-Vadivam is a Bun monorepo. Source SVGs in the root `icons/` and `icons-solid/` directories are canonical; package distributions and website assets are generated and must not be edited by hand.
+Vadivam is a Bun monorepo. The packages and website assets are generated from the SVGs in `icons/` and `icons-solid/`. Never edit generated output by hand. Fix the source SVG and build again.
 
 ## Requirements
 
-- [Bun](https://bun.sh) at the version pinned in the root `package.json` (`packageManager`).
+- [Bun](https://bun.sh) 1.5.0, the version pinned as `packageManager` in the root `package.json`.
 - Node.js 24 for the full test suite. The Angular integration app needs Node 22.22.3 or newer.
-- Playwright's Chromium for the framework integration apps, installed once with `bunx playwright install --with-deps chromium`.
+- Playwright's Chromium for the integration apps, installed once with `bunx playwright install --with-deps chromium`.
 
 ## Set up the repository
-
-<Steps>
-  <Step title="Clone the repository">
 
 ```sh
 git clone https://github.com/praveenjuge/vadivam.git
 cd vadivam
-```
-
-  </Step>
-  <Step title="Install dependencies">
-
-```sh
-bun install
-```
-
-This also installs a pre-commit hook that optimizes and checks icons before each commit.
-
-  </Step>
-  <Step title="Start the docs site">
-
-```sh
+bun install  # also adds a pre-commit hook that optimizes and checks icons
 bun run dev  # docs at http://localhost:4321
 ```
 
-Stop the dev server before running the full test suite, which builds and checks the docs on the same port.
-
-  </Step>
-</Steps>
-
-Keep pull requests focused and describe visible changes and package API changes.
+Stop the dev server before you run the full test suite, which uses the same port.
 
 ## Add or update an icon
 
-Add or replace only the source SVGs: the outline in `icons/` and its [solid](/docs/design-guide#solid) twin in `icons-solid/`, both named after the icon's current Lucide name. Draw them to the [design guide](/docs/design-guide), then follow [How icons are built](/docs/how-icons-are-built) to normalize, validate, and build them. A new icon first needs its Lucide tags and categories, since `metadata/lucide.json` lists only icons that have a drawing, and a font codepoint:
+Draw the outline in `icons/` and its [solid](/docs/design-guide#solid) twin in `icons-solid/`, both named after the icon's current Lucide name. Follow the [design guide](/docs/design-guide) and [How icons are built](/docs/how-icons-are-built), then run:
 
 ```sh
 bun run icons:metadata -- /path/to/lucide-checkout  # new icons: tags and categories
 bun run icons:font-codepoints                       # new icons: font codepoints
-bun run icons:draft-solid                           # draft any missing solid icons from their outlines
-bun run icons:optimize                             # clean paths and smooth corners in place
-bun run icons:check                                # validate without writing
-bun run icons:build                                # regenerate packages and site assets
+bun run icons:draft-solid                           # draft any missing solid icons
+bun run icons:optimize                              # clean paths and smooth corners in place
+bun run icons:check                                 # validate without writing
+bun run icons:build                                 # regenerate packages and site assets
+bun run icons:og                                    # update the social image
 ```
 
-The Lucide checkout must be on the release tag pinned as `lucideVersion` in `metadata/lucide.json`. Commit the updated `metadata/lucide.json`, `metadata/lucide-aliases.json`, and `scripts/font-codepoints.json` with the SVG.
+The Lucide checkout must be on the release tag pinned as `lucideVersion` in `metadata/lucide.json`. Commit the social image and the updated `metadata/lucide.json`, `metadata/lucide-aliases.json`, and `scripts/font-codepoints.json` with the SVGs.
 
-To move to a newer Lucide release, run both metadata commands from a checkout on its tag, then pin the same `lucide` version in `apps/docs/package.json`:
+To move to a newer Lucide release:
 
-```sh
-bun run icons:metadata -- /path/to/lucide-checkout  # lucideVersion, tags, categories, and aliases
-bun run icons:rankings -- /path/to/lucide-checkout  # metadata/lucide-rankings.json
-```
-
-`bun run icons:check` fails until `metadata/lucide-rankings.json` and the docs' `lucide` pin match `lucideVersion`, and while any icon keeps a name the release deprecated.
-
-Do not hand-edit generated output to fix an icon; correct the canonical SVG and regenerate.
+1. Check out its tag, then run `bun run icons:metadata -- /path/to/lucide-checkout` and `bun run icons:rankings -- /path/to/lucide-checkout`.
+2. Pin the same `lucide` version in `apps/docs/package.json`.
+3. Rename any icon whose name the release deprecated. `bun run icons:check` lists them.
 
 ## Validate changes
 
-Run the full project checks before submitting:
+When you change code, run `bun fmt` and `bun lint --fix`. Then run the full checks before you open a pull request:
 
 ```sh
 bun run test
 ```
 
-It regenerates the packages, runs every unit test, builds and checks the docs site, and builds every framework integration app, checking the plain HTML, Vue, Svelte, Solid, Angular, Astro, Preact, Qwik, and Lit apps in Chromium. Focused commands are available while iterating:
+While you work, run only what you need. The unit, integration, package, and native commands read built files, so run `bun run build` first:
 
 | Command | Checks |
 | --- | --- |
 | `bun run icons:check` | Icon rules, names, and Lucide pins |
-| `bun run test:vadivam` | Core SVG package |
-| `bun run test:vadivam-react` | React package |
-| `bun run test:vadivam-react-native` | React Native package |
-| `bun run test:vadivam-solid` | Solid package compiled for the browser |
-| `bun run test:vadivam-mcp` | MCP server |
-| `bun run test:shadcn` | shadcn/ui registry, including a real `shadcn add` |
-| `bun run test:integration` | Framework integration app builds, their Chromium checks, and the Expo app |
-| `bun run test:native` | Flutter and Compose packages: analyze, widget and unit tests, a pub.dev dry run, and an Android library build |
+| `bun run check` | Lint, formatting, and types |
+| `bun run test:unit` | Every unit test, or one file, as in `bun run test:unit tests/icons.test.mjs` |
+| `bun run test:core` | Everything in `bun run test` except the framework apps |
+| `bun run test:integration` | Framework apps, or only the ones you name, as in `bun run test:integration vue` |
+| `bun run packages:validate` | The contents of the published packages |
+| `bun run test:native` | Flutter and Compose packages |
 
-`bun run test` doesn't need native toolchains. `bun run test:native` needs the Flutter SDK, a JDK (17 or newer), Gradle 9, and the Android SDK; CI runs it on every pull request.
+`bun run test:native` needs the Flutter SDK, a JDK (17 or newer), Gradle 9, and the Android SDK. `bun run test` skips it, and CI runs it on every pull request.
+
+Build the Figma plugins with `bun run figma:build`, or run `bun run --cwd apps/figma-plugin dev` to rebuild on every change.
+
+Keep pull requests focused, and describe visible changes and package API changes.
 
 ## Documentation changes
 
-Documentation source lives in `apps/docs/docs`. Use Markdown where possible, and MDX only when a page needs built-in components. Include `title` and `description` YAML frontmatter, keep examples executable, and use links rooted at `/docs` for documentation pages.
+Documentation source is in `apps/docs/docs`. Use Markdown, and MDX only when a page needs built-in components. Include `title` and `description` frontmatter, use examples that run, and start links to documentation pages with `/docs`.
 
-For package behavior, verify the package README, `package.json` export map, and generated public declarations before documenting it. Do not infer an API from another framework package: providers, dynamic exports, fallback types, and peer ranges differ.
+Before you document package behavior, check the package README, the `package.json` export map, and the generated declarations. Don't infer an API from another framework package. Providers, dynamic exports, fallback types, and peer ranges differ.
 
 Report bugs or propose changes through [GitHub issues](https://github.com/praveenjuge/vadivam/issues).

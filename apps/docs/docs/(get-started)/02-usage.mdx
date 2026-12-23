@@ -13,7 +13,7 @@ search:
   keywords: [size, color, stroke width, aria-label, className, css]
 ---
 
-Vadivam icons use a `24 24` view box, no fill, `currentColor`, a default stroke width of `2`, and round line caps and joins. Framework packages expose the same visual controls while forwarding native SVG attributes.
+Vadivam icons use a `24 24` view box, no fill, a `currentColor` stroke with a width of `2`, and round line caps and joins.
 
 ## Size and color
 
@@ -23,7 +23,7 @@ import { Activity } from "vadivam-react";
 <Activity size={20} color="rebeccapurple" strokeWidth={1.5} />;
 ```
 
-`size` sets both width and height. `color` sets the SVG stroke. Because the default is `currentColor`, icons naturally inherit CSS text color:
+`size` sets both width and height, and `color` sets the stroke. Icons inherit the CSS text color by default:
 
 ```tsx
 <Activity className="status-icon" />
@@ -37,11 +37,11 @@ import { Activity } from "vadivam-react";
 }
 ```
 
-Use the native spelling expected by the framework: for example, `className` in React and `class` in Vue, Svelte, Solid, Astro, Preact, and Qwik. For raw DOM helper attributes, use SVG attribute names such as `stroke-width`.
+Use `className` in React and `class` in Vue, Svelte, Solid, Astro, Preact, and Qwik. The core package's DOM helpers take SVG attribute names such as `stroke-width`.
 
 ## Outline and solid
 
-Every icon comes in two styles under the same name: outline, from each package's root, and [solid](/docs/design-guide#solid), from its `/solid` entry. A solid icon covers exactly the outline's footprint, so swapping one for the other, such as for a selected tab, never moves anything:
+Every icon comes in two styles under the same name: outline, from each package's root, and [solid](/docs/design-guide#solid), from its `/solid` entry. Both cover the same area, so swapping them doesn't move the layout:
 
 ```tsx
 import { Bell } from "vadivam-react";
@@ -50,21 +50,21 @@ import { Bell as BellSolid } from "vadivam-react/solid";
 {unread ? <BellSolid aria-label="Notifications" /> : <Bell aria-label="Notifications" />}
 ```
 
-Solid icons take the same `size`, `color`, and `title`, with `color` setting the fill. They have no stroke, so `strokeWidth` and `absoluteStrokeWidth` don't apply.
+For solid icons, `color` sets the fill. They have no stroke, so `strokeWidth` and `absoluteStrokeWidth` don't apply.
 
 ## Absolute stroke width
 
-Normally, scaling an SVG also scales its visible stroke. Set `absoluteStrokeWidth` when the stroke should remain visually close to the requested `strokeWidth` at another icon size:
+Scaling an SVG also scales its stroke. Set `absoluteStrokeWidth` to keep the stroke at `strokeWidth` pixels. It needs a `size` in pixels, not a CSS length such as `2em`:
 
 ```tsx
 <Activity size={48} strokeWidth={2} absoluteStrokeWidth />
 ```
 
-This prop is available in all component and directive packages. It is not an option of the core `createElement` helper; set the resulting SVG attributes directly when using the core package.
+The core `createElement` helper doesn't have this option. Set `stroke-width` yourself there.
 
 ## Shared props
 
-Every framework package accepts the same visual controls alongside its native SVG attributes:
+Every web and React Native package accepts these props. All except Lit also accept native SVG attributes.
 
 <TypeTable
   type={{
@@ -76,7 +76,7 @@ Every framework package accepts the same visual controls alongside its native SV
     color: {
       type: "string",
       default: '"currentColor"',
-      description: "Sets the SVG stroke color. Icons inherit the surrounding text color by default.",
+      description: "Sets the SVG stroke color.",
     },
     strokeWidth: {
       type: "number | string",
@@ -85,7 +85,7 @@ Every framework package accepts the same visual controls alongside its native SV
     },
     absoluteStrokeWidth: {
       type: "boolean",
-      description: "Keeps the stroke visually close to strokeWidth when the icon is scaled.",
+      description: "Keeps the stroke at strokeWidth pixels when size is a number.",
     },
     title: {
       type: "string",
@@ -94,14 +94,11 @@ Every framework package accepts the same visual controls alongside its native SV
   }}
 />
 
-Lit and `<vadivam-icon>` use `label` in place of `title`. Flutter and Jetpack Compose follow their own conventions; see [Flutter](/docs/flutter) and [Jetpack Compose](/docs/compose).
+Lit and `<vadivam-icon>` use `label` in place of `title`. [Flutter](/docs/flutter) and [Jetpack Compose](/docs/compose) have their own APIs.
 
 ## Shared defaults
 
-Provider values are defaults and can be overridden by an individual icon. Pick your framework to see its provider API:
-
-<Tabs syncKey="framework">
-  <Tab title="React">
+`VadivamProvider` sets defaults for every icon inside it. An icon's own props override provider values:
 
 ```tsx
 import { Activity, Search, VadivamProvider } from "vadivam-react";
@@ -112,119 +109,6 @@ import { Activity, Search, VadivamProvider } from "vadivam-react";
 </VadivamProvider>;
 ```
 
-  </Tab>
-  <Tab title="React Native">
+React Native, Vue, Svelte, Solid, and Preact export the same component. Angular uses `provideVadivamConfig` in its providers. Astro, Qwik, and Lit have no provider, so pass props to each icon or write your own wrapper.
 
-```tsx
-import { Activity, Search, VadivamProvider } from "vadivam-react-native";
-
-<VadivamProvider size={20} color="navy" strokeWidth={1.5}>
-  <Activity />
-  <Search color="tomato" />
-</VadivamProvider>;
-```
-
-  </Tab>
-  <Tab title="Vue">
-
-```vue
-<script setup lang="ts">
-import { Activity, Search, VadivamProvider } from "vadivam-vue";
-</script>
-
-<template>
-  <VadivamProvider :size="20" color="navy" :stroke-width="1.5">
-    <Activity />
-    <Search color="tomato" />
-  </VadivamProvider>
-</template>
-```
-
-  </Tab>
-  <Tab title="Svelte">
-
-```svelte
-<script lang="ts">
-  import { Activity, Search, VadivamProvider } from "vadivam-svelte";
-</script>
-
-<VadivamProvider size={20} color="navy" strokeWidth={1.5}>
-  <Activity />
-  <Search color="tomato" />
-</VadivamProvider>
-```
-
-  </Tab>
-  <Tab title="Solid">
-
-```tsx
-import { Activity, Search, VadivamProvider } from "vadivam-solid";
-
-export function Toolbar() {
-  return (
-    <VadivamProvider size={20} color="navy" strokeWidth={1.5}>
-      <Activity />
-      <Search color="tomato" />
-    </VadivamProvider>
-  );
-}
-```
-
-  </Tab>
-  <Tab title="Angular">
-
-Angular uses `provideVadivamConfig` instead of a provider component:
-
-```ts
-import { bootstrapApplication } from "@angular/platform-browser";
-import { provideVadivamConfig } from "vadivam-angular";
-import { AppComponent } from "./app.component";
-
-bootstrapApplication(AppComponent, {
-  providers: [
-    provideVadivamConfig({
-      size: 20,
-      color: "navy",
-      strokeWidth: 1.5,
-    }),
-  ],
-});
-```
-
-  </Tab>
-  <Tab title="Astro">
-
-Astro has no provider API; pass props to each component or set defaults through your own wrapper component. See [Astro](/docs/astro).
-
-  </Tab>
-  <Tab title="Preact">
-
-```tsx
-import { Activity, Search, VadivamProvider } from "vadivam-preact";
-
-export function Toolbar() {
-  return (
-    <VadivamProvider size={20} color="navy" strokeWidth={1.5}>
-      <Activity />
-      <Search color="tomato" />
-    </VadivamProvider>
-  );
-}
-```
-
-  </Tab>
-</Tabs>
-
-An icon's own props override provider values. See each [framework guide](/docs/#choose-a-package) for the full provider API.
-
-## Accessibility
-
-Every icon is either decorative or meaningful, and each needs different props. See [Accessibility](/docs/accessibility) for examples in each framework.
-
-## Static imports first
-
-```ts
-import { Search } from "vadivam-react";
-```
-
-Static imports are easiest for bundlers to tree-shake and do not add an asynchronous loading state. If the name comes from a database, CMS, or user configuration, use the [dynamic icon APIs](/docs/dynamic-icons).
+See your [framework guide](/docs/#choose-a-package) for its syntax, and [Accessibility](/docs/accessibility) for labels.

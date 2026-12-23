@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, test } from "bun:test";
 import { createElement, createRef } from "react";
 import { fireEvent, render } from "@testing-library/react";
@@ -10,7 +11,6 @@ import {
 } from "vadivam-react";
 import { expectSafeIconMarkup, unsafeIconNode } from "../helpers.mjs";
 
-// Render an icon and return its root <svg> element.
 function renderIcon(props, children) {
   const { container } = render(createElement(Activity, props, children));
   const svg = container.querySelector("svg");
@@ -31,7 +31,6 @@ describe("createIcon rendering (client)", () => {
     expect(svg.getAttribute("stroke-linejoin")).toBe("round");
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.getAttribute("role")).toBeNull();
-    // The icon node geometry is present.
     expect(svg.querySelector("path")).not.toBeNull();
   });
 
@@ -59,7 +58,6 @@ describe("createIcon rendering (client)", () => {
 
   test("absoluteStrokeWidth rescales by size", () => {
     const { svg } = renderIcon({ absoluteStrokeWidth: true, size: 48 });
-    // 2 * 24 / 48 = 1
     expect(svg.getAttribute("stroke-width")).toBe("1");
   });
 
@@ -69,17 +67,29 @@ describe("createIcon rendering (client)", () => {
   });
 
   test("absoluteStrokeWidth with non-numeric size is not rescaled", () => {
-    const { svg } = renderIcon({ absoluteStrokeWidth: true, size: "2em", strokeWidth: 3 });
+    const { svg } = renderIcon({
+      absoluteStrokeWidth: true,
+      size: "2em",
+      strokeWidth: 3,
+    });
     expect(svg.getAttribute("stroke-width")).toBe("3");
   });
 
   test("absoluteStrokeWidth safely falls back for zero size", () => {
-    const { svg } = renderIcon({ absoluteStrokeWidth: true, size: 0, strokeWidth: 3 });
+    const { svg } = renderIcon({
+      absoluteStrokeWidth: true,
+      size: 0,
+      strokeWidth: 3,
+    });
     expect(svg.getAttribute("stroke-width")).toBe("3");
   });
 
   test("absoluteStrokeWidth safely falls back for an invalid stroke", () => {
-    const { svg } = renderIcon({ absoluteStrokeWidth: true, size: 48, strokeWidth: "invalid" });
+    const { svg } = renderIcon({
+      absoluteStrokeWidth: true,
+      size: 48,
+      strokeWidth: "invalid",
+    });
     expect(svg.getAttribute("stroke-width")).toBe("invalid");
   });
 
@@ -114,9 +124,17 @@ describe("createIcon rendering (client)", () => {
   test("built-in icons render the same DOM as the sanitizing createIcon path", async () => {
     const { __iconNode } = await import("vadivam-react/icons/activity");
     const Reference = createIcon("activity", __iconNode);
-    for (const props of [{}, { size: 32, color: "red", strokeWidth: 1.5 }, { title: "Open" }, { "aria-label": undefined, className: "x" }]) {
-      const builtIn = render(createElement(Activity, props)).container.innerHTML;
-      expect(builtIn).toBe(render(createElement(Reference, props)).container.innerHTML);
+    for (const props of [
+      {},
+      { size: 32, color: "red", strokeWidth: 1.5 },
+      { title: "Open" },
+      { "aria-label": undefined, className: "x" },
+    ]) {
+      const builtIn = render(createElement(Activity, props)).container
+        .innerHTML;
+      expect(builtIn).toBe(
+        render(createElement(Reference, props)).container.innerHTML,
+      );
     }
   });
 
@@ -128,13 +146,18 @@ describe("createIcon rendering (client)", () => {
   });
 
   test("renders children inside the svg", () => {
-    const { svg } = renderIcon({}, createElement("circle", { cx: 12, cy: 12, r: 4, key: "c" }));
+    const { svg } = renderIcon(
+      {},
+      createElement("circle", { cx: 12, cy: 12, r: 4, key: "c" }),
+    );
     expect(svg.querySelector("circle")).not.toBeNull();
     expect(svg.getAttribute("aria-hidden")).toBe("true");
   });
 
   test("createIcon builds a working component", () => {
-    const Custom = createIcon("Custom", [["path", { d: "M4 12h16", key: "p" }]]);
+    const Custom = createIcon("Custom", [
+      ["path", { d: "M4 12h16", key: "p" }],
+    ]);
     expect(Custom.displayName).toBe("Custom");
     const { container } = render(createElement(Custom, null));
     const path = container.querySelector("svg path");
@@ -149,8 +172,10 @@ describe("createIcon rendering (client)", () => {
   test("Icon renders an icon node directly", () => {
     const { container } = render(
       createElement(Icon, {
-        iconNode: [["line", { x1: "2", y1: "12", x2: "22", y2: "12", key: "line" }]],
-      })
+        iconNode: [
+          ["line", { x1: "2", y1: "12", x2: "22", y2: "12", key: "line" }],
+        ],
+      }),
     );
     expect(container.querySelector("svg line")).not.toBeNull();
   });
@@ -189,12 +214,16 @@ describe("createIcon rendering (client)", () => {
   });
 
   test("generated icons cannot have their trusted iconNode overridden", () => {
-    const { container } = render(createElement(Activity, {
-      iconNode: [["path", { d: "M0 0h1", key: "override" }]],
-    }));
+    const { container } = render(
+      createElement(Activity, {
+        iconNode: [["path", { d: "M0 0h1", key: "override" }]],
+      }),
+    );
     const paths = Array.from(container.querySelectorAll("svg path"));
     expect(paths.length).toBeGreaterThan(0);
-    expect(paths.some((path) => path.getAttribute("d") === "M0 0h1")).toBe(false);
+    expect(paths.some((path) => path.getAttribute("d") === "M0 0h1")).toBe(
+      false,
+    );
   });
 
   test("VadivamProvider applies global defaults and merges classes", () => {
@@ -202,14 +231,16 @@ describe("createIcon rendering (client)", () => {
       createElement(
         VadivamProvider,
         { size: 40, color: "purple", strokeWidth: 1.5, className: "app-icons" },
-        createElement(Activity, { className: "local-icon" })
-      )
+        createElement(Activity, { className: "local-icon" }),
+      ),
     );
     const svg = container.querySelector("svg");
     expect(svg.getAttribute("width")).toBe("40");
     expect(svg.getAttribute("stroke")).toBe("purple");
     expect(svg.getAttribute("stroke-width")).toBe("1.5");
-    expect(svg.getAttribute("class")).toBe("vadivam app-icons vadivam-activity local-icon");
+    expect(svg.getAttribute("class")).toBe(
+      "vadivam app-icons vadivam-activity local-icon",
+    );
   });
 
   test("local props override provider defaults", () => {
@@ -217,8 +248,8 @@ describe("createIcon rendering (client)", () => {
       createElement(
         VadivamProvider,
         { size: 40, color: "purple" },
-        createElement(Activity, { size: 18, color: "green" })
-      )
+        createElement(Activity, { size: 18, color: "green" }),
+      ),
     );
     const svg = container.querySelector("svg");
     expect(svg.getAttribute("width")).toBe("18");

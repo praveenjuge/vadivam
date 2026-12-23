@@ -1,9 +1,4 @@
-// The icon pipeline's commands: optimize the source SVGs, check them, and
-// build every package, the registry, and the web assets from them.
-// Usage: bun scripts/icons.mjs <optimize|check|build|font-codepoints|og|outputs>
-import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { optimize } from "svgo";
 import { reattachEnds, smoothCorners } from "./corner-smoothing.mjs";
 import { iconSvg, svgInner, svgPathData } from "./icon-styles.mjs";
@@ -24,26 +19,44 @@ import {
   validateSvgContent,
 } from "./icon-source.mjs";
 import { root, shadcnRegistryDirectory } from "./lib/paths.mjs";
-import { registryUrl, targets } from "./packages.mjs";
+import { npmPackages, registryUrl, targets } from "./packages.mjs";
 import { cleanPaths } from "./path-cleanup.mjs";
 import { evenOddPathData, loadPathKit } from "./skia-path.mjs";
-import { assertGeneratorsMatchPackages, generators, packageApis } from "./generators/index.mjs";
+import {
+  assertGeneratorsMatchPackages,
+  generators,
+  packageApis,
+} from "./generators/index.mjs";
 import { buildOg, ogPath } from "./generators/images.mjs";
 import { assertIconNodesPassRuntimePolicy } from "./generators/runtime-policy.mjs";
 import { buildShadcnRegistry } from "./generators/shadcn.mjs";
-import { allocateFontCodepoints, fontCodepointsPath } from "./generators/static.mjs";
+import {
+  allocateFontCodepoints,
+  fontCodepointsPath,
+} from "./generators/static.mjs";
 import { buildWebAssets } from "./generators/web.mjs";
 
-const iconCountFiles = [path.join(root, "README.md"), path.join(root, "apps/docs/docs/index.mdx")];
+const iconCountFiles = [
+  path.join(root, "README.md"),
+  path.join(root, "apps/docs/docs/index.mdx"),
+];
 const iconCountPattern =
   /(<!-- vadivam-icon-count:start -->[\s\S]*?)(\d+)([\s\S]*?<!-- vadivam-icon-count:end -->)/g;
-const categoriesDocPath = path.join(root, "apps/docs/docs/(icons)/03-categories.mdx");
+const categoriesDocPath = path.join(
+  root,
+  "apps/docs/docs/(icons)/03-categories.mdx",
+);
 const categoryTablePattern =
   /(<!-- vadivam-categories:start --> \*\/\}(\r?\n))[\s\S]*?(\r?\n\{\/\* <!-- vadivam-categories:end -->)/;
-const packageReadmes = targets.map((target) => [target, path.join(root, target.directory, "README.md")]);
-const packageFamilyPattern = /(<!-- vadivam-packages:start -->\r?\n)[\s\S]*?(\r?\n<!-- vadivam-packages:end -->)/;
+const packageReadmes = targets.map((target) => [
+  target,
+  path.join(root, target.directory, "README.md"),
+]);
+const packageFamilyPattern =
+  /(<!-- vadivam-packages:start -->\r?\n)[\s\S]*?(\r?\n<!-- vadivam-packages:end -->)/;
 
-/** Committed files the icon commands rewrite, which CI and the pre-commit hook check. */
+export const buildInputs = ["LICENSE"];
+
 export const committedOutputs = [
   ...Object.values(styles).map(sourceDirectory),
   ...iconCountFiles,
@@ -72,9 +85,7 @@ const svgoConfig = {
   ],
 };
 
-// Solid icons take their paint from the root, so a shape the source leaves
-// unpainted is dropped before its fill="none" is stripped and it turns to ink.
-// Unused ids are cleaned up first, since SVGO skips a shape that has one.
+// SVGO skips a shape that has an id, so unused ids go first.
 const filledSvgoConfig = {
   ...svgoConfig,
   plugins: [
@@ -97,31 +108,39 @@ function optimizeSvg(svg, file, config = svgoConfig) {
 }
 
 const pathPattern = /(<path\b[^>]*\sd=")([^"]*)("[^>]*>)/g;
-const mapPathData = (svg, map) => svg.replace(pathPattern, (_match, prefix, d, suffix) => `${prefix}${map(d)}${suffix}`);
+const mapPathData = (svg, map) =>
+  svg.replace(
+    pathPattern,
+    (_match, prefix, d, suffix) => `${prefix}${map(d)}${suffix}`,
+  );
 
-// SVGO drops the move after a closepath when the next subpath starts where
-// the last one began; WebKit draws some of those from the wrong point. A lineto
-// right after the move is written the way SVGO writes it, so optimizing again
-// changes nothing.
+// SVGO drops the move after a closepath, and WebKit then draws some subpaths
+// from the wrong point.
 function restoreSubpathMoves(d) {
-  return d.replace(subpathWithoutMove, "$1m0 0").replace(/([zZ]m0 0)l(?=\d|\.)/g, "$1 ").replace(/([zZ]m0 0)l(?=-)/g, "$1");
+  return d
+    .replace(subpathWithoutMove, "$1m0 0")
+    .replace(/([zZ]m0 0)l(?=\d|\.)/g, "$1 ")
+    .replace(/([zZ]m0 0)l(?=-)/g, "$1");
 }
 
-// The optimized shapes inside the style's root, without the paint attributes
-// the root now sets, validated.
 function withStyleRoot(optimized, file, style, paint) {
-  // SVGO writes a self-closing root when every shape was dropped.
-  assert(optimized.includes("</svg>"), `${file}: optimized SVG is missing root`);
-  const normalized = iconSvg(style, svgInner(mapPathData(optimized, restoreSubpathMoves)).replace(paint, "").trim());
+  // SVGO writes a self-closing root when it drops every shape.
+  assert(
+    optimized.includes("</svg>"),
+    `${file}: optimized SVG is missing root`,
+  );
+  const normalized = iconSvg(
+    style,
+    svgInner(mapPathData(optimized, restoreSubpathMoves))
+      .replace(paint, "")
+      .trim(),
+  );
   validateSvgContent(normalized, file, style);
   return normalized;
 }
 
-// Outline artwork may not be filled, and solid artwork may not be stroked:
-// either would be lost when the root attributes are rewritten.
 function assertSourcePaint(svg, file, style) {
-  const paint = style.stroked ? "@_fill" : "@_stroke";
-  // The root counts too: its paint is inherited by every shape.
+  const paint = style.stroked ? "@fill" : "@stroke";
   const visit = (current) => {
     const value = current[paint];
     assert(
@@ -131,7 +150,7 @@ function assertSourcePaint(svg, file, style) {
         : `${file}: stroked artwork cannot be normalized; outline strokes into filled shapes for solid icons`,
     );
     for (const [tag, children] of Object.entries(current)) {
-      if (tag.startsWith("@_")) continue;
+      if (tag.startsWith("@")) continue;
       for (const item of asArray(children)) {
         if (item && typeof item === "object") visit(item);
       }
@@ -142,14 +161,12 @@ function assertSourcePaint(svg, file, style) {
 
 export function normalizeSvg(svg, file, style = styles.outline) {
   assertSourcePaint(svg, file, style);
-  return style.stroked ? normalizeStrokedSvg(svg, file, style) : normalizeFilledSvg(svg, file, style);
+  return style.stroked
+    ? normalizeStrokedSvg(svg, file, style)
+    : normalizeFilledSvg(svg, file, style);
 }
 
-// SVGO turns Figma's circular curves into arcs, so rounded corners can be
-// found and smoothed; a last pass compacts the rewritten path data. Strokes
-// Figma split apart are joined first, and SVGO runs again on the joined
-// outline, so smoothing sees whole corners. Only path data is swapped; every
-// other attribute stays for validation to judge.
+// SVGO turns Figma's circular curves into arcs, so it runs before smoothing.
 function normalizeStrokedSvg(svg, file, style) {
   const replacePaths = (content, paths) => {
     let index = 0;
@@ -160,9 +177,18 @@ function normalizeStrokedSvg(svg, file, style) {
     });
   };
   const first = optimizeSvg(svg, file);
-  const cleaned = optimizeSvg(replacePaths(first, cleanPaths(svgPathData(first)).paths), file);
+  const cleaned = optimizeSvg(
+    replacePaths(first, cleanPaths(svgPathData(first)).paths),
+    file,
+  );
   const original = svgPathData(cleaned);
-  const smoothed = replacePaths(cleaned, reattachEnds(original, original.map((d) => smoothCorners(d))));
+  const smoothed = replacePaths(
+    cleaned,
+    reattachEnds(
+      original,
+      original.map((d) => smoothCorners(d)),
+    ),
+  );
   return withStyleRoot(
     optimizeSvg(smoothed, file),
     file,
@@ -173,19 +199,18 @@ function normalizeStrokedSvg(svg, file, style) {
 
 const pathKit = await loadPathKit();
 
-// Filled artwork has no strokes to join or trim, so it is only compacted and
-// its rounded corners smoothed, like an outline's.
 function normalizeFilledSvg(svg, file, style) {
   let optimized = optimizeSvg(svg, file, filledSvgoConfig);
-  // The root's fill-rule replaces each shape's own, so a path Figma fills by
-  // nonzero winding is redrawn first to fill the same area by evenodd.
-  const rootRule = optimized.match(/<svg\b[^>]*>/)?.[0].match(/\sfill-rule="([^"]*)"/)?.[1];
+  const rootRule = optimized
+    .match(/<svg\b[^>]*>/)?.[0]
+    .match(/\sfill-rule="([^"]*)"/)?.[1];
   optimized = optimized.replace(pathPattern, (match, prefix, d, suffix) => {
-    const rule = match.match(/\sfill-rule="([^"]*)"/)?.[1] ?? rootRule ?? "nonzero";
+    const rule =
+      match.match(/\sfill-rule="([^"]*)"/)?.[1] ?? rootRule ?? "nonzero";
     const converted = rule === "evenodd" ? null : evenOddPathData(pathKit, d);
     return converted ? `${prefix}${converted}${suffix}` : match;
   });
-  // SVGO can turn a smoothed curve back into an arc, so repeat until stable.
+  // SVGO can turn a smoothed curve back into an arc.
   for (let pass = 0; pass < 4; pass += 1) {
     const next = optimizeSvg(mapPathData(optimized, smoothCorners), file);
     if (next === optimized) break;
@@ -201,50 +226,82 @@ function normalizeFilledSvg(svg, file, style) {
 
 export function updateIconCountMarkers(content, count) {
   let matches = 0;
-  const updated = content.replace(iconCountPattern, (_match, before, _current, after) => {
-    matches += 1;
-    return `${before}${count}${after}`;
-  });
+  const updated = content.replace(
+    iconCountPattern,
+    (_match, before, _current, after) => {
+      matches += 1;
+      return `${before}${count}${after}`;
+    },
+  );
   assert(matches > 0, "missing vadivam icon count markers");
   return updated;
 }
 
-// The categories table lists each category with its icon count, linked to the
-// homepage filter, so the docs page stays in step with the set.
 function categoryTable(names) {
   const rows = iconCategories.map(({ id, title, description = "" }) => {
-    const count = names.filter((name) => lucideMetadata.icons[name]?.categories.includes(id)).length;
+    const count = names.filter((name) =>
+      lucideMetadata.icons[name]?.categories.includes(id),
+    ).length;
     return `| [${title}](/?category=${id}) | ${count} | ${description} |`;
   });
-  return ["| Category | Icons | Description |", "| --- | --: | --- |", ...rows].join("\n");
+  return [
+    "| Category | Icons | Description |",
+    "| --- | --: | --- |",
+    ...rows,
+  ].join("\n");
 }
 
 export function updateCategoryTableMarkers(content, names) {
-  assert(categoryTablePattern.test(content), "missing vadivam categories markers");
-  return content.replace(categoryTablePattern, (_match, before, newline, after) =>
-    `${before}${newline}${categoryTable(names).replaceAll("\n", newline)}${newline}${after}`,
+  assert(
+    categoryTablePattern.test(content),
+    "missing vadivam categories markers",
+  );
+  return content.replace(
+    categoryTablePattern,
+    (_match, before, newline, after) =>
+      `${before}${newline}${categoryTable(names).replaceAll("\n", newline)}${newline}${after}`,
   );
 }
 
-// Each package README links every other package in scripts/packages.mjs.
 export function updatePackageFamilyMarkers(content, target) {
-  assert(packageFamilyPattern.test(content), `missing vadivam-packages markers in the ${target.packageName} README`);
-  const family = targets.filter((other) => other !== target).map((other) => `[${other.label}](${registryUrl(other)})`);
-  return content.replace(packageFamilyPattern, (_match, start, end) => `${start}Package family: ${family.join(" · ")}${end}`);
+  assert(
+    packageFamilyPattern.test(content),
+    `missing vadivam-packages markers in the ${target.packageName} README`,
+  );
+  const family = targets
+    .filter((other) => other !== target)
+    .map((other) => `[${other.label}](${registryUrl(other)})`);
+  return content.replace(
+    packageFamilyPattern,
+    (_match, start, end) =>
+      `${start}Package family: ${family.join(" · ")}${end}`,
+  );
 }
 
 async function synchronizeDocCounts(names, { check = false } = {}) {
   const updates = [
-    ...iconCountFiles.map((filePath) => [filePath, (content) => updateIconCountMarkers(content, names.length)]),
-    [categoriesDocPath, (content) => updateCategoryTableMarkers(content, names)],
-    ...packageReadmes.map(([target, readme]) => [readme, (content) => updatePackageFamilyMarkers(content, target)]),
+    ...iconCountFiles.map((filePath) => [
+      filePath,
+      (content) => updateIconCountMarkers(content, names.length),
+    ]),
+    [
+      categoriesDocPath,
+      (content) => updateCategoryTableMarkers(content, names),
+    ],
+    ...packageReadmes.map(([target, readme]) => [
+      readme,
+      (content) => updatePackageFamilyMarkers(content, target),
+    ]),
   ];
   for (const [filePath, update] of updates) {
-    const original = await readFile(filePath, "utf8");
+    const original = await Bun.file(filePath).text();
     const updated = update(original);
     if (updated === original) continue;
-    assert(!check, `${path.relative(root, filePath)}: generated sections are stale; run bun run icons:optimize`);
-    await writeFile(filePath, updated);
+    assert(
+      !check,
+      `${path.relative(root, filePath)}: generated sections are stale; run bun run icons:optimize`,
+    );
+    await Bun.write(filePath, updated);
   }
 }
 
@@ -253,15 +310,20 @@ async function optimizeIcons() {
   for (const style of Object.values(styles)) {
     for (const name of await iconNames(style)) {
       const filePath = path.join(sourceDirectory(style), `${name}.svg`);
-      normalizedIcons.push([filePath, normalizeSvg(await readFile(filePath, "utf8"), `${name}.svg`, style)]);
+      normalizedIcons.push([
+        filePath,
+        normalizeSvg(await Bun.file(filePath).text(), `${name}.svg`, style),
+      ]);
     }
   }
   for (const [filePath, svg] of normalizedIcons) {
-    await writeFile(filePath, svg);
+    await Bun.write(filePath, svg);
   }
   const names = await iconNames();
   await synchronizeDocCounts(names);
-  console.log(`Optimized ${names.length} icons in ${Object.keys(styles).length} styles.`);
+  console.log(
+    `Optimized ${names.length} icons in ${Object.keys(styles).length} styles.`,
+  );
 }
 
 async function checkIcons() {
@@ -271,7 +333,11 @@ async function checkIcons() {
     for (const name of namesByStyle[style.id]) {
       validateIconName(name, `${name}.svg`);
       const file = path.join(sourceDirectory(style), `${name}.svg`);
-      validateSvgContent(await readFile(file, "utf8"), path.relative(root, file), style);
+      validateSvgContent(
+        await Bun.file(file).text(),
+        path.relative(root, file),
+        style,
+      );
     }
   }
   validateStyleTwins(namesByStyle);
@@ -286,16 +352,35 @@ async function checkIcons() {
 async function build() {
   assertGeneratorsMatchPackages();
   const iconsByStyle = {};
-  for (const style of Object.values(styles)) iconsByStyle[style.id] = await readIcons(style);
+  for (const style of Object.values(styles))
+    iconsByStyle[style.id] = await readIcons(style);
   const names = iconsByStyle.outline.map((icon) => icon.name);
-  validateStyleTwins(Object.fromEntries(Object.entries(iconsByStyle).map(([id, icons]) => [id, icons.map((icon) => icon.name)])));
-  // The MCP data ranks icons by the Lucide rankings, so they must be for the pinned release.
+  validateStyleTwins(
+    Object.fromEntries(
+      Object.entries(iconsByStyle).map(([id, icons]) => [
+        id,
+        icons.map((icon) => icon.name),
+      ]),
+    ),
+  );
   await validateLucidePins(names);
   await assertIconNodesPassRuntimePolicy(Object.values(iconsByStyle).flat());
   await synchronizeDocCounts(names);
   for (const target of targets) {
-    await generators[target.id].build({ iconsByStyle, directory: path.join(root, target.directory), packageApis });
+    await generators[target.id].build({
+      iconsByStyle,
+      directory: path.join(root, target.directory),
+      packageApis,
+    });
   }
+  await Promise.all(
+    npmPackages.map(({ directory }) =>
+      Bun.write(
+        path.join(root, directory, "LICENSE"),
+        Bun.file(path.join(root, "LICENSE")),
+      ),
+    ),
+  );
   await buildWebAssets(iconsByStyle);
   await buildShadcnRegistry(iconsByStyle, shadcnRegistryDirectory);
   console.log(`Built packages and web assets for ${names.length} icons.`);
@@ -310,10 +395,12 @@ const commands = new Map([
   ["outputs", async () => console.log(committedOutputs.join("\n"))],
 ]);
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const command = commands.get(process.argv[2]);
   if (!command) {
-    console.error(`Usage: bun scripts/icons.mjs <${[...commands.keys()].join("|")}>`);
+    console.error(
+      `Usage: bun scripts/icons.mjs <${[...commands.keys()].join("|")}>`,
+    );
     process.exit(1);
   }
   await command();

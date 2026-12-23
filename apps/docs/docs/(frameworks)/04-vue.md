@@ -29,7 +29,7 @@ import { Activity } from "vadivam-vue";
 </template>
 ```
 
-Components accept Vue SVG attributes plus `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`. In templates, either kebab-case bindings such as `:stroke-width` or the corresponding prop names may be used according to Vue conventions.
+Components accept Vue SVG attributes plus `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`.
 
 ## Shared defaults
 
@@ -46,7 +46,7 @@ import { Activity, Search, VadivamProvider } from "vadivam-vue";
 </template>
 ```
 
-For composition-based setup code, the root package also exports `provideVadivam` and `useVadivamContext`.
+In setup code, use `provideVadivam` and `useVadivamContext` from the root package.
 
 ## Solid icons
 
@@ -85,4 +85,4 @@ import { DynamicIcon } from "vadivam-vue/dynamic";
 </template>
 ```
 
-The `/dynamic` entry point also exports `iconNames` and `dynamicIconImports`. Use static imports for names known in source and read [Dynamic icons](/docs/dynamic-icons) before accepting arbitrary runtime strings. See [Usage](/docs/usage) and [Accessibility](/docs/accessibility) for shared SVG guidance.
+The `/dynamic` entry point also exports `iconNames` and `dynamicIconImports`. Read [Dynamic icons](/docs/dynamic-icons) before accepting arbitrary runtime strings.

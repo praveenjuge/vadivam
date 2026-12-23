@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { WORKER_ENTRY, runsWorkerFirst, withWorkerEntry } from "../apps/docs/scripts/docs-worker.mjs";
-import { docsPaths, repoRoot as root } from "../apps/docs/scripts/paths.mjs";
-import { GENERATED_ONLY_KEYS, toRootConfig } from "../apps/docs/scripts/sync-wrangler-config.mjs";
-import { mcpRoute as MCP_ROUTE } from "../apps/docs/worker/routes.mjs";
+import {
+  GENERATED_ONLY_KEYS,
+  WORKER_ENTRY,
+  runsWorkerFirst,
+  toRootConfig,
+  withWorkerEntry,
+} from "../../apps/docs/scripts/docs-worker.mjs";
+import { docsPaths, fromRoot } from "../../apps/docs/scripts/paths.mjs";
+import { mcpRoute as MCP_ROUTE } from "../../apps/docs/worker/routes.mjs";
 
 const generated = {
   name: "vadivam",
@@ -27,8 +31,6 @@ describe("root wrangler config sync", () => {
   });
 
   test("anchors a relative generated path to the root, not the cwd", () => {
-    // Uses a non-default location so a cwd-anchored resolve would leak the
-    // test runner's working directory into the output paths.
     const config = toRootConfig(generated, {
       rootDir: "/repo",
       generatedPath: "build/server/wrangler.json",
@@ -39,7 +41,8 @@ describe("root wrangler config sync", () => {
 
   test("drops generated-only metadata", () => {
     const config = toRootConfig(generated, { rootDir: "/repo" });
-    for (const key of GENERATED_ONLY_KEYS) expect(config).not.toHaveProperty(key);
+    for (const key of GENERATED_ONLY_KEYS)
+      expect(config).not.toHaveProperty(key);
   });
 
   test("does not mutate the generated config", () => {
@@ -64,27 +67,36 @@ describe("root wrangler config sync", () => {
     );
   });
 
-  test("committed root config matches the built docs Worker", () => {
-    const rootConfig = JSON.parse(readFileSync(path.join(root, docsPaths.rootConfig), "utf8"));
-    for (const key of GENERATED_ONLY_KEYS) expect(rootConfig).not.toHaveProperty(key);
+  test("committed root config matches the built docs Worker", async () => {
+    const rootConfig = await Bun.file(fromRoot(docsPaths.rootConfig)).json();
+    for (const key of GENERATED_ONLY_KEYS)
+      expect(rootConfig).not.toHaveProperty(key);
     expect(rootConfig.name).toBe("vadivam");
     expect(rootConfig.main).toBe(`apps/docs/dist/server/${WORKER_ENTRY}`);
-    expect(runsWorkerFirst(rootConfig.assets.run_worker_first, MCP_ROUTE)).toBe(true);
+    expect(runsWorkerFirst(rootConfig.assets.run_worker_first, MCP_ROUTE)).toBe(
+      true,
+    );
     expect(rootConfig.assets.directory).toBe("apps/docs/dist/client");
 
-    // Runs after the docs build (test:seo:built), which writes the generated config.
-    const generatedPath = path.join(root, docsPaths.generatedConfig);
-    const built = toRootConfig(JSON.parse(readFileSync(generatedPath, "utf8")));
-    expect(rootConfig).toEqual(built);
-    expect(existsSync(path.join(root, rootConfig.main))).toBe(true);
-    expect(existsSync(path.join(root, rootConfig.assets.directory))).toBe(true);
+    expect(rootConfig).toEqual(
+      toRootConfig(await Bun.file(fromRoot(docsPaths.generatedConfig)).json()),
+    );
+    expect(await Bun.file(fromRoot(rootConfig.main)).exists()).toBe(true);
+    expect(
+      (
+        await Bun.file(fromRoot(rootConfig.assets.directory)).stat()
+      ).isDirectory(),
+    ).toBe(true);
   });
 });
 
 describe("docs Worker entry", () => {
   const blumeConfig = {
     main: "blume-worker.mjs",
-    assets: { directory: "../client", run_worker_first: ["/*", "!/_astro/*", "!/*.md"] },
+    assets: {
+      directory: "../client",
+      run_worker_first: ["/*", "!/_astro/*", "!/*.md"],
+    },
   };
 
   test("points Wrangler at the MCP wrapper", () => {
@@ -97,19 +109,29 @@ describe("docs Worker entry", () => {
     expect(withWorkerEntry(blumeConfig).assets.run_worker_first).toEqual(
       blumeConfig.assets.run_worker_first,
     );
-    const narrow = { ...blumeConfig, assets: { run_worker_first: ["/docs/*"] } };
-    expect(withWorkerEntry(narrow).assets.run_worker_first).toEqual([MCP_ROUTE, "/docs/*"]);
-    expect(withWorkerEntry(withWorkerEntry(narrow)).assets.run_worker_first).toEqual([
+    const narrow = {
+      ...blumeConfig,
+      assets: { run_worker_first: ["/docs/*"] },
+    };
+    expect(withWorkerEntry(narrow).assets.run_worker_first).toEqual([
       MCP_ROUTE,
       "/docs/*",
     ]);
+    expect(
+      withWorkerEntry(withWorkerEntry(narrow)).assets.run_worker_first,
+    ).toEqual([MCP_ROUTE, "/docs/*"]);
   });
 
   test("fails when /mcp is excluded or the entry is unexpected", () => {
     expect(() =>
-      withWorkerEntry({ ...blumeConfig, assets: { run_worker_first: ["/*", "!/mcp"] } }),
+      withWorkerEntry({
+        ...blumeConfig,
+        assets: { run_worker_first: ["/*", "!/mcp"] },
+      }),
     ).toThrow(/excluded/);
-    expect(() => withWorkerEntry({ ...blumeConfig, main: "other.mjs" })).toThrow(/Unexpected/);
+    expect(() =>
+      withWorkerEntry({ ...blumeConfig, main: "other.mjs" }),
+    ).toThrow(/Unexpected/);
   });
 
   test("matches Wrangler route globs", () => {
@@ -120,6 +142,8 @@ describe("docs Worker entry", () => {
     expect(runsWorkerFirst(["/mcp"], "/mcp/extra")).toBe(false);
     expect(runsWorkerFirst(["/*", "!/r/*"], "/r/activity.json")).toBe(false);
     expect(runsWorkerFirst(["/*", "!/*.md"], "/md")).toBe(true);
-    expect(runsWorkerFirst(["/*", "!/api/*/pages.json"], "/api/docs/pages.json")).toBe(false);
+    expect(
+      runsWorkerFirst(["/*", "!/api/*/pages.json"], "/api/docs/pages.json"),
+    ).toBe(false);
   });
 });

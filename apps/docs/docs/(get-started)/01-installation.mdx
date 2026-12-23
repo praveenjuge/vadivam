@@ -10,7 +10,7 @@ search:
   keywords: [npm, pnpm, yarn, bun, setup, peer dependencies]
 ---
 
-Install only the package for the environment where the icons render. Every Vadivam npm package is ESM-only and publishes tree-shakeable named and per-icon exports.
+Install only the package for the environment where the icons render. Every npm package is ESM-only.
 
 ## Package commands
 
@@ -44,8 +44,6 @@ For Jetpack Compose and Android Views, add `com.praveenjuge:vadivam-compose` fro
   </Step>
   <Step title="Use your package manager">
 
-The same package names work with other package managers:
-
 <CodeGroup>
 
 ```sh npm
@@ -67,22 +65,11 @@ yarn add vadivam-react
 </CodeGroup>
 
   </Step>
-  <Step title="Import an icon">
-
-Use a named import in application code, then read [Import styles](#import-styles) for per-icon and asset paths:
-
-```ts
-import { Activity, Search } from "vadivam-react";
-```
-
-  </Step>
 </Steps>
 
-Using shadcn/ui? Every icon is also a registry item that copies a self-contained React component into your project with no package to install. See [shadcn/ui](/docs/shadcn).
+The [shadcn/ui registry](/docs/shadcn) copies single icons into a React project with no package to install.
 
 ## Peer requirements
-
-The current packages declare these peer ranges:
 
 | Package                | Peer dependencies                                             |
 | ---------------------- | ------------------------------------------------------------- |
@@ -99,31 +86,24 @@ The current packages declare these peer ranges:
 
 The Flutter package needs Flutter 3.29 or newer. The Compose package needs Android API 23 or newer and Compose UI 1.8 or newer.
 
-Check the installed package's peer dependency warnings when upgrading a framework. The package export maps are intentionally version-specific for several framework integrations.
-
 ## Import styles
 
-Use a named import for normal application code:
+Named imports from the package root are tree-shakeable. Per-icon imports also work:
 
 ```ts
 import { Activity, Search } from "vadivam-react";
-```
-
-A per-icon import is also available:
-
-```ts
+// or
 import Activity from "vadivam-react/activity";
-// Equivalent explicit path:
 import Search from "vadivam-react/icons/search";
 ```
 
-The framework packages also expose `/dynamic` and `/dynamicIconImports` entry points. Those are intended for names selected at runtime; see [Dynamic icons](/docs/dynamic-icons).
+Every npm framework package except Qwik also has `/dynamic` and `/dynamicIconImports` entry points for [names chosen at runtime](/docs/dynamic-icons).
 
-The core package exposes different values at its icon paths:
+The core package has an icon node and an SVG asset for each icon:
 
 ```js
 import activityNode from "vadivam/icons/activity";
 import activitySvgUrl from "vadivam/icons/activity.svg";
 ```
 
-The first import is an icon-node data structure. The second is the optimized SVG asset path, interpreted according to your bundler's asset handling. Learn more in [Core SVG and JavaScript](/docs/core).
+See [Core SVG and JavaScript](/docs/core).

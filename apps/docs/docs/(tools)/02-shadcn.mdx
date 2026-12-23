@@ -51,21 +51,19 @@ npx shadcn@latest add @vadivam/arrow-right @vadivam/search
 npx shadcn@latest search @vadivam -q arrow
 ```
 
-Search matches icon names and descriptions, which include each icon's tags. The full index is at `https://vadivam.praveenjuge.com/r/registry.json`.
+Search matches icon names and tags. The full index is at `https://vadivam.praveenjuge.com/r/registry.json`.
 
   </Step>
 </Steps>
 
 ## What gets installed
 
-Each icon installs one file into your components alias, plus a shared base component the first time:
+Each icon installs one file. The first one also installs a shared base component:
 
 ```txt
 components/icons/arrow-right.tsx
 components/icons/vadivam-icon.tsx
 ```
-
-The icon file only holds its path data and passes it to `VadivamIcon`:
 
 ```tsx
 import { ArrowRight } from "@/components/icons/arrow-right";
@@ -82,14 +80,14 @@ Each file exports the component by name (`ArrowRight`), with an `Icon` suffix (`
 | `size`                | `24`             | Sets `width` and `height`.                                       |
 | `color`               | `"currentColor"` | Sets the stroke color.                                           |
 | `strokeWidth`         | `2`              | Stroke width in the 24px grid.                                   |
-| `absoluteStrokeWidth` | `false`          | Keeps the rendered stroke width constant when `size` changes.    |
-| `title`               | –                | Adds a `<title>` and `role="img"`.                               |
+| `absoluteStrokeWidth` | `false`          | Keeps the stroke width constant when `size` changes.             |
+| `title`               |                  | Adds a `<title>` and `role="img"`.                               |
 
 Icons are `aria-hidden="true"` unless you pass `title`, an `aria-*` label, or a `role`. All other SVG props, including `className` and `ref` (React 19), are passed to the `<svg>`. Edit `vadivam-icon.tsx` to change defaults for every installed icon.
 
 ## Solid icons
 
-Every icon's [solid](/docs/design-guide#solid) twin is in a second registry at `/r/solid/`. Add it beside `@vadivam`:
+Every icon's [solid](/docs/design-guide#solid) twin is in a second registry. Add it beside `@vadivam`:
 
 ```json
 {
@@ -106,8 +104,8 @@ npx shadcn@latest add @vadivam-solid/house
 npx shadcn@latest add https://vadivam.praveenjuge.com/r/solid/house.json
 ```
 
-Solid icons install under `components/icons/solid/`, with their own base component, so both styles of an icon can live in one project. They take `size`, `color`, and `title`. `color` sets the fill, and there are no stroke props.
+Solid icons install under `components/icons/solid/` with their own base component. `color` sets the fill, and there are no stroke props.
 
 ## When to use the package instead
 
-Use [`vadivam-react`](/docs/react) when you need many icons, `VadivamProvider` defaults, or [dynamic icons](/docs/dynamic-icons) by runtime name. Package updates pick up redrawn icons automatically; registry files only change when you run `shadcn add` again with `--overwrite`.
+Use [`vadivam-react`](/docs/react) when you need many icons, `VadivamProvider` defaults, or [dynamic icons](/docs/dynamic-icons) by runtime name. Registry files only change when you run `shadcn add` again with `--overwrite`.

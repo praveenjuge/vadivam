@@ -1,6 +1,4 @@
-// One shared tooltip for the icon tiles instead of one per tile keeps the
-// homepage under the 2 MB crawl limit. It stays inside the viewport and
-// Escape hides it (WCAG 1.4.13; the drawer's Escape handler calls `hide`).
+// A tooltip per tile would pass the 2 MB crawl limit.
 import { cardFrom, nameOf } from "./grid";
 
 export function createTooltip(browser: HTMLElement, signal: AbortSignal) {
@@ -27,7 +25,6 @@ export function createTooltip(browser: HTMLElement, signal: AbortSignal) {
     tooltipCard = card;
   };
   browser.addEventListener("pointerover", (event) => {
-    // Touch has no hover.
     if ((event as PointerEvent).pointerType === "touch") return;
     const card = cardFrom(event);
     if (card) show(card);

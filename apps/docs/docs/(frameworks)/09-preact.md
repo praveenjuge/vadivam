@@ -11,7 +11,7 @@ search:
   keywords: [jsx]
 ---
 
-`vadivam-preact` supports Preact 10.29 and renders native SVG components.
+`vadivam-preact` supports Preact 10.29 and newer Preact 10 releases.
 
 ```sh
 npm install vadivam-preact
@@ -44,7 +44,7 @@ export function Toolbar() {
 }
 ```
 
-The root entry point also exports `useVadivamContext`, a generic `Icon`, `createVadivamIcon`, and icon nodes for advanced use.
+The root entry point also exports `useVadivamContext`, a generic `Icon`, `createVadivamIcon`, and icon nodes.
 
 ## Solid icons
 
@@ -77,6 +77,4 @@ import { DynamicIcon } from "vadivam-preact/dynamic";
 <DynamicIcon name="activity" size={20} fallback={null} />;
 ```
 
-The `/dynamic` entry point exports `DynamicIcon`, `iconNames`, and `dynamicIconImports`. Dynamic components accept normal icon props, a kebab-case `name`, and an optional `fallback` to render until the icon loads or when the name is unknown.
-
-Use static imports for known names. See [Dynamic icons](/docs/dynamic-icons), [Usage](/docs/usage), and [Accessibility](/docs/accessibility).
+The `/dynamic` entry point also exports `iconNames` and `dynamicIconImports`. See [Dynamic icons](/docs/dynamic-icons).

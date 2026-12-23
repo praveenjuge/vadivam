@@ -1,6 +1,10 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { createElement } from "react";
-import { renderToReadableStream, renderToStaticMarkup, renderToString } from "react-dom/server";
+import {
+  renderToReadableStream,
+  renderToStaticMarkup,
+  renderToString,
+} from "react-dom/server";
 import { readIcons, styles } from "../../scripts/icon-source.mjs";
 import { House as OutlineHouse } from "vadivam-react";
 import * as solid from "vadivam-react/solid";
@@ -22,7 +26,12 @@ describe("vadivam-react/solid", () => {
   test("paints the fill with color and ignores stroke props", () => {
     const errorSpy = spyOn(console, "error");
     const html = renderToString(
-      createElement(solid.House, { color: "red", size: 32, strokeWidth: 3, absoluteStrokeWidth: true }),
+      createElement(solid.House, {
+        color: "red",
+        size: 32,
+        strokeWidth: 3,
+        absoluteStrokeWidth: true,
+      }),
     );
     expect(errorSpy).not.toHaveBeenCalled();
     errorSpy.mockRestore();
@@ -61,7 +70,12 @@ describe("vadivam-react/solid", () => {
   });
 
   test("a dynamic solid icon resolves to the solid artwork", async () => {
-    const stream = await renderToReadableStream(createElement(DynamicIcon, { name: "house", fallback: createElement("span", null, "loading") }));
+    const stream = await renderToReadableStream(
+      createElement(DynamicIcon, {
+        name: "house",
+        fallback: createElement("span", null, "loading"),
+      }),
+    );
     await stream.allReady;
     const html = await new Response(stream).text();
     const icon = solidIcons.find(({ name }) => name === "house");

@@ -7,7 +7,7 @@ describe("automatic release change detection", () => {
     "apps/docs/public/frameworks/react.svg",
     "apps/docs/scripts/complete-sitemap.mjs",
     "scripts/solid-draft.mjs",
-    "scripts/icon-report.mjs",
+    "scripts/versions.mjs",
     "metadata/solid-hints.json",
     "tests/seo.test.mjs",
     ".github/workflows/icons-optimize.yml",
@@ -38,6 +38,7 @@ describe("automatic release change detection", () => {
     "packages/vadivam-mcp/src/server.js",
     "packages/vadivam-mcp/server.json",
     "apps/docs/skills/vadivam-icons/SKILL.md",
+    "LICENSE",
   ])("releases when package-producing input %s changes", (path) => {
     expect(isReleasablePath(path)).toBe(true);
   });

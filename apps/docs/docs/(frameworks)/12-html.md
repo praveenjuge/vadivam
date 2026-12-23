@@ -11,7 +11,7 @@ search:
   keywords: [web components, custom element, vadivam-icon, htmx, alpine, cdn, script tag, vanilla]
 ---
 
-The core `vadivam` package includes `<vadivam-icon>`, a custom element that works anywhere HTML does: static pages, server templates, htmx, Alpine, and frameworks that render custom elements.
+The core `vadivam` package includes `<vadivam-icon>`, a custom element for static pages, server templates, htmx, Alpine, and frameworks that render custom elements.
 
 ## Load it
 
@@ -31,7 +31,7 @@ npm install vadivam
 import "vadivam/elements";
 ```
 
-The script registers the element once. Each icon is a separate small module, loaded the first time a page uses it.
+Each icon is a separate module that loads the first time a page uses it.
 
 ## Use it
 
@@ -58,7 +58,7 @@ Changing an attribute, including `name`, re-renders the icon, so htmx swaps and 
 
 ## Style it
 
-The SVG lives in a shadow root and inherits `color` from the page. Size the element with CSS, which overrides the `size` attribute, and reach the SVG itself through its `svg` part:
+The SVG is in a shadow root and inherits `color` from the page. A CSS size on the element overrides the `size` attribute. Style the SVG itself through its `svg` part:
 
 ```css
 vadivam-icon {
@@ -76,4 +76,4 @@ The element reserves its size before the icon loads, so the layout doesn't shift
 
 ## Other options
 
-For server-rendered markup with no JavaScript at all, use [SVG strings, the sprite, or the icon font](/docs/core). For Lit components, use [vadivam-lit](/docs/lit), which renders inline SVG templates.
+For markup with no JavaScript, use [SVG strings, the sprite, or the icon font](/docs/core). For Lit components, use [vadivam-lit](/docs/lit).

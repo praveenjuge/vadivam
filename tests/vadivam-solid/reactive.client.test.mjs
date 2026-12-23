@@ -1,38 +1,56 @@
-// The published Solid package ships its components as JSX for the consumer's
-// compiler, so this compiles IconBase for the DOM, as a browser app would, and
-// checks that root attributes follow props after the first render.
-import { afterAll, describe, expect, test } from "bun:test";
+// @vitest-environment happy-dom
+import { describe, expect, test } from "bun:test";
+import path from "node:path";
 import { transformAsync } from "@babel/core";
 import solidPreset from "babel-preset-solid";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { createSignal } from "solid-js";
-import { render } from "solid-js/web";
 import { repoRoot } from "../helpers.mjs";
 
-const source = path.join(repoRoot, "packages/vadivam-solid/dist/source");
-const compiled = mkdtempSync(path.join(import.meta.dir, ".solid-"));
-afterAll(() => rmSync(compiled, { recursive: true, force: true }));
-
-async function compile(name) {
-  const code = readFileSync(path.join(source, name), "utf8");
-  const { code: output } = await transformAsync(code, { filename: name, presets: [[solidPreset, { generate: "dom" }]] });
-  // Plain modules stay in the package; compiled JSX modules sit next to each other here.
-  const resolved = output
-    .replace(/from "\.\/([\w-]+)\.js"/g, (_match, file) => `from ${JSON.stringify(path.join(source, `${file}.js`))}`)
-    .replace(/from "\.\/([\w-]+)\.jsx"/g, 'from "./$1.js"');
-  writeFileSync(path.join(compiled, name.replace(/\.jsx$/, ".js")), resolved);
-}
-await compile("context.jsx");
-await compile("IconBase.jsx");
-const { IconBase } = await import(path.join(compiled, "IconBase.js"));
+// The package ships JSX for the app's own Solid compiler.
+const entry = path.join(import.meta.dir, "app.js");
+const iconBase = path.join(
+  repoRoot,
+  "packages/vadivam-solid/dist/source/IconBase.jsx",
+);
+const { outputs } = await Bun.build({
+  entrypoints: [entry],
+  files: {
+    [entry]: `export { createSignal } from "solid-js";
+      export { render } from "solid-js/web";
+      export { IconBase } from ${JSON.stringify(iconBase)};`,
+  },
+  target: "browser",
+  plugins: [
+    {
+      name: "solid",
+      setup(build) {
+        build.onLoad({ filter: /\.jsx$/ }, async ({ path: filename }) => {
+          const { code } = await transformAsync(
+            await Bun.file(filename).text(),
+            { filename, presets: [solidPreset] },
+          );
+          return { contents: code, loader: "js" };
+        });
+      },
+    },
+  ],
+});
+const { createSignal, render, IconBase } = await import(
+  URL.createObjectURL(outputs[0])
+);
 
 describe("vadivam-solid IconBase in the browser", () => {
   test("a label that starts undefined applies and clears reactively", () => {
     const [label, setLabel] = createSignal(undefined);
     const container = document.createElement("div");
     const dispose = render(
-      () => IconBase({ name: "bell", iconNode: [], get "aria-label"() { return label(); } }),
+      () =>
+        IconBase({
+          name: "bell",
+          iconNode: [],
+          get "aria-label"() {
+            return label();
+          },
+        }),
       container,
     );
     const svg = container.querySelector("svg");

@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Pin the workspace root so Next does not walk up to the monorepo root
-  // (which contains another lockfile).
+  // Next walks up to the monorepo's lockfile otherwise.
   turbopack: {
     root: import.meta.dirname,
   },

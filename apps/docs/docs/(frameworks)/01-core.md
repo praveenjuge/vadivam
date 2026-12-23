@@ -11,15 +11,13 @@ search:
   keywords: [svg, sprite, icon font, vanilla javascript, createIcons, html]
 ---
 
-The `vadivam` package contains optimized SVG files, serializable icon nodes, catalog metadata, browser DOM helpers, and the [`<vadivam-icon>` element](/docs/html). It has no framework dependency.
+The `vadivam` package has SVG files, icon nodes, catalog metadata, browser DOM helpers, and the [`<vadivam-icon>` element](/docs/html). It has no framework dependency.
 
 ```sh
 npm install vadivam
 ```
 
 ## SVG assets
-
-Import an optimized SVG through the package export map:
 
 ```js
 import activitySvgUrl from "vadivam/icons/activity.svg";
@@ -29,11 +27,11 @@ image.src = activitySvgUrl;
 image.alt = "Activity";
 ```
 
-How an SVG asset import is represented depends on your bundler. In environments without SVG asset imports, copy or read the exported file using the tooling for that environment.
+What the import returns depends on your bundler. Without SVG asset imports, copy or read the file yourself.
 
 ## SVG strings
 
-Import one icon as complete SVG markup in Node.js, server rendering, static-site generation, or another trusted template:
+Import one icon as SVG markup for Node.js, server rendering, or static-site generation:
 
 ```js
 import activitySvg from "vadivam/strings/activity";
@@ -41,11 +39,9 @@ import activitySvg from "vadivam/strings/activity";
 const page = `<main>${activitySvg}</main>`;
 ```
 
-Each subpath contains only its requested icon. The string is generated from the same validated SVG used by every Vadivam package. Do not concatenate untrusted attributes or content into the markup.
+Do not concatenate untrusted attributes or content into the markup.
 
 ## SVG sprite
-
-The complete sprite is available as an asset URL:
 
 ```js
 import spriteUrl from "vadivam/sprite.svg";
@@ -73,17 +69,15 @@ document.querySelector("#activity use").setAttribute(
 </svg>
 ```
 
-Serve or copy `sprite.svg` from the same origin when using an external `<use>`. The sprite contains every icon, so prefer per-icon imports when download size matters.
+Serve `sprite.svg` from your own origin, because browsers block cross-origin `<use>`. The sprite contains every icon, so prefer per-icon imports when download size matters.
 
 ## Icon font
 
-Import the stylesheet through a bundler:
+Import the stylesheet through a bundler, or load it from a CDN:
 
 ```js
 import "vadivam/font/vadivam.css";
 ```
-
-Or load the published stylesheet from a CDN:
 
 ```html
 <link
@@ -92,7 +86,7 @@ Or load the published stylesheet from a CDN:
 />
 ```
 
-Then apply the base class and icon class together:
+Then use the base class and the icon class together:
 
 ```html
 <i
@@ -101,7 +95,7 @@ Then apply the base class and icon class together:
 ></i>
 ```
 
-The font is WOFF2-only and contains the complete icon set. Icon fonts are best for CSS-based or legacy integrations; SVG imports provide better accessibility and load only the icons an application uses. Keep decorative font icons hidden from assistive technology. For a meaningful icon, provide an accessible name on its surrounding control or include equivalent visible text.
+The font is WOFF2-only and contains every icon. Hide font icons from assistive technology, and put the accessible name on the surrounding control or in visible text.
 
 ## Icon nodes
 
@@ -119,9 +113,9 @@ const svg = createElement(Activity, {
 document.querySelector("#status")?.append(svg);
 ```
 
-`createElement(iconNode, attributes?)` returns an `SVGElement` and requires a browser `document`. Its defaults are a `24` by `24` view box, no fill, `currentColor`, a stroke width of `2`, and round caps and joins.
+`createElement(iconNode, attributes?)` returns an `SVGElement` and requires a browser `document`.
 
-A direct per-icon node import avoids the root index:
+You can also import one icon node by path:
 
 ```js
 import Activity from "vadivam/icons/activity";
@@ -129,7 +123,7 @@ import Activity from "vadivam/icons/activity";
 
 ## Replace placeholders
 
-`createIcons` replaces elements carrying a marker attribute:
+`createIcons` replaces elements that have a `data-vadivam` attribute:
 
 ```html
 <i data-vadivam="activity" aria-label="Activity"></i>
@@ -144,17 +138,15 @@ createIcons({
 });
 ```
 
-The default marker is `data-vadivam`. The helper converts its kebab-case value to the matching PascalCase key in the supplied `icons` object. Replaced SVGs receive `vadivam` and `vadivam-{name}` classes. If neither the placeholder nor `attrs` has an accessible attribute, role, or title, the helper adds `aria-hidden="true"`.
+It looks up each kebab-case name as a PascalCase key in `icons`. New SVGs get the `vadivam` and `vadivam-{name}` classes. If neither the placeholder nor `attrs` has an accessible attribute, role, or title, the SVG gets `aria-hidden="true"`.
 
-Pass the complete icon-node registry when bundle size is not a concern:
+To support every name, pass the full registry. This puts every icon in your bundle:
 
 ```js
 import { createIcons, icons } from "vadivam";
 
 createIcons({ icons });
 ```
-
-Importing the complete `icons` registry makes all icon nodes reachable. Prefer a small object when only a known subset is needed.
 
 ### Options
 
@@ -168,11 +160,11 @@ createIcons({
 });
 ```
 
-`root` may be an `Element`, `Document`, or `DocumentFragment`. Set `inTemplates` to recurse into `<template>` contents. Placeholder attributes override attributes supplied through `attrs`.
+`nameAttr` changes the marker attribute. `root` may be an `Element`, `Document`, or `DocumentFragment`. Set `inTemplates` to include `<template>` contents. Placeholder attributes override `attrs`.
 
 ## Solid icons
 
-Every icon has a [solid](/docs/design-guide#solid) twin with the same name. The `vadivam/solid` entry has the same layout as the root, with filled artwork:
+Every icon has a [solid](/docs/design-guide#solid) twin with the same name. `vadivam/solid` has the same layout as the root:
 
 ```js
 import houseSvgUrl from "vadivam/solid/icons/house.svg";
@@ -183,7 +175,7 @@ import { House, createElement, createIcons } from "vadivam/solid";
 const svg = createElement(House, { width: 20, height: 20, "aria-label": "Home" });
 ```
 
-The solid `createElement` and `createIcons` default to `fill="currentColor"` and `fill-rule="evenodd"`, with no stroke. Solid sprite symbols are named `vadivam-solid-{name}`, so both sprites can be inlined in one page:
+Solid sprite symbols are named `vadivam-solid-{name}`, so one page can inline both sprites. Set the fill and the fill rule on the `<svg>`:
 
 ```html
 <svg width="24" height="24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
@@ -191,7 +183,7 @@ The solid `createElement` and `createIcons` default to `fill="currentColor"` and
 </svg>
 ```
 
-The solid font is a separate family, Vadivam Icons Solid, on the same codepoints and icon classes as the outline font. Swap the base class to switch styles:
+The solid font uses the same icon classes with a different base class:
 
 ```js
 import "vadivam/font/vadivam-solid.css";
@@ -203,7 +195,7 @@ import "vadivam/font/vadivam-solid.css";
 
 ## Manifest and metadata
 
-Use `vadivam/manifest` to inspect the complete catalog:
+Use `vadivam/manifest` to search the catalog:
 
 ```ts
 import { categories, iconNames, icons, iconsByName, styles } from "vadivam/manifest";
@@ -218,8 +210,6 @@ const weatherIcons = icons.filter((icon) => icon.categories.includes("weather"))
 console.log(categories.find((category) => category.id === "weather")?.title);
 ```
 
-Each metadata record includes `name`, `componentName`, `fileName`, `svgPath`, `tags`, `categories`, `svg`, and `iconNode`, plus `solid` with the solid twin's `svgPath`, `svg`, and `iconNode`. The `styles` export lists the styles every icon is drawn in, `["outline", "solid"]`. `tags` are search synonyms and `categories` are ids from the exported `categories` list (`id`, `title`, `description`). AI agents can run the same search through the [MCP server](/docs/mcp).
+Each record has `name`, `componentName`, `fileName`, `svgPath`, `tags`, `categories`, `svg`, and `iconNode`, plus `solid` with the solid twin's `svgPath`, `svg`, and `iconNode`. `tags` are search synonyms. `categories` are ids from the exported `categories` list (`id`, `title`, `description`). `styles` is `["outline", "solid"]`.
 
-The root entry point uses two similar names with different meanings: `icons` is the component-name-to-icon-node registry, while `manifest` is the metadata array. The dedicated `vadivam/manifest` entry point exports its metadata array as `icons`.
-
-Continue with [usage and styling](/docs/usage) and [accessibility](/docs/accessibility).
+The name `icons` means two things. In the root `vadivam` entry, `icons` maps component names to icon nodes, and `manifest` is the metadata array. In `vadivam/manifest`, `icons` is the metadata array.

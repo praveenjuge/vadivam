@@ -1,10 +1,9 @@
-import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
+import { $ } from "bun";
 import { canvasSize, pascalCase, styles } from "../icon-styles.mjs";
 import { composePackage, iconsOwner } from "../package-names.mjs";
 import { siteUrl } from "../packages.mjs";
-import { iconPathData, iconSubpaths, round } from "./native-paths.mjs";
-import { write } from "./shared.mjs";
+import { iconPathData, iconSubpaths, round, write } from "./shared.mjs";
 
 const float = (value) => `${round(value)}f`;
 const point = ([x, y]) => `${float(x)}, ${float(y)}`;
@@ -16,28 +15,37 @@ function pathBuilder(icon) {
     for (const segment of subpath.segments) {
       if (segment.closing) continue;
       if (segment.type === "L") lines.push(`lineTo(${point(segment.to)})`);
-      else if (segment.type === "C") lines.push(`curveTo(${point(segment.c1)}, ${point(segment.c2)}, ${point(segment.to)})`);
-      else if (segment.type === "Q") lines.push(`quadTo(${point(segment.c)}, ${point(segment.to)})`);
-      else lines.push(`arcTo(${float(segment.rx)}, ${float(segment.ry)}, ${float(segment.rotation)}, ${segment.largeArc}, ${segment.sweep}, ${point(segment.to)})`);
+      else if (segment.type === "C")
+        lines.push(
+          `curveTo(${point(segment.c1)}, ${point(segment.c2)}, ${point(segment.to)})`,
+        );
+      else if (segment.type === "Q")
+        lines.push(`quadTo(${point(segment.c)}, ${point(segment.to)})`);
+      else
+        lines.push(
+          `arcTo(${float(segment.rx)}, ${float(segment.ry)}, ${float(segment.rotation)}, ${segment.largeArc}, ${segment.sweep}, ${point(segment.to)})`,
+        );
     }
     if (subpath.closed) lines.push("close()");
   }
   return lines.map((line) => `        ${line}`).join("\n");
 }
 
-// Android vector attributes for a style's SVG paint. Drawables are white and
-// tinted with colorControlNormal like Material icons.
 const androidPaint = {
-  fill: (value) => ["fillColor", value === "none" ? "#00000000" : "@android:color/white"],
+  fill: (value) => [
+    "fillColor",
+    value === "none" ? "#00000000" : "@android:color/white",
+  ],
   stroke: () => ["strokeColor", "@android:color/white"],
   "stroke-width": (value) => ["strokeWidth", value],
   "stroke-linecap": (value) => ["strokeLineCap", value],
   "stroke-linejoin": (value) => ["strokeLineJoin", value],
-  "fill-rule": (value) => ["fillType", value === "evenodd" ? "evenOdd" : "nonZero"],
+  "fill-rule": (value) => [
+    "fillType",
+    value === "evenodd" ? "evenOdd" : "nonZero",
+  ],
 };
 
-// Same geometry as the SVG, for View-based apps and anything that takes a
-// drawable resource.
 function vectorDrawable(icon, style) {
   const paint = Object.entries(style.paint)
     .map(([name, value]) => androidPaint[name](value))
@@ -46,10 +54,6 @@ function vectorDrawable(icon, style) {
   return `<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="${canvasSize}dp"\n    android:height="${canvasSize}dp"\n    android:viewportWidth="${canvasSize}"\n    android:viewportHeight="${canvasSize}"\n    android:tint="?android:attr/colorControlNormal">\n  <path\n      android:pathData="${iconPathData(icon)}"\n${paint}/>\n</vector>\n`;
 }
 
-// Each style's icons are extension properties on an owner object, built by a
-// builder function, in a package of their own: VadivamIcons and vadivamIcon in
-// .icons, VadivamSolidIcons and vadivamSolidIcon in .icons.solid. The owners
-// and builders are hand-written in VadivamIcons.kt under the same names.
 function composeStyle(style) {
   return {
     owner: iconsOwner(style),
@@ -60,28 +64,50 @@ function composeStyle(style) {
 }
 
 export async function build({ iconsByStyle, directory: packageDirectory }) {
-  const iconsDirectory = path.join(packageDirectory, "src/main/kotlin/com/praveenjuge/vadivam/icons");
+  const iconsDirectory = path.join(
+    packageDirectory,
+    "src/main/kotlin/com/praveenjuge/vadivam/icons",
+  );
   const drawables = path.join(packageDirectory, "src/main/res/drawable");
-  await rm(iconsDirectory, { recursive: true, force: true });
-  await rm(path.join(packageDirectory, "src/main/res"), { recursive: true, force: true });
-  await mkdir(drawables, { recursive: true });
+  await $`rm -rf ${iconsDirectory}`;
+  await $`rm -rf ${path.join(packageDirectory, "src/main/res")}`;
   for (const style of Object.values(styles)) {
-    if (iconsByStyle[style.id].length) await buildStyle(iconsByStyle[style.id], style, path.join(iconsDirectory, style.entryDirectory), drawables);
+    if (iconsByStyle[style.id].length)
+      await buildStyle(
+        iconsByStyle[style.id],
+        style,
+        path.join(iconsDirectory, style.entryDirectory),
+        drawables,
+      );
   }
 }
 
 async function buildStyle(icons, style, iconsDirectory, drawables) {
   const { owner, builder, packageName, drawablePrefix } = composeStyle(style);
-  await mkdir(iconsDirectory, { recursive: true });
   for (const icon of icons) {
     const backing = `_${icon.componentName}`;
-    await write(iconsDirectory, `${icon.componentName}.kt`, `// Generated by scripts/icons.mjs. Do not edit.\npackage ${packageName}\n\nimport androidx.compose.ui.graphics.vector.ImageVector\nimport com.praveenjuge.vadivam.${owner}\nimport com.praveenjuge.vadivam.${builder}\n\n/** [${icon.name}](${siteUrl}/icons/${icon.name}) */\npublic val ${owner}.${icon.componentName}: ImageVector\n    get() = ${backing} ?: ${builder}("${icon.componentName}") {\n${pathBuilder(icon)}\n    }.also { ${backing} = it }\n\nprivate var ${backing}: ImageVector? = null\n`);
-    await write(drawables, `${drawablePrefix}_${icon.name.replace(/-/g, "_")}.xml`, vectorDrawable(icon, style));
+    await write(
+      iconsDirectory,
+      `${icon.componentName}.kt`,
+      `// Generated by scripts/icons.mjs. Do not edit.\npackage ${packageName}\n\nimport androidx.compose.ui.graphics.vector.ImageVector\nimport com.praveenjuge.vadivam.${owner}\nimport com.praveenjuge.vadivam.${builder}\n\n/** [${icon.name}](${siteUrl}/icons/${icon.name}) */\npublic val ${owner}.${icon.componentName}: ImageVector\n    get() = ${backing} ?: ${builder}("${icon.componentName}") {\n${pathBuilder(icon)}\n    }.also { ${backing} = it }\n\nprivate var ${backing}: ImageVector? = null\n`,
+    );
+    await write(
+      drawables,
+      `${drawablePrefix}_${icon.name.replace(/-/g, "_")}.xml`,
+      vectorDrawable(icon, style),
+    );
   }
-  // Filled in chunks: one function holding every entry would pass the JVM's
-  // 64 KB method size limit.
+  // The JVM limits a method to 64 KB.
   const chunks = [];
-  for (let index = 0; index < icons.length; index += 200) chunks.push(icons.slice(index, index + 200));
-  const fills = chunks.map((chunk, index) => `private fun fill${index}(map: HashMap<String, () -> ImageVector>) {\n${chunk.map((icon) => `    map["${icon.name}"] = { ${owner}.${icon.componentName} }`).join("\n")}\n}`);
-  await write(iconsDirectory, "ByName.kt", `// Generated by scripts/icons.mjs. Do not edit.\npackage ${packageName}\n\nimport androidx.compose.ui.graphics.vector.ImageVector\nimport com.praveenjuge.vadivam.${owner}\n\nprivate val iconsByName: Map<String, () -> ImageVector> by lazy {\n    HashMap<String, () -> ImageVector>(${icons.length * 2}).also { map ->\n${chunks.map((_, index) => `        fill${index}(map)`).join("\n")}\n    }\n}\n\n/** Every icon name, such as \`arrow-right\`. */\npublic val ${owner}.names: Set<String> get() = iconsByName.keys\n\n/**\n * Looks up an icon by its kebab-case name, such as \`arrow-right\`. Calling this\n * keeps every icon in the app, so prefer the named properties when you can.\n */\npublic fun ${owner}.byName(name: String): ImageVector? = iconsByName[name]?.invoke()\n\n${fills.join("\n\n")}\n`);
+  for (let index = 0; index < icons.length; index += 200)
+    chunks.push(icons.slice(index, index + 200));
+  const fills = chunks.map(
+    (chunk, index) =>
+      `private fun fill${index}(map: HashMap<String, () -> ImageVector>) {\n${chunk.map((icon) => `    map["${icon.name}"] = { ${owner}.${icon.componentName} }`).join("\n")}\n}`,
+  );
+  await write(
+    iconsDirectory,
+    "ByName.kt",
+    `// Generated by scripts/icons.mjs. Do not edit.\npackage ${packageName}\n\nimport androidx.compose.ui.graphics.vector.ImageVector\nimport com.praveenjuge.vadivam.${owner}\n\nprivate val iconsByName: Map<String, () -> ImageVector> by lazy {\n    HashMap<String, () -> ImageVector>(${icons.length * 2}).also { map ->\n${chunks.map((_, index) => `        fill${index}(map)`).join("\n")}\n    }\n}\n\n/** Every icon name, such as \`arrow-right\`. */\npublic val ${owner}.names: Set<String> get() = iconsByName.keys\n\n/**\n * Looks up an icon by its kebab-case name, such as \`arrow-right\`. Calling this\n * keeps every icon in the app, so prefer the named properties when you can.\n */\npublic fun ${owner}.byName(name: String): ImageVector? = iconsByName[name]?.invoke()\n\n${fills.join("\n\n")}\n`,
+  );
 }

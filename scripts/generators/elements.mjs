@@ -1,27 +1,38 @@
 import { paintAttribute, styles } from "../icon-styles.mjs";
-import { defaultSize, defaultStrokeWidth, dynamicEntries, mergeClassesSource, write } from "./shared.mjs";
+import {
+  defaultSize,
+  defaultStrokeWidth,
+  dynamicEntries,
+  mergeClassesSource,
+  write,
+} from "./shared.mjs";
 
-// <vadivam-icon> for plain HTML, htmx, Alpine, and any framework that renders
-// custom elements. It ships inside the core package as `vadivam/elements` and
-// lazy-loads the icon-node modules of each style's entry, which must already
-// be built, so one CDN script covers every icon. `variant` picks the style:
-// outline by default, or `variant="solid"` for the solid twin.
 export async function buildElements(dist, iconsByStyle) {
-  const entries = Object.values(styles).map((style) => ({ style, folder: style.entryDirectory ? `./${style.entryDirectory}/` : "./" }));
+  const entries = Object.values(styles).map((style) => ({
+    style,
+    folder: style.entryDirectory ? `./${style.entryDirectory}/` : "./",
+  }));
   const [defaultStyle] = entries;
   const styleTable = entries
-    .map(({ style, folder }) => [
-      `  ${style.id}: {`,
-      `    createElement: ${style.id}CreateElement,`,
-      `    paint: "${paintAttribute(style)}",`,
-      `    stroked: ${style.stroked},`,
-      `    imports: {`,
-      dynamicEntries(iconsByStyle[style.id], { prefix: `${folder}icons/` }).replace(/^/gm, "    "),
-      `    },`,
-      `  },`,
-    ].join("\n"))
+    .map(({ style, folder }) =>
+      [
+        `  ${style.id}: {`,
+        `    createElement: ${style.id}CreateElement,`,
+        `    paint: "${paintAttribute(style)}",`,
+        `    stroked: ${style.stroked},`,
+        `    imports: {`,
+        dynamicEntries(iconsByStyle[style.id], {
+          prefix: `${folder}icons/`,
+        }).replace(/^/gm, "    "),
+        `    },`,
+        `  },`,
+      ].join("\n"),
+    )
     .join("\n");
-  await write(dist, "elements.js", `${entries.map(({ style, folder }) => `import ${style.id}CreateElement from "${folder}createElement.js";`).join("\n")}
+  await write(
+    dist,
+    "elements.js",
+    `${entries.map(({ style, folder }) => `import ${style.id}CreateElement from "${folder}createElement.js";`).join("\n")}
 import { sanitizePaint } from "./runtimePolicy.js";
 
 const styles = {
@@ -116,8 +127,12 @@ export class VadivamIconElement extends HTMLElementBase {
 if (globalThis.customElements && !customElements.get("vadivam-icon")) {
   customElements.define("vadivam-icon", VadivamIconElement);
 }
-`);
-  await write(dist, "elements.d.ts", `import type { IconName } from "./types.js";
+`,
+  );
+  await write(
+    dist,
+    "elements.d.ts",
+    `import type { IconName } from "./types.js";
 export declare const iconNames: readonly IconName[];
 export declare class VadivamIconElement extends HTMLElement {
   static observedAttributes: string[];
@@ -129,5 +144,6 @@ declare global {
     "vadivam-icon": VadivamIconElement;
   }
 }
-`);
+`,
+  );
 }

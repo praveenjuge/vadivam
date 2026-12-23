@@ -1,8 +1,8 @@
-diff --git a/dist/cli/chunk-5vqc92az.js b/dist/cli/chunk-5vqc92az.js
-index 3fb01b35772858e1a5243efc2f4a6c1644281c5a..1f2f7ddb6abe3ee93d9682ee866a1474e03c5f28 100755
---- a/dist/cli/chunk-5vqc92az.js
-+++ b/dist/cli/chunk-5vqc92az.js
-@@ -88,7 +88,13 @@ var parseLocale = (tag) => {
+diff --git a/dist/cli/chunk-1wpcj3en.js b/dist/cli/chunk-1wpcj3en.js
+index d2d793a02e53c744872689dba6d3072f95ceda34..81e8cf336d7385c3e43d8fef893de9e3ab58c200 100755
+--- a/dist/cli/chunk-1wpcj3en.js
++++ b/dist/cli/chunk-1wpcj3en.js
+@@ -120,7 +120,13 @@ var parseLocale = (tag) => {
      return;
    }
  };
@@ -18,10 +18,10 @@ index 3fb01b35772858e1a5243efc2f4a6c1644281c5a..1f2f7ddb6abe3ee93d9682ee866a1474
  var isBigramLanguage = (language) => {
    const script = resolveLocale(language)?.script;
 diff --git a/src/search/orama-index.ts b/src/search/orama-index.ts
-index 6023fdd59861df0bcc90889cb03610c7e24d33ff..da6f6a6bb9da73cb7703e0cb5e1a716f0edab05a 100644
+index 86abf352733351f13299e4502fe06a3678f77380..3192077c6289313a262ba445e5594f79a9f8c28b 100644
 --- a/src/search/orama-index.ts
 +++ b/src/search/orama-index.ts
-@@ -121,8 +121,15 @@ const parseLocale = (tag: string): Intl.Locale | undefined => {
+@@ -212,8 +212,15 @@ const parseLocale = (tag: string): Intl.Locale | undefined => {
   * salvage; a well-formed tag ICU knows nothing about keeps an `undefined`
   * script instead.
   */

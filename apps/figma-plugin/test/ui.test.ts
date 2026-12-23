@@ -1,5 +1,5 @@
+// @vitest-environment happy-dom
 import { beforeAll, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
 mock.module("vadivam:ui-catalog", () => ({
   default: {
@@ -17,16 +17,26 @@ mock.module("vadivam:ui-catalog", () => ({
 const sent: unknown[] = [];
 
 beforeAll(async () => {
-  const html = readFileSync(new URL("../src/ui.html", import.meta.url), "utf8");
+  const html = await Bun.file(
+    new URL("../src/ui.html", import.meta.url),
+  ).text();
   document.body.innerHTML = /<body>([\s\S]*)<\/body>/.exec(html)![1]!;
   window.parent.postMessage = (message: unknown) => sent.push(message);
   await import("../src/ui");
 });
 
-const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
-const labels = () => [...document.querySelectorAll(".icon-button")].map((button) => button.getAttribute("aria-label"));
-const lastSent = () => (sent[sent.length - 1] as { pluginMessage: unknown }).pluginMessage;
-const receive = (pluginMessage: unknown) => window.dispatchEvent(new MessageEvent("message", { data: { pluginMessage } }));
+const $ = <T extends Element>(selector: string) =>
+  document.querySelector<T>(selector)!;
+const labels = () =>
+  [...document.querySelectorAll(".icon-button")].map((button) =>
+    button.getAttribute("aria-label"),
+  );
+const lastSent = () =>
+  (sent[sent.length - 1] as { pluginMessage: unknown }).pluginMessage;
+const receive = (pluginMessage: unknown) =>
+  window.dispatchEvent(
+    new MessageEvent("message", { data: { pluginMessage } }),
+  );
 
 function type(selector: string, value: string, event: string): void {
   const field = $<HTMLInputElement | HTMLSelectElement>(selector);
@@ -37,13 +47,15 @@ function type(selector: string, value: string, event: string): void {
 test("renders the catalog as a grid of sprite previews", () => {
   expect(labels()).toEqual(["search", "trash-2"]);
   expect($("#results").getAttribute("style")).toContain("--columns: 6");
-  expect([...$<HTMLSelectElement>("#category").options].map((option) => option.textContent)).toEqual([
-    "All",
-    "Files",
-    "Text formatting",
-  ]);
+  expect(
+    [...$<HTMLSelectElement>("#category").options].map(
+      (option) => option.textContent,
+    ),
+  ).toEqual(["All", "Files", "Text formatting"]);
   const preview = $('[aria-label="search"] svg');
-  expect(preview.querySelector("use")?.getAttribute("href")).toBe("#vadivam-search");
+  expect(preview.querySelector("use")?.getAttribute("href")).toBe(
+    "#vadivam-search",
+  );
   expect(preview.getAttribute("stroke")).toBe("currentColor");
   expect(preview.getAttribute("fill")).toBe("none");
 });
@@ -60,7 +72,11 @@ test("filters by tag and by category", () => {
 test("sends a choice and waits for the plugin before taking another", () => {
   const trash = $<HTMLButtonElement>('[aria-label="trash-2"]');
   trash.click();
-  expect(lastSent()).toEqual({ type: "choose", iconName: "trash-2", style: "outline" });
+  expect(lastSent()).toEqual({
+    type: "choose",
+    iconName: "trash-2",
+    style: "outline",
+  });
   expect(trash.disabled).toBe(true);
   type("#search", "trash", "input");
   receive({ type: "complete" });
@@ -84,23 +100,42 @@ test("offers to swap the Lucide icons in the selection", () => {
 });
 
 test("asks before redrawing a component with instances and sends the answer", () => {
-  receive({ type: "confirm-replace", requestId: "r1", iconName: "search", instanceCount: 2 });
-  expect($("#confirm-message").textContent).toBe("Replace search and update 2 instances?");
+  receive({
+    type: "confirm-replace",
+    requestId: "r1",
+    iconName: "search",
+    instanceCount: 2,
+  });
+  expect($("#confirm-message").textContent).toBe(
+    "Replace search and update 2 instances?",
+  );
   const dialog = $<HTMLDialogElement>("#confirm");
   dialog.returnValue = "confirm";
   dialog.dispatchEvent(new Event("close"));
-  expect(lastSent()).toEqual({ type: "confirm-replace", requestId: "r1", accepted: true });
+  expect(lastSent()).toEqual({
+    type: "confirm-replace",
+    requestId: "r1",
+    accepted: true,
+  });
 });
 
 test("switches previews and choices to the solid style", () => {
   const solid = $<HTMLButtonElement>('[data-style="solid"]');
   solid.click();
   expect(solid.getAttribute("aria-pressed")).toBe("true");
-  expect($('[data-style="outline"]').getAttribute("aria-pressed")).toBe("false");
+  expect($('[data-style="outline"]').getAttribute("aria-pressed")).toBe(
+    "false",
+  );
   const preview = $('[aria-label="trash-2"] svg');
-  expect(preview.querySelector("use")?.getAttribute("href")).toBe("#vadivam-solid-trash-2");
+  expect(preview.querySelector("use")?.getAttribute("href")).toBe(
+    "#vadivam-solid-trash-2",
+  );
   expect(preview.getAttribute("fill")).toBe("currentColor");
   expect(preview.hasAttribute("stroke")).toBe(false);
   $<HTMLButtonElement>('[aria-label="trash-2"]').click();
-  expect(lastSent()).toEqual({ type: "choose", iconName: "trash-2", style: "solid" });
+  expect(lastSent()).toEqual({
+    type: "choose",
+    iconName: "trash-2",
+    style: "solid",
+  });
 });

@@ -1,14 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import lucide from "../../../metadata/lucide.json";
 import rankings from "../../../metadata/lucide-rankings.json";
-import { createFigma, runPlugin, type Figma, type FigmaOptions, type MockNode } from "../../figma-shared/test/figma";
-import { publishedSprite } from "./published-sprite.mjs";
+import {
+  createFigma,
+  runPlugin,
+  type Figma,
+  type FigmaOptions,
+  type MockNode,
+} from "../../figma-shared/test/figma";
+import { canonicalIcons, publishedSprite } from "./published-sprite.mjs";
 
-const metadata = JSON.parse(readFileSync(new URL("../../../metadata/lucide.json", import.meta.url), "utf8"));
-const iconCount = readdirSync(new URL("../../../icons/", import.meta.url)).filter((file) => file.endsWith(".svg")).length;
+const metadata: Record<string, any> = lucide;
+const names = (await canonicalIcons("outline")).map(({ name }) => name).sort();
+const iconCount = names.length;
 const stroke = [{ type: "SOLID", visible: true, opacity: 1 }];
 
-/** Starts the plugin once `setup` has drawn the file, and waits for its first scan. */
 async function start(
   options: FigmaOptions = {},
   setup: (harness: Figma) => void = () => {},
@@ -23,26 +29,50 @@ async function start(
 }
 
 const page = (harness: Figma, name?: string) =>
-  name ? harness.pages.find((each: MockNode) => each.name === name) : harness.figma.currentPage;
+  name
+    ? harness.pages.find((each: MockNode) => each.name === name)
+    : harness.figma.currentPage;
 
-/** A top-level 24×24 icon frame with one stroked vector, as drawn in the source file. */
-function iconFrame(harness: Figma, name: string, props: Record<string, unknown> = {}, parent = page(harness)): MockNode {
+function iconFrame(
+  harness: Figma,
+  name: string,
+  props: Record<string, unknown> = {},
+  parent = page(harness),
+): MockNode {
   const vector = harness.create("VECTOR", { name: "Path", strokes: stroke });
-  return harness.create("FRAME", { name, children: [vector], ...props }, parent);
+  return harness.create(
+    "FRAME",
+    { name, children: [vector], ...props },
+    parent,
+  );
 }
 
-const positions = (frames: MockNode[]) => frames.map((frame) => [frame.name, frame.x, frame.y]);
-const lastMessage = (harness: Figma) => harness.messages[harness.messages.length - 1];
+const positions = (frames: MockNode[]) =>
+  frames.map((frame) => [frame.name, frame.x, frame.y]);
+const lastMessage = (harness: Figma) =>
+  harness.messages[harness.messages.length - 1];
 
 describe("settings", () => {
   test("load per user, with anything invalid falling back to its default", async () => {
-    const harness = await start({ storage: { settings: { columns: 4, batchSize: 2.5, tab: "nope" } } });
-    expect(harness.messages[0]).toEqual({ type: "settings", settings: { batchSize: 20, columns: 4, tab: "create" } });
+    const harness = await start({
+      storage: { settings: { columns: 4, batchSize: 2.5, tab: "nope" } },
+    });
+    expect(harness.messages[0]).toEqual({
+      type: "settings",
+      settings: { batchSize: 20, columns: 4, tab: "create" },
+    });
     await harness.send({ type: "set-tab", tab: "audit" });
     await harness.send({ type: "set-columns", columns: 500 });
-    expect(harness.store.get("settings")).toEqual({ batchSize: 20, columns: 100, tab: "audit" });
+    expect(harness.store.get("settings")).toEqual({
+      batchSize: 20,
+      columns: 100,
+      tab: "audit",
+    });
     await harness.send({ type: "set-columns", columns: "40" });
-    expect(lastMessage(harness)).toEqual({ type: "error", message: "Columns must be a whole number" });
+    expect(lastMessage(harness)).toEqual({
+      type: "error",
+      message: "Columns must be a whole number",
+    });
   });
 });
 
@@ -51,15 +81,31 @@ describe("Create", () => {
     const harness = createFigma({ pages: ["Icons", "Drafts"] });
     const drawn = [rankings.icons[0]!.name, rankings.icons[2]!.name];
     iconFrame(harness, drawn[0]!, { x: 0, y: 0 });
-    iconFrame(harness, drawn[1]!.replace(/(^|-)(\w)/g, (_, dash, letter) => letter.toUpperCase()), { x: 40, y: 0 });
+    iconFrame(
+      harness,
+      drawn[1]!.replace(/(^|-)(\w)/g, (_, dash, letter) =>
+        letter.toUpperCase(),
+      ),
+      { x: 40, y: 0 },
+    );
     iconFrame(harness, "alert-circle", { x: 0, y: 0 }, page(harness, "Drafts"));
     const loaded = harness.next("catalog");
     runPlugin(new URL("../dist/code.js", import.meta.url), harness);
     const catalog = await loaded;
 
-    const expected = rankings.icons.map((icon) => icon.name).filter((name) => !drawn.includes(name) && name !== "circle-exclamation-point");
-    expect(catalog.candidates.map((icon: { name: string }) => icon.name)).toEqual(expected.slice(0, 20));
-    expect(catalog.progress).toEqual({ lucideVersion: rankings.lucideVersion, drawn: 3, remaining: rankings.icons.length - 3 });
+    const expected = rankings.icons
+      .map((icon) => icon.name)
+      .filter(
+        (name) => !drawn.includes(name) && name !== "circle-exclamation-point",
+      );
+    expect(
+      catalog.candidates.map((icon: { name: string }) => icon.name),
+    ).toEqual(expected.slice(0, 20));
+    expect(catalog.progress).toEqual({
+      lucideVersion: rankings.lucideVersion,
+      drawn: 3,
+      remaining: rankings.icons.length - 3,
+    });
 
     await harness.send({ type: "set-count", count: 2 });
     expect(harness.last("catalog")!.candidates).toHaveLength(2);
@@ -74,10 +120,22 @@ describe("Create", () => {
       height: 24,
       strokeWeight: 0.5,
       clipsContent: false,
-      layoutGrids: [{ pattern: "GRID", sectionSize: 2, visible: true, color: { r: 1, g: 0, b: 0, a: 0.1 } }],
-      exportSettings: [{ format: "SVG", contentsOnly: true, svgSimplifyStroke: true }],
+      layoutGrids: [
+        {
+          pattern: "GRID",
+          sectionSize: 2,
+          visible: true,
+          color: { r: 1, g: 0, b: 0, a: 0.1 },
+        },
+      ],
+      exportSettings: [
+        { format: "SVG", contentsOnly: true, svgSimplifyStroke: true },
+      ],
     });
-    expect(harness.last("generated")).toEqual({ type: "generated", names: expected.slice(0, 2) });
+    expect(harness.last("generated")).toEqual({
+      type: "generated",
+      names: expected.slice(0, 2),
+    });
     expect(harness.last("catalog")!.progress.drawn).toBe(5);
   });
 
@@ -90,7 +148,10 @@ describe("Create", () => {
     const [first, second, third] = rankings.icons.map((icon) => icon.name);
     iconFrame(harness, first!, { x: 0, y: 0 });
     await harness.send({ type: "generate", count: 2 });
-    expect(harness.last("generated")).toEqual({ type: "generated", names: [second, third] });
+    expect(harness.last("generated")).toEqual({
+      type: "generated",
+      names: [second, third],
+    });
   });
 
   test("creates nothing when the page changes while pages load", async () => {
@@ -105,7 +166,8 @@ describe("Create", () => {
     await harness.send({ type: "generate", count: 2 });
     expect(lastMessage(harness)).toEqual({
       type: "error",
-      message: "The page changed while pages loaded; go back to Icons and generate again",
+      message:
+        "The page changed while pages loaded; go back to Icons and generate again",
     });
     expect(page(harness, "Icons").children).toHaveLength(0);
     expect(page(harness, "Drafts").children).toHaveLength(0);
@@ -117,12 +179,24 @@ describe("Arrange", () => {
     let frames: MockNode[] = [];
     let layout: MockNode;
     const harness = await start({}, (figma) => {
-      frames = ["x", "check", "chevron-right", "columns", "made-up"].map((name, index) => iconFrame(figma, name, { x: index * 40, y: 0 }));
-      layout = iconFrame(figma, "Grid", { width: 800, height: 600, x: -500, y: -500 });
+      frames = ["x", "check", "chevron-right", "columns", "made-up"].map(
+        (name, index) => iconFrame(figma, name, { x: index * 40, y: 0 }),
+      );
+      layout = iconFrame(figma, "Grid", {
+        width: 800,
+        height: 600,
+        x: -500,
+        y: -500,
+      });
     });
 
     await harness.send({ type: "arrange", columns: 2 });
-    expect(lastMessage(harness)).toEqual({ type: "arranged", count: 5, columns: 2, rows: 3 });
+    expect(lastMessage(harness)).toEqual({
+      type: "arranged",
+      count: 5,
+      columns: 2,
+      rows: 3,
+    });
     expect(positions(frames)).toEqual([
       ["x", 0, 144],
       ["check", 0, 0],
@@ -142,21 +216,39 @@ describe("Audit", () => {
     return harness.last("audit")!;
   }
   const violationsOf = (result: MockNode, name: string) =>
-    result.issues.find((issue: { name: string }) => issue.name === name)?.violations ?? [];
+    result.issues.find((issue: { name: string }) => issue.name === name)
+      ?.violations ?? [];
 
   test("checks outline frames, renaming stroked layers and rounding their caps", async () => {
     const harness = await start();
     const good = iconFrame(harness, "x");
     good.children[0].strokeCap = "NONE";
-    const filled = iconFrame(harness, "check", { fills: stroke, layoutGrids: [{ pattern: "GRID" }] });
-    Object.assign(filled.children[0], { fills: stroke, strokes: [], strokeWeight: 1, strokeJoin: "MITER" });
+    const filled = iconFrame(harness, "check", {
+      fills: stroke,
+      layoutGrids: [{ pattern: "GRID" }],
+    });
+    Object.assign(filled.children[0], {
+      fills: stroke,
+      strokes: [],
+      strokeWeight: 1,
+      strokeJoin: "MITER",
+    });
     iconFrame(harness, "columns");
     iconFrame(harness, "ArrowRight");
     iconFrame(harness, "made-up", { width: 32 });
 
     const result = await audit(harness);
-    expect(result.summary).toEqual({ checked: 5, passed: 1, failed: 4, renamed: 4, rounded: 1 });
-    expect(good.children[0]).toMatchObject({ name: "Vector", strokeCap: "ROUND" });
+    expect(result.summary).toEqual({
+      checked: 5,
+      passed: 1,
+      failed: 4,
+      renamed: 4,
+      rounded: 1,
+    });
+    expect(good.children[0]).toMatchObject({
+      name: "Vector",
+      strokeCap: "ROUND",
+    });
     expect(filled.children[0].name).toBe("Path");
     expect(violationsOf(result, "check")).toEqual([
       "Frame must have no background fill",
@@ -166,9 +258,16 @@ describe("Audit", () => {
       "Stroke weight must be 2 px",
       "Stroke joins must be round",
     ]);
-    expect(violationsOf(result, "columns")).toEqual(['Deprecated Lucide name; use "columns-2"']);
-    expect(violationsOf(result, "ArrowRight")).toEqual(['Name must be "arrow-right"']);
-    expect(violationsOf(result, "made-up")).toEqual(["Name is not in Lucide", "Frame must be 24×24"]);
+    expect(violationsOf(result, "columns")).toEqual([
+      'Deprecated Lucide name; use "columns-2"',
+    ]);
+    expect(violationsOf(result, "ArrowRight")).toEqual([
+      'Name must be "arrow-right"',
+    ]);
+    expect(violationsOf(result, "made-up")).toEqual([
+      "Name is not in Lucide",
+      "Frame must be 24×24",
+    ]);
 
     await harness.send({ type: "select", id: filled.id });
     expect(page(harness).selection).toEqual([filled]);
@@ -181,7 +280,10 @@ describe("Audit", () => {
     Object.assign(filled.children[0], { fills: stroke, strokes: [] });
 
     const result = await audit(harness);
-    expect(violationsOf(result, "x")).toEqual(["Solid artwork must have no stroke", "Solid artwork must use fills"]);
+    expect(violationsOf(result, "x")).toEqual([
+      "Solid artwork must have no stroke",
+      "Solid artwork must use fills",
+    ]);
     expect(violationsOf(result, "check")).toEqual([]);
     expect(filled.children[0].name).toBe("Vector");
     expect(stroked.children[0].name).toBe("Path");
@@ -192,7 +294,10 @@ describe("Rename", () => {
   test("suggests current names and renames without creating duplicates", async () => {
     const harness = await start();
     await harness.send({ type: "suggest-names" });
-    expect(lastMessage(harness)).toEqual({ type: "error", message: "No icon frames on this page" });
+    expect(lastMessage(harness)).toEqual({
+      type: "error",
+      message: "No icon frames on this page",
+    });
 
     const x = iconFrame(harness, "x");
     iconFrame(harness, "check");
@@ -201,23 +306,48 @@ describe("Rename", () => {
     await harness.send({ type: "suggest-names" });
     expect(lastMessage(harness)).toEqual({
       type: "rename-ideas",
-      icons: [{ id: columns.id, name: "columns", ideas: [{ name: "columns-2", reason: "deprecated", taken: false }] }],
+      icons: [
+        {
+          id: columns.id,
+          name: "columns",
+          ideas: [{ name: "columns-2", reason: "deprecated", taken: false }],
+        },
+      ],
       renamed: 0,
     });
 
     for (const [renames, message] of [
-      [[{ id: columns.id, name: "made-up" }], "Rename target is not a current Lucide name"],
-      [[{ id: x.id, name: "columns-2" }, { id: columns.id, name: "columns-2" }], "Two icons would get the same name"],
-      [[{ id: columns.id, name: "check" }], '"check" is already used in this file'],
+      [
+        [{ id: columns.id, name: "made-up" }],
+        "Rename target is not a current Lucide name",
+      ],
+      [
+        [
+          { id: x.id, name: "columns-2" },
+          { id: columns.id, name: "columns-2" },
+        ],
+        "Two icons would get the same name",
+      ],
+      [
+        [{ id: columns.id, name: "check" }],
+        '"check" is already used in this file',
+      ],
     ] as const) {
       await harness.send({ type: "rename", renames });
       expect(lastMessage(harness)).toEqual({ type: "error", message });
     }
     expect(columns.name).toBe("columns");
 
-    await harness.send({ type: "rename", renames: [{ id: columns.id, name: "columns-2" }] });
+    await harness.send({
+      type: "rename",
+      renames: [{ id: columns.id, name: "columns-2" }],
+    });
     expect(columns.name).toBe("columns-2");
-    expect(lastMessage(harness)).toEqual({ type: "rename-ideas", icons: [], renamed: 1 });
+    expect(lastMessage(harness)).toEqual({
+      type: "rename-ideas",
+      icons: [],
+      renamed: 1,
+    });
     expect(harness.commits).toBe(1);
   });
 });
@@ -248,16 +378,29 @@ describe("Replace", () => {
     const [arrow, check, instance] = [
       iconFrame(harness, "arrow-right", { x: 40, y: 72 }),
       iconFrame(harness, "check", { x: 40, y: 72 }),
-      harness.create("INSTANCE", { name: "x", x: 40, y: 72, children: [harness.create("VECTOR", { name: "Path" })] }, page(harness)),
+      harness.create(
+        "INSTANCE",
+        {
+          name: "x",
+          x: 40,
+          y: 72,
+          children: [harness.create("VECTOR", { name: "Path" })],
+        },
+        page(harness),
+      ),
     ];
     const loaded = harness.next("catalog");
     runPlugin(new URL("../dist/code.js", import.meta.url), harness);
     await loaded;
 
     await harness.send({ type: "replace", files: [] });
-    expect(lastMessage(harness)).toEqual({ type: "error", message: "Choose between 1 and 2000 SVG files" });
+    expect(lastMessage(harness)).toEqual({
+      type: "error",
+      message: "Choose between 1 and 2000 SVG files",
+    });
 
-    const svg = (size: number) => `<svg width="${size}" height="${size}"><path d="M2 2h20"/><path d="M2 12h20"/></svg>`;
+    const svg = (size: number) =>
+      `<svg width="${size}" height="${size}"><path d="M2 2h20"/><path d="M2 12h20"/></svg>`;
     await harness.send({
       type: "replace",
       files: [
@@ -271,13 +414,18 @@ describe("Replace", () => {
         { name: "trash.svg", svg: svg(24) },
       ],
     });
-    const added = page(harness).children.find((node: MockNode) => node.name === "bell");
+    const added = page(harness).children.find(
+      (node: MockNode) => node.name === "bell",
+    );
     expect(lastMessage(harness)).toEqual({
       type: "replaced",
       replaced: [{ id: arrow.id, name: "arrow-right" }],
       added: [{ id: added.id, name: "bell" }],
       skipped: [
-        { file: "arrow_right.svg", reason: "Another file has the same icon name" },
+        {
+          file: "arrow_right.svg",
+          reason: "Another file has the same icon name",
+        },
         { file: "check.svg", reason: "SVG must be 24×24" },
         { file: "x.svg", reason: '"x" is an instance; detach it first' },
         { file: "bell.svg", reason: "Another file has the same icon name" },
@@ -285,13 +433,18 @@ describe("Replace", () => {
         { file: "trash.svg", reason: '"trash" is on the "Drafts" page' },
       ],
     });
-    // Matched frames keep their node; only their layers change.
-    expect(arrow.children.map((child: MockNode) => child.name)).toEqual(["Vector", "Vector"]);
-    expect(check.children.map((child: MockNode) => child.name)).toEqual(["Path"]);
-    expect(instance.children.map((child: MockNode) => child.name)).toEqual(["Path"]);
+    expect(arrow.children.map((child: MockNode) => child.name)).toEqual([
+      "Vector",
+      "Vector",
+    ]);
+    expect(check.children.map((child: MockNode) => child.name)).toEqual([
+      "Path",
+    ]);
+    expect(instance.children.map((child: MockNode) => child.name)).toEqual([
+      "Path",
+    ]);
     expect(added).toMatchObject({ width: 24, height: 24 });
     expect(added.children).toHaveLength(2);
-    // New frames land in A–Z order on the grid, and a failed add leaves nothing behind.
     expect(page(harness).children).toEqual([arrow, check, instance, added]);
     expect(positions([arrow, added, check, instance])).toEqual([
       ["arrow-right", 40, 72],
@@ -305,10 +458,14 @@ describe("Replace", () => {
 });
 
 describe("Library", () => {
-  const variants = (set: MockNode) => set.children.map((component: MockNode) => component.name);
+  const variants = (set: MockNode) =>
+    set.children.map((component: MockNode) => component.name);
 
   test("creates and updates the documented component library", async () => {
-    const harness = await start({ pages: ["Community Library"], viewportCenter: { x: 600, y: 400 } });
+    const harness = await start({
+      pages: ["Community Library"],
+      viewportCenter: { x: 600, y: 400 },
+    });
     await harness.send({ type: "sync-library" });
     const componentSet = page(harness).selection[0];
     expect(componentSet).toMatchObject({
@@ -325,34 +482,73 @@ describe("Library", () => {
       relaunchData: { "sync-library": "Update all icons" },
     });
     expect(componentSet.children).toHaveLength(iconCount * 2);
-    expect(componentSet.descriptionMarkdown).toStartWith(`${iconCount} open-source icons on a 24 px grid`);
+    expect(componentSet.descriptionMarkdown).toStartWith(
+      `${iconCount} open-source icons on a 24 px grid`,
+    );
 
-    const names = readdirSync(new URL("../../../icons/", import.meta.url)).filter((file) => file.endsWith(".svg")).map((file) => file.replace(/\.svg$/, "")).sort();
-    expect(variants(componentSet)).toEqual(names.flatMap((name) => [`Icon=${name}, Style=Outline`, `Icon=${name}, Style=Solid`]));
+    expect(variants(componentSet)).toEqual(
+      names.flatMap((name) => [
+        `Icon=${name}, Style=Outline`,
+        `Icon=${name}, Style=Solid`,
+      ]),
+    );
     const [outline, solid] = componentSet.children;
     const { tags, categories } = metadata.icons[names[0]!];
-    const titles = categories.map((id: string) => metadata.categories[id].title);
+    const titles = categories.map(
+      (id: string) => metadata.categories[id].title,
+    );
     expect(outline.descriptionMarkdown).toBe(
       `24 px outline icon from Vadivam.\n\n**Categories:** ${titles.join(", ")}\n\n**Tags:** ${tags.join(", ")}`,
     );
-    expect(outline.documentationLinks).toEqual([{ uri: `https://vadivam.praveenjuge.com/icons/${names[0]}` }]);
-    expect(JSON.parse(solid.getPluginData("vadivam-internal"))).toEqual({ schema: 1, kind: "icon", name: names[0], style: "solid" });
+    expect(outline.documentationLinks).toEqual([
+      { uri: `https://vadivam.praveenjuge.com/icons/${names[0]}` },
+    ]);
+    expect(JSON.parse(solid.getPluginData("vadivam-internal"))).toEqual({
+      schema: 1,
+      kind: "icon",
+      name: names[0],
+      style: "solid",
+    });
 
-    // A library from before solid icons: an outline component with no style
-    // and no solid variant. Updating keeps the component and adds the variant.
-    outline.setPluginData("vadivam-internal", JSON.stringify({ schema: 1, kind: "icon", name: names[0] }));
+    outline.setPluginData(
+      "vadivam-internal",
+      JSON.stringify({ schema: 1, kind: "icon", name: names[0] }),
+    );
     outline.name = `Icon=${names[0]}`;
     solid.remove();
-    const custom = harness.create("COMPONENT", { name: "Icon=custom, Style=Outline" }, componentSet);
+    const custom = harness.create(
+      "COMPONENT",
+      { name: "Icon=custom, Style=Outline" },
+      componentSet,
+    );
     page(harness).selection = [componentSet];
     await harness.send({ type: "sync-library" });
     expect(componentSet.children[0]).toBe(outline);
-    expect(variants(componentSet).slice(0, 2)).toEqual([`Icon=${names[0]}, Style=Outline`, `Icon=${names[0]}, Style=Solid`]);
-    expect(componentSet.children[componentSet.children.length - 1]).toBe(custom);
+    expect(variants(componentSet).slice(0, 2)).toEqual([
+      `Icon=${names[0]}, Style=Outline`,
+      `Icon=${names[0]}, Style=Solid`,
+    ]);
+    expect(componentSet.children[componentSet.children.length - 1]).toBe(
+      custom,
+    );
     expect(harness.commits).toBe(2);
-    expect(harness.messages.filter((message) => message.type === "library-synced")).toEqual([
-      { type: "library-synced", count: iconCount, created: true, added: iconCount * 2, retained: 0 },
-      { type: "library-synced", count: iconCount, created: false, added: 1, retained: 1 },
+    expect(
+      harness.messages.filter((message) => message.type === "library-synced"),
+    ).toEqual([
+      {
+        type: "library-synced",
+        count: iconCount,
+        created: true,
+        added: iconCount * 2,
+        retained: 0,
+      },
+      {
+        type: "library-synced",
+        count: iconCount,
+        created: false,
+        added: 1,
+        retained: 1,
+      },
     ]);
   });
 
@@ -367,17 +563,32 @@ describe("Library", () => {
 describe("New from GitHub or npm", () => {
   test("adds icons that no frame in the file has, leaving existing frames alone", async () => {
     const harness = createFigma({ pages: ["Icons", "Drafts"] });
-    // Frames match in any spelling, deprecated names included, and on any page of the style.
     iconFrame(harness, "trash", {}, page(harness, "Drafts"));
-    const existing = ["arrow-right", "Check", "alert-circle"].map((name) => iconFrame(harness, name, { x: 40, y: 72 }));
+    const existing = ["arrow-right", "Check", "alert-circle"].map((name) =>
+      iconFrame(harness, name, { x: 40, y: 72 }),
+    );
 
-    const published = ["arrow-right", "bell", "check", "circle-chevrons-down", "circle-exclamation-point", "trash"];
-    const symbols = (await publishedSprite("outline")).match(/<symbol id="[^"]+" viewBox="0 0 24 24">[\s\S]*?<\/symbol>/g) ?? [];
+    const published = [
+      "arrow-right",
+      "bell",
+      "check",
+      "circle-chevrons-down",
+      "circle-exclamation-point",
+      "trash",
+    ];
+    const symbols =
+      (await publishedSprite("outline")).match(
+        /<symbol id="[^"]+" viewBox="0 0 24 24">[\s\S]*?<\/symbol>/g,
+      ) ?? [];
     const sprite = `<svg xmlns="http://www.w3.org/2000/svg">${symbols
-      .filter((symbol) => published.some((name) => symbol.includes(`id="vadivam-${name}"`)))
+      .filter((symbol) =>
+        published.some((name) => symbol.includes(`id="vadivam-${name}"`)),
+      )
       .join("")}</svg>`;
     const routes: Record<string, string> = {
-      "https://registry.npmjs.org/vadivam/latest": JSON.stringify({ version: "9.9.9" }),
+      "https://registry.npmjs.org/vadivam/latest": JSON.stringify({
+        version: "9.9.9",
+      }),
       "https://cdn.jsdelivr.net/npm/vadivam@9.9.9/dist/sprite.svg": sprite,
     };
     const fetched: string[] = [];
@@ -386,22 +597,28 @@ describe("New from GitHub or npm", () => {
       fetched.push(url);
       onFetch();
       const body = routes[url];
-      return { ok: body !== undefined, status: body === undefined ? 404 : 200, text: async () => body ?? "" };
+      return {
+        ok: body !== undefined,
+        status: body === undefined ? 404 : 200,
+        text: async () => body ?? "",
+      };
     };
     const loaded = harness.next("catalog");
     runPlugin(new URL("../dist/code.js", import.meta.url), harness, { fetch });
     await loaded;
 
-    // The artwork downloaded is for the first page's style, so a page change stops the add.
     onFetch = () => {
       harness.figma.currentPage = page(harness, "Drafts");
     };
     await harness.send({ type: "add-remote", source: "npm" });
     expect(lastMessage(harness)).toEqual({
       type: "error",
-      message: "The page changed while icons downloaded; go back to Icons and add them again",
+      message:
+        "The page changed while icons downloaded; go back to Icons and add them again",
     });
-    expect(page(harness, "Drafts").children.map((node: MockNode) => node.name)).toEqual(["trash"]);
+    expect(
+      page(harness, "Drafts").children.map((node: MockNode) => node.name),
+    ).toEqual(["trash"]);
     onFetch = () => {};
     harness.figma.currentPage = page(harness, "Icons");
 
@@ -420,17 +637,24 @@ describe("New from GitHub or npm", () => {
       added: ["bell", "circle-chevrons-down"],
       failed: [],
     });
-    // Adding reuses the checked catalog instead of downloading it again.
     expect(fetched).toHaveLength(fetches);
 
-    for (const frame of existing) expect(frame.children.map((child: MockNode) => child.name)).toEqual(["Path"]);
+    for (const frame of existing)
+      expect(frame.children.map((child: MockNode) => child.name)).toEqual([
+        "Path",
+      ]);
     const [bell, chevrons] = ["bell", "circle-chevrons-down"].map((name) =>
       page(harness).children.find((node: MockNode) => node.name === name),
     );
     expect(bell.children.length).toBeGreaterThan(0);
     expect(page(harness).children).toEqual([...existing, bell, chevrons]);
     const [arrow, check, alert] = existing;
-    expect(positions([alert, arrow, bell, check, chevrons]).map(([, x, y]) => [x, y])).toEqual([
+    expect(
+      positions([alert, arrow, bell, check, chevrons]).map(([, x, y]) => [
+        x,
+        y,
+      ]),
+    ).toEqual([
       [40, 72],
       [80, 72],
       [120, 72],
@@ -441,7 +665,11 @@ describe("New from GitHub or npm", () => {
     expect(harness.commits).toBe(1);
 
     await harness.send({ type: "add-remote", source: "npm" });
-    expect(lastMessage(harness)).toMatchObject({ type: "remote-added", added: [], failed: [] });
+    expect(lastMessage(harness)).toMatchObject({
+      type: "remote-added",
+      added: [],
+      failed: [],
+    });
     expect(harness.commits).toBe(1);
   });
 });

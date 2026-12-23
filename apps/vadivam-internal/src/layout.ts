@@ -1,7 +1,5 @@
-// The source file's grid: one icon frame every 40 px across and 72 px down.
 export const COLUMN_STEP = 40;
 export const ROW_STEP = 72;
-// The published component set keeps a fixed width; Arrange columns are a per-user setting.
 export const LIBRARY_COLUMNS = 40;
 
 export interface IconPosition {
@@ -9,14 +7,17 @@ export interface IconPosition {
   y: number;
 }
 
-export function getGridPositions(count: number, columns: number, origin: IconPosition): IconPosition[] {
+export function getGridPositions(
+  count: number,
+  columns: number,
+  origin: IconPosition,
+): IconPosition[] {
   return Array.from({ length: count }, (_, index) => ({
     x: origin.x + (index % columns) * COLUMN_STEP,
     y: origin.y + Math.floor(index / columns) * ROW_STEP,
   }));
 }
 
-// A batch starts one row below the lowest icon, or at the viewport in an empty file.
 export function getBatchPositions(
   count: number,
   columns: number,

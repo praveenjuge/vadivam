@@ -11,7 +11,7 @@ search:
   keywords: [qwik city, resumable, ssr, jsx]
 ---
 
-`vadivam-qwik` supports Qwik 2 (`@qwik.dev/core`). Icons are inline components: plain functions that render during server rendering and add no JavaScript to the client.
+`vadivam-qwik` supports Qwik 2 (`@qwik.dev/core`). Icons are inline components. They render on the server and add no JavaScript to the client.
 
 ```sh
 npm install vadivam-qwik
@@ -30,9 +30,9 @@ export const Status = component$(() => {
 
 Icons accept Qwik SVG attributes plus `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`. Event handlers such as `onClick$` pass through to the `<svg>`.
 
-There is no provider: inline components can't read context. Set shared defaults with CSS on the `vadivam` class, or wrap an icon in your own component.
+There is no provider, because inline components can't read context. Set shared defaults with CSS on the `vadivam` class, or wrap an icon in your own component.
 
-The root entry point also exports the `icons` registry, a generic `Icon`, `createVadivamIcon`, and icon nodes for advanced use.
+The root entry point also exports the `icons` registry, a generic `Icon`, `createVadivamIcon`, and icon nodes.
 
 ## Solid icons
 
@@ -48,7 +48,7 @@ export const HomeTab = component$(({ active }: { active: boolean }) => {
 });
 ```
 
-Solid icons take `size`, `color`, and `title`, and `color` sets the fill. They have no stroke, so `strokeWidth` and `absoluteStrokeWidth` are not props. Per-icon solid imports use `vadivam-qwik/solid/icons/house`.
+Solid icons fill their shapes with `color` and have no stroke props. Per-icon solid imports use `vadivam-qwik/solid/icons/house`.
 
 ## Per-icon imports
 
@@ -59,7 +59,7 @@ import Search from "vadivam-qwik/icons/search";
 
 ## Runtime names
 
-Qwik already loads code on demand, so `vadivam-qwik` has no `DynamicIcon`. For a name that comes from data, look the component up in the `icons` registry by its PascalCase name:
+`vadivam-qwik` has no `DynamicIcon`. Look the component up in the `icons` registry by its PascalCase name:
 
 ```tsx
 import { icons } from "vadivam-qwik";
@@ -68,4 +68,4 @@ const Icon = icons.ArrowRight;
 <Icon size={20} />;
 ```
 
-Importing `icons` keeps every icon reachable, so prefer named imports when the icon is known. See [Usage](/docs/usage) and [Accessibility](/docs/accessibility).
+Importing `icons` keeps every icon in the bundle, so prefer named imports when the icon is known.

@@ -1,6 +1,11 @@
+// @vitest-environment happy-dom
 import { describe, expect, spyOn, test } from "bun:test";
 import { Activity, createElement, createIcons, icons } from "vadivam";
-import { eventually, expectSafeIconMarkup, unsafeIconNode } from "./helpers.mjs";
+import {
+  eventually,
+  expectSafeIconMarkup,
+  unsafeIconNode,
+} from "./helpers.mjs";
 
 describe("vadivam browser API", () => {
   test("createElement renders a customizable SVG", () => {
@@ -28,15 +33,22 @@ describe("vadivam browser API", () => {
   });
 
   test("createElement keeps safe recursive geometry and removes executable SVG", () => {
-    const svg = createElement([
-      ["rect", { x: 2, y: 2, width: 20, height: 20, rx: 2, "data-part": "frame" }, unsafeIconNode],
-    ], {
-      width: 32,
-      "aria-label": "Safe custom icon",
-      innerHTML: "<script>alert(1)</script>",
-      onload: "alert(1)",
-      srcdoc: "<script>alert(1)</script>",
-    });
+    const svg = createElement(
+      [
+        [
+          "rect",
+          { x: 2, y: 2, width: 20, height: 20, rx: 2, "data-part": "frame" },
+          unsafeIconNode,
+        ],
+      ],
+      {
+        width: 32,
+        "aria-label": "Safe custom icon",
+        innerHTML: "<script>alert(1)</script>",
+        onload: "alert(1)",
+        srcdoc: "<script>alert(1)</script>",
+      },
+    );
 
     expectSafeIconMarkup(svg.outerHTML);
     expect(svg.querySelectorAll("rect > path")).toHaveLength(2);
@@ -47,11 +59,17 @@ describe("vadivam browser API", () => {
 
   test("createElement safely bounds cyclic and deeply nested custom data", () => {
     const cyclicChildren = [];
-    cyclicChildren.push(["rect", { x: 2, y: 2, width: 20, height: 20 }, cyclicChildren]);
+    cyclicChildren.push([
+      "rect",
+      { x: 2, y: 2, width: 20, height: 20 },
+      cyclicChildren,
+    ]);
 
     let deepChildren = [["path", { d: "M2 2h2" }]];
     for (let depth = 0; depth < 100; depth += 1) {
-      deepChildren = [["rect", { x: 2, y: 2, width: 20, height: 20 }, deepChildren]];
+      deepChildren = [
+        ["rect", { x: 2, y: 2, width: 20, height: 20 }, deepChildren],
+      ];
     }
 
     const cyclicSvg = createElement(cyclicChildren);
@@ -63,12 +81,19 @@ describe("vadivam browser API", () => {
 
   test("createIcons replaces matching elements and merges attributes", () => {
     const root = document.createElement("div");
-    root.innerHTML = '<i data-vadivam="activity" class="existing" aria-label="Activity"></i>';
-    createIcons({ icons: { Activity }, root, attrs: { class: "defaults", width: 40 } });
+    root.innerHTML =
+      '<i data-vadivam="activity" class="existing" aria-label="Activity"></i>';
+    createIcons({
+      icons: { Activity },
+      root,
+      attrs: { class: "defaults", width: 40 },
+    });
     const svg = root.querySelector("svg");
     expect(svg.getAttribute("data-vadivam")).toBe("activity");
     expect(svg.getAttribute("width")).toBe("40");
-    expect(svg.getAttribute("class")).toBe("vadivam vadivam-activity existing defaults");
+    expect(svg.getAttribute("class")).toBe(
+      "vadivam vadivam-activity existing defaults",
+    );
     expect(svg.getAttribute("aria-label")).toBe("Activity");
     expect(svg.getAttribute("aria-hidden")).toBeNull();
   });
@@ -80,13 +105,22 @@ describe("vadivam browser API", () => {
     expect(root.querySelector("svg").getAttribute("aria-hidden")).toBe("true");
 
     root.innerHTML = '<i data-vadivam="activity"></i>';
-    createIcons({ icons: { Activity }, root, attrs: { "aria-label": "Activity" } });
-    expect(root.querySelector("svg").getAttribute("aria-label")).toBe("Activity");
+    createIcons({
+      icons: { Activity },
+      root,
+      attrs: { "aria-label": "Activity" },
+    });
+    expect(root.querySelector("svg").getAttribute("aria-label")).toBe(
+      "Activity",
+    );
     expect(root.querySelector("svg").getAttribute("aria-hidden")).toBeNull();
 
-    // A label that will not be rendered does not count.
     root.innerHTML = '<i data-vadivam="activity"></i>';
-    createIcons({ icons: { Activity }, root, attrs: { "aria-label": undefined } });
+    createIcons({
+      icons: { Activity },
+      root,
+      attrs: { "aria-label": undefined },
+    });
     expect(root.querySelector("svg").getAttribute("aria-label")).toBeNull();
     expect(root.querySelector("svg").getAttribute("aria-hidden")).toBe("true");
   });
@@ -101,23 +135,38 @@ describe("vadivam browser API", () => {
 
   test("createIcons sanitizes poisoned registry entries and root attributes", () => {
     const root = document.createElement("div");
-    root.innerHTML = '<i data-vadivam="poisoned" onload="alert(1)" href="javascript:alert(1)"></i>';
-    createIcons({ icons: { Poisoned: unsafeIconNode }, root, attrs: { innerHTML: "<script>alert(1)</script>" } });
+    root.innerHTML =
+      '<i data-vadivam="poisoned" onload="alert(1)" href="javascript:alert(1)"></i>';
+    createIcons({
+      icons: { Poisoned: unsafeIconNode },
+      root,
+      attrs: { innerHTML: "<script>alert(1)</script>" },
+    });
     expectSafeIconMarkup(root.querySelector("svg").outerHTML);
   });
 
   test("createIcons supports custom attributes, templates, and shadow roots", () => {
     const host = document.createElement("div");
     const shadow = host.attachShadow({ mode: "open" });
-    shadow.innerHTML = '<span data-icon="activity"></span><template><span data-icon="activity"></span></template>';
-    createIcons({ icons, nameAttr: "data-icon", root: shadow, inTemplates: true });
+    shadow.innerHTML =
+      '<span data-icon="activity"></span><template><span data-icon="activity"></span></template>';
+    createIcons({
+      icons,
+      nameAttr: "data-icon",
+      root: shadow,
+      inTemplates: true,
+    });
     expect(shadow.querySelector("svg")).not.toBeNull();
-    expect(shadow.querySelector("template").content.querySelector("svg")).not.toBeNull();
+    expect(
+      shadow.querySelector("template").content.querySelector("svg"),
+    ).not.toBeNull();
   });
 
   test("createIcons reports missing configuration and names", () => {
     expect(() => createIcons()).toThrow("provide an icons object");
-    expect(() => createIcons({ icons, nameAttr: "] *" })).toThrow("invalid nameAttr");
+    expect(() => createIcons({ icons, nameAttr: "] *" })).toThrow(
+      "invalid nameAttr",
+    );
     const root = document.createElement("div");
     root.innerHTML = '<i data-vadivam="missing"></i>';
     const warning = spyOn(console, "warn").mockImplementation(() => {});
@@ -129,8 +178,10 @@ describe("vadivam browser API", () => {
 });
 
 describe("<vadivam-icon>", () => {
-  // The element loads its icon module asynchronously, then swaps in the <svg>.
-  const rendered = (element, check = (svg) => expect(svg.querySelector("path")).not.toBeNull()) =>
+  const rendered = (
+    element,
+    check = (svg) => expect(svg.querySelector("path")).not.toBeNull(),
+  ) =>
     eventually(() => {
       const svg = element.shadowRoot.querySelector("svg");
       expect(svg).not.toBeNull();
@@ -151,34 +202,45 @@ describe("<vadivam-icon>", () => {
     expect(svg.getAttribute("stroke")).toBe("currentColor");
     expect(svg.getAttribute("stroke-width")).toBe("2");
     expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(element.shadowRoot.querySelector("style").textContent).toContain("width:24px;height:24px");
+    expect(element.shadowRoot.querySelector("style").textContent).toContain(
+      "width:24px;height:24px",
+    );
     element.remove();
   });
 
   test("applies size, color, stroke, and label attributes", async () => {
     await import("vadivam/elements");
     const host = document.createElement("div");
-    host.innerHTML = '<vadivam-icon name="search" size="48" color="navy" stroke-width="2" absolute-stroke-width label="Search"></vadivam-icon>';
+    host.innerHTML =
+      '<vadivam-icon name="search" size="48" color="navy" stroke-width="2" absolute-stroke-width label="Search"></vadivam-icon>';
     document.body.append(host);
     const element = host.firstElementChild;
     const svg = await rendered(element);
     expect(svg.getAttribute("stroke")).toBe("navy");
     expect(svg.getAttribute("stroke-width")).toBe("2");
-    expect(svg.querySelector("path").getAttribute("vector-effect")).toBe("non-scaling-stroke");
+    expect(svg.querySelector("path").getAttribute("vector-effect")).toBe(
+      "non-scaling-stroke",
+    );
     expect(svg.getAttribute("role")).toBe("img");
     expect(svg.getAttribute("aria-label")).toBe("Search");
     expect(svg.querySelector("title").textContent).toBe("Search");
-    expect(element.shadowRoot.querySelector("style").textContent).toContain("width:48px;height:48px");
+    expect(element.shadowRoot.querySelector("style").textContent).toContain(
+      "width:48px;height:48px",
+    );
 
     element.setAttribute("name", "activity");
     element.setAttribute("absolute-stroke-width", "false");
-    const activity = await rendered(element, (next) => expect(next.getAttribute("class")).toBe("vadivam vadivam-activity"));
-    expect(activity.querySelector("path").getAttribute("vector-effect")).toBeNull();
+    const activity = await rendered(element, (next) =>
+      expect(next.getAttribute("class")).toBe("vadivam vadivam-activity"),
+    );
+    expect(
+      activity.querySelector("path").getAttribute("vector-effect"),
+    ).toBeNull();
     expect(element.shadowRoot.querySelectorAll("svg")).toHaveLength(1);
     host.remove();
   });
 
-  test("draws the solid twin with variant=\"solid\"", async () => {
+  test('draws the solid twin with variant="solid"', async () => {
     await import("vadivam/elements");
     const element = document.createElement("vadivam-icon");
     element.setAttribute("name", "activity");
@@ -194,7 +256,9 @@ describe("<vadivam-icon>", () => {
     const solidPath = svg.querySelector("path").getAttribute("d");
 
     element.removeAttribute("variant");
-    const outline = await rendered(element, (next) => expect(next.getAttribute("stroke")).toBe("navy"));
+    const outline = await rendered(element, (next) =>
+      expect(next.getAttribute("stroke")).toBe("navy"),
+    );
     expect(outline.querySelector("path").getAttribute("d")).not.toBe(solidPath);
     element.remove();
   });
@@ -209,7 +273,9 @@ describe("<vadivam-icon>", () => {
     const svg = await rendered(element, () => {});
     expect(svg.querySelector("path")).toBeNull();
     expect(svg.getAttribute("stroke")).toBe("currentColor");
-    expect(element.shadowRoot.querySelector("style").textContent).not.toContain("example.com");
+    expect(element.shadowRoot.querySelector("style").textContent).not.toContain(
+      "example.com",
+    );
     element.remove();
   });
 });

@@ -16,7 +16,12 @@ function Home() {
       <Airplay size="2em" strokeWidth={1.5} />
       <PersonWheelchairMobility absoluteStrokeWidth size={48} />
       <AArrowDown size={20} />
-      <DynamicIcon name="activity" size={40} color="blue" fallback={<span>…</span>} />
+      <DynamicIcon
+        name="activity"
+        size={40}
+        color="blue"
+        fallback={<span>…</span>}
+      />
     </main>
   );
 }

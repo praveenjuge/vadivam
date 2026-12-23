@@ -24,7 +24,6 @@ function tokenize(value) {
     .filter(Boolean);
 }
 
-/** Look up an icon by kebab name or component name (`arrow-right`, `ArrowRight`, `ArrowRightIcon`). */
 export function findIcon(name) {
   const raw = String(name ?? "").trim();
   const kebab = tokenize(raw).join("-");
@@ -33,11 +32,12 @@ export function findIcon(name) {
     iconsByName.get(raw) ??
     iconsByName.get(kebab) ??
     iconsByComponentName.get(compact) ??
-    iconsByComponentName.get(compact.replace(/^vadivam/, "").replace(/icon$/, ""))
+    iconsByComponentName.get(
+      compact.replace(/^vadivam/, "").replace(/icon$/, ""),
+    )
   );
 }
 
-/** Resolve a category by id or title, case-insensitively. */
 function findCategory(value) {
   const key = normalize(value);
   return categories.find(
@@ -45,7 +45,6 @@ function findCategory(value) {
   );
 }
 
-// Words for every icon, computed once per process.
 const searchTerms = new Map(
   icons.map((icon) => [
     icon,
@@ -71,18 +70,15 @@ function tokenScore(icon, terms, token) {
   return 0;
 }
 
-/**
- * Score one icon for a query. Exact names rank first, then name prefixes and
- * name words, then tags, then category titles. Every query word must match
- * somewhere, otherwise the icon scores 0.
- */
 function scoreIcon(icon, query) {
   const tokens = tokenize(query);
-  // Symbol-only queries (`€`, `->|`, `@`) have no word tokens, but Lucide
-  // ships them as tags, so match them exactly.
-  if (tokens.length === 0) return icon.tags.includes(normalize(query)) ? 250 : 0;
+  if (tokens.length === 0)
+    return icon.tags.includes(normalize(query)) ? 250 : 0;
   const phrase = tokens.join("-");
-  if (icon.name === phrase || icon.componentName.toLowerCase() === tokens.join("")) {
+  if (
+    icon.name === phrase ||
+    icon.componentName.toLowerCase() === tokens.join("")
+  ) {
     return 10_000;
   }
   const terms = searchTerms.get(icon);
@@ -94,11 +90,11 @@ function scoreIcon(icon, query) {
   }
   if (icon.name.startsWith(phrase)) score += 2_000;
   else if (tokens.length > 1 && icon.name.includes(phrase)) score += 1_000;
-  else if (tokens.length > 1 && icon.tags.includes(tokens.join(" "))) score += 600;
+  else if (tokens.length > 1 && icon.tags.includes(tokens.join(" ")))
+    score += 600;
   return score;
 }
 
-/** The compact shape returned to agents. */
 export function iconSummary(icon) {
   return {
     name: icon.name,
@@ -109,15 +105,15 @@ export function iconSummary(icon) {
   };
 }
 
-/**
- * Ranked icon search over names, component names, tags, and category titles.
- * An empty query with a category lists that category alphabetically.
- */
 export function searchIcons(query, { limit = 20, category } = {}) {
   const count = Math.min(Math.max(Math.trunc(Number(limit) || 20), 1), 100);
   let pool = icons;
   let categoryId;
-  if (category !== undefined && category !== null && String(category).trim() !== "") {
+  if (
+    category !== undefined &&
+    category !== null &&
+    String(category).trim() !== ""
+  ) {
     const match = findCategory(category);
     if (!match) {
       throw new Error(
@@ -129,9 +125,10 @@ export function searchIcons(query, { limit = 20, category } = {}) {
   }
   let ranked;
   if (normalize(query) === "") {
-    // Browsing a category: alphabetical.
     ranked = categoryId
-      ? [...pool].sort((a, b) => a.name.localeCompare(b.name)).map((icon) => ({ icon }))
+      ? [...pool]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((icon) => ({ icon }))
       : [];
   } else {
     ranked = pool
@@ -170,14 +167,16 @@ function editDistance(a, b) {
   return previous[b.length];
 }
 
-/** Up to `limit` real icon names closest to an unknown one: search hits first, then spelling. */
 export function closestIconNames(name, limit = 5) {
   const names = searchIcons(name, { limit }).results.map((icon) => icon.name);
   if (names.length < limit) {
     const target = tokenize(name).join("-");
     const bySpelling = icons
       .filter((icon) => !names.includes(icon.name))
-      .map((icon) => ({ name: icon.name, distance: editDistance(target, icon.name) }))
+      .map((icon) => ({
+        name: icon.name,
+        distance: editDistance(target, icon.name),
+      }))
       .sort((a, b) => a.distance - b.distance || a.name.localeCompare(b.name));
     for (const { name: candidate } of bySpelling) {
       if (names.length >= limit) break;
@@ -187,33 +186,75 @@ export function closestIconNames(name, limit = 5) {
   return names;
 }
 
-// Words that describe where an icon goes rather than what it shows.
 const fillerWords = new Set([
-  "a", "an", "the", "my", "our", "your", "this", "that", "some", "each", "every",
-  "of", "in", "on", "at", "by", "for", "to", "from", "into", "as",
-  "page", "pages", "screen", "screens", "view", "section", "panel", "button", "buttons",
-  "icon", "icons", "ui", "app", "component", "components", "link", "links", "item", "items",
-  "show", "shows", "showing", "need", "needs", "want", "use", "using",
+  "a",
+  "an",
+  "the",
+  "my",
+  "our",
+  "your",
+  "this",
+  "that",
+  "some",
+  "each",
+  "every",
+  "of",
+  "in",
+  "on",
+  "at",
+  "by",
+  "for",
+  "to",
+  "from",
+  "into",
+  "as",
+  "page",
+  "pages",
+  "screen",
+  "screens",
+  "view",
+  "section",
+  "panel",
+  "button",
+  "buttons",
+  "icon",
+  "icons",
+  "ui",
+  "app",
+  "component",
+  "components",
+  "link",
+  "links",
+  "item",
+  "items",
+  "show",
+  "shows",
+  "showing",
+  "need",
+  "needs",
+  "want",
+  "use",
+  "using",
 ]);
 const maxConcepts = 12;
 
-// "notifications" -> "notification", "boxes" -> "box", but not "glass" or "bus".
-const singular = (word) => word.replace(/(?:(?<=(?:x|ch|sh|ss))es|(?<=[^su])s)$/, "");
+const singular = (word) =>
+  word.replace(/(?:(?<=(?:x|ch|sh|ss))es|(?<=[^su])s)$/, "");
 
-/**
- * Ranked icons for one concept. Unlike search_icons, a concept also matches its
- * singular form, an icon whose name holds every word ranks first (cart ->
- * shopping-cart before carton), and Lucide's popularity breaks ties.
- */
 function searchConcept(words, limit) {
-  const variants = [...new Set([words.join(" "), words.map(singular).join(" ")])];
+  const variants = [
+    ...new Set([words.join(" "), words.map(singular).join(" ")]),
+  ];
   return icons
     .map((icon) => {
       const nameWords = searchTerms.get(icon).nameWords;
       const score = Math.max(
         ...variants.map((variant) => {
           const value = scoreIcon(icon, variant);
-          return value > 0 && variant.split(" ").every((word) => nameWords.includes(word)) ? value + 3_000 : value;
+          return value > 0 &&
+            variant.split(" ").every((word) => nameWords.includes(word))
+            ? value + 3_000
+            : value;
         }),
       );
       return { icon, score };
@@ -222,7 +263,8 @@ function searchConcept(words, limit) {
     .sort(
       (a, b) =>
         b.score - a.score ||
-        (iconRanks[a.icon.name] ?? Infinity) - (iconRanks[b.icon.name] ?? Infinity) ||
+        (iconRanks[a.icon.name] ?? Infinity) -
+          (iconRanks[b.icon.name] ?? Infinity) ||
         a.icon.name.length - b.icon.name.length ||
         a.icon.name.localeCompare(b.icon.name),
     )
@@ -230,11 +272,6 @@ function searchConcept(words, limit) {
     .map(({ icon }) => iconSummary(icon));
 }
 
-/**
- * Icons for each thing a UI description mentions. The description is split on
- * commas, "and", "with", and similar joins; each part is searched as a phrase,
- * then word by word when the phrase as a whole matches nothing.
- */
 export function suggestIcons(description, { perConcept = 3 } = {}) {
   const limit = Math.min(Math.max(Math.trunc(Number(perConcept) || 3), 1), 10);
   const parts = String(description ?? "")

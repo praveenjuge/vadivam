@@ -1,29 +1,38 @@
-// A small in-memory Figma for running a built plugin bundle: pages, frames,
-// components, instances, and vectors with the properties the plugins read, plus
-// the messages, notifications, and undo steps the plugin produces.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 export type MockNode = any;
 export type Message = Record<string, any> & { type: string };
 
-const CONTAINERS = new Set(["PAGE", "FRAME", "GROUP", "COMPONENT", "COMPONENT_SET", "INSTANCE"]);
+const CONTAINERS = new Set([
+  "PAGE",
+  "FRAME",
+  "GROUP",
+  "COMPONENT",
+  "COMPONENT_SET",
+  "INSTANCE",
+]);
 const SVG_ELEMENTS = /<(?:path|circle|line|polyline|polygon|rect|ellipse)\b/g;
 
 export interface FigmaOptions {
-  /** Page names; the first is the current page. */
   pages?: string[];
   storage?: Record<string, unknown>;
   command?: string;
   viewportCenter?: { x: number; y: number };
 }
 
-export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, command = "", viewportCenter = { x: 0, y: 0 } }: FigmaOptions = {}) {
+export function createFigma({
+  pages: pageNames = ["Page 1"],
+  storage = {},
+  command = "",
+  viewportCenter = { x: 0, y: 0 },
+}: FigmaOptions = {}) {
   let nextId = 0;
   const nodes = new Map<string, MockNode>();
   const listeners = new Map<string, Array<() => void>>();
   const messages: Message[] = [];
-  const waiters: Array<{ type: string; resolve: (message: Message) => void }> = [];
+  const waiters: Array<{ type: string; resolve: (message: Message) => void }> =
+    [];
   const notifications: Array<{ message: string; error: boolean }> = [];
   const store = new Map(Object.entries(storage));
   let commits = 0;
@@ -45,11 +54,18 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
     parent.children.splice(index, 0, child);
   }
 
-  function create(type: string, props: Record<string, unknown> = {}, parent: MockNode | null = null): MockNode {
+  function create(
+    type: string,
+    props: Record<string, unknown> = {},
+    parent: MockNode | null = null,
+  ): MockNode {
     const node: MockNode = {
       id: `${++nextId}:0`,
       type,
-      name: type === "VECTOR" ? "Vector" : type.charAt(0) + type.slice(1).toLowerCase(),
+      name:
+        type === "VECTOR"
+          ? "Vector"
+          : type.charAt(0) + type.slice(1).toLowerCase(),
       parent: null,
       removed: false,
       x: 0,
@@ -74,7 +90,8 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
       instances: [],
       pluginData: new Map<string, string>(),
       getPluginData: (key: string) => node.pluginData.get(key) ?? "",
-      setPluginData: (key: string, value: string) => node.pluginData.set(key, value),
+      setPluginData: (key: string, value: string) =>
+        node.pluginData.set(key, value),
       setRelaunchData: (data: Record<string, string>) => {
         node.relaunchData = data;
       },
@@ -82,7 +99,8 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
         node.width = width;
         node.height = height;
       },
-      resizeWithoutConstraints: (width: number, height: number) => node.resize(width, height),
+      resizeWithoutConstraints: (width: number, height: number) =>
+        node.resize(width, height),
       remove: () => {
         detach(node);
         node.removed = true;
@@ -99,8 +117,10 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
         visit(node.children ?? []);
         return found;
       },
-      appendChild: (child: MockNode) => insert(node, node.children.length, child),
-      insertChild: (index: number, child: MockNode) => insert(node, index, child),
+      appendChild: (child: MockNode) =>
+        insert(node, node.children.length, child),
+      insertChild: (index: number, child: MockNode) =>
+        insert(node, index, child),
       getMainComponentAsync: async () => node.mainComponent ?? null,
       getInstancesAsync: async () => node.instances,
       createInstance: () => instanceOf(node),
@@ -140,7 +160,11 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
   }
 
   function instanceOf(main: MockNode): MockNode {
-    const instance = create("INSTANCE", { name: main.name, mainComponent: main, children: [create("VECTOR")] }, figma.currentPage);
+    const instance = create(
+      "INSTANCE",
+      { name: main.name, mainComponent: main, children: [create("VECTOR")] },
+      figma.currentPage,
+    );
     main.instances.push(instance);
     return instance;
   }
@@ -170,7 +194,9 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
       onmessage: undefined as ((message: unknown) => Promise<void>) | undefined,
       postMessage(message: Message) {
         messages.push(message);
-        for (const waiter of waiters.filter((entry) => entry.type === message.type)) {
+        for (const waiter of waiters.filter(
+          (entry) => entry.type === message.type,
+        )) {
           waiters.splice(waiters.indexOf(waiter), 1);
           waiter.resolve(message);
         }
@@ -190,16 +216,27 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
     async getNodeByIdAsync(id: string) {
       return nodes.get(id) ?? null;
     },
-    createFrame: () => create("FRAME", { width: 100, height: 100 }, currentPage),
-    // One vector per drawing element, sized like the SVG's root.
+    createFrame: () =>
+      create("FRAME", { width: 100, height: 100 }, currentPage),
     createNodeFromSvg(svg: string) {
       const size = Number(/<svg\b[^>]*\swidth="(\d+)"/.exec(svg)?.[1] ?? 24);
-      const vectors = Array.from(svg.match(SVG_ELEMENTS) ?? [], () => create("VECTOR"));
-      return create("FRAME", { name: "svg", width: size, height: size, children: vectors }, currentPage);
+      const vectors = Array.from(svg.match(SVG_ELEMENTS) ?? [], () =>
+        create("VECTOR"),
+      );
+      return create(
+        "FRAME",
+        { name: "svg", width: size, height: size, children: vectors },
+        currentPage,
+      );
     },
     createComponentFromNode(source: MockNode) {
       const parent = source.parent;
-      const component = create("COMPONENT", { x: source.x, y: source.y, width: source.width, height: source.height });
+      const component = create("COMPONENT", {
+        x: source.x,
+        y: source.y,
+        width: source.width,
+        height: source.height,
+      });
       insert(parent, parent.children.indexOf(source), component);
       for (const child of [...source.children]) component.appendChild(child);
       source.remove();
@@ -222,19 +259,26 @@ export function createFigma({ pages: pageNames = ["Page 1"], storage = {}, comma
     },
     create,
     instanceOf,
-    /** Sends a message from the UI and waits for the plugin to handle it. */
     send: (message: Record<string, unknown>) => figma.ui.onmessage(message),
-    /** The next message of this type the plugin posts. */
-    next: (type: string) => new Promise<Message>((resolve) => waiters.push({ type, resolve })),
-    /** The latest message of this type the plugin posted. */
-    last: (type: string) => [...messages].reverse().find((message) => message.type === type),
+    next: (type: string) =>
+      new Promise<Message>((resolve) => waiters.push({ type, resolve })),
+    last: (type: string) =>
+      [...messages].reverse().find((message) => message.type === type),
   };
 }
 
 export type Figma = ReturnType<typeof createFigma>;
 
-/** Runs a built main-thread bundle against the mock, as Figma's sandbox would. */
-export function runPlugin(bundle: URL, harness: Figma, globals: Record<string, unknown> = {}): void {
-  // The test's Error, so errors the mock throws are `instanceof Error` in the bundle, as Figma's are.
-  vm.runInNewContext(readFileSync(bundle, "utf8"), { figma: harness.figma, __html__: "<html></html>", Error, ...globals });
+export function runPlugin(
+  bundle: URL,
+  harness: Figma,
+  globals: Record<string, unknown> = {},
+): void {
+  // Lets the mock's errors be `instanceof Error` inside the vm.
+  vm.runInNewContext(readFileSync(bundle, "utf8"), {
+    figma: harness.figma,
+    __html__: "<html></html>",
+    Error,
+    ...globals,
+  });
 }

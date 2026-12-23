@@ -1,5 +1,3 @@
-// The image the READMEs and social cards share, rendered from the outline icons.
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { canvasSize, svgInner } from "../icon-styles.mjs";
@@ -42,7 +40,6 @@ export async function buildOg() {
 
   const width = 1200;
   const height = 630;
-  // Rendered at 2x so the image stays sharp in README columns on dense screens.
   const pixelRatio = 2;
   const targetIconSize = 40;
   const targetGap = 24;
@@ -54,8 +51,6 @@ export async function buildOg() {
   const seed = fnv1aHash(icons.map((icon) => icon.name).join(","));
   const random = mulberry32(seed);
 
-  // Match the grid to the rotated canvas bounds so more unique icons remain
-  // visible instead of being cropped out by an oversized square grid.
   const radians = (Math.abs(angle) * Math.PI) / 180;
   const coverWidth =
     Math.ceil(width * Math.cos(radians) + height * Math.sin(radians)) +
@@ -108,10 +103,8 @@ export async function buildOg() {
   })
     .render()
     .asPng();
-  await mkdir(path.dirname(ogPath), { recursive: true });
-  await writeFile(ogPath, png);
+  await Bun.write(ogPath, png);
   console.log(
     `Wrote ${path.relative(root, ogPath)} (${icons.length} unique icons, ${tiles.length} tiles, ${width * pixelRatio}x${height * pixelRatio}).`,
   );
 }
-

@@ -1,8 +1,5 @@
-// shadcn/ui registry: one self-contained React component per icon, served
-// flat at /r/<name>.json with a /r/registry.json index. Solid icons are a
-// second registry at /r/solid/, installed under components/icons/solid/.
-import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { $ } from "bun";
 import { styleOf, styles } from "../icon-styles.mjs";
 import { siteUrl } from "../packages.mjs";
 import { shadcnItemUrl } from "../snippets.mjs";
@@ -22,15 +19,22 @@ const author = `Praveen Juge <${siteUrl}>`;
 const itemSchema = "https://ui.shadcn.com/schema/registry-item.json";
 const registrySchema = "https://ui.shadcn.com/schema/registry.json";
 
-// The base component every icon item renders through, following the render
-// contract in shared.mjs.
 function baseComponentSource(style) {
   const bindings = [
     ["width", "size"],
     ["height", "size"],
-    ...paintBindings(style, { color: "color", strokeWidth: "strokeWidth", size: "size", absolute: "absoluteStrokeWidth" }),
+    ...paintBindings(style, {
+      color: "color",
+      strokeWidth: "strokeWidth",
+      size: "size",
+      absolute: "absoluteStrokeWidth",
+    }),
   ];
-  const helpers = [mergeClassesSource, isLabelledSource, ...(style.stroked ? [scaledStrokeWidthSource] : [])]
+  const helpers = [
+    mergeClassesSource,
+    isLabelledSource,
+    ...(style.stroked ? [scaledStrokeWidthSource] : []),
+  ]
     .map((source) => `${source({ typeScript: true })}\n`)
     .join("");
   return `import type * as React from "react";
@@ -74,7 +78,9 @@ function jsxElement([tag, attrs]) {
     .map(([name, value]) => {
       const text = String(value);
       if (!/^[a-z][a-zA-Z0-9]*$/.test(name) || /["{}<>\\]/.test(text)) {
-        throw new Error(`Unsafe ${tag} attribute for the shadcn registry: ${name}`);
+        throw new Error(
+          `Unsafe ${tag} attribute for the shadcn registry: ${name}`,
+        );
       }
       return ` ${name}="${text}"`;
     })
@@ -84,7 +90,9 @@ function jsxElement([tag, attrs]) {
 
 function iconComponentSource(icon) {
   const { componentName, name } = icon;
-  const children = icon.iconNode.map((node) => `      ${jsxElement(node)}`).join("\n");
+  const children = icon.iconNode
+    .map((node) => `      ${jsxElement(node)}`)
+    .join("\n");
   return `import { VadivamIcon, type VadivamIconProps } from "./${baseItemName}";
 
 export function ${componentName}(props: VadivamIconProps) {
@@ -100,7 +108,6 @@ export default ${componentName};
 `;
 }
 
-// A style's items install into its own folder, as its package entry does.
 function componentFile(name, content, style) {
   const folder = ["icons", style.entryDirectory].filter(Boolean).join("/");
   return {
@@ -136,7 +143,9 @@ export function iconItem(icon, { baseUrl = siteUrl, style = "outline" } = {}) {
     description: `${icon.componentName} icon from Vadivam, a 24px ${style} icon set.${tags}`,
     author,
     registryDependencies: [shadcnItemUrl(baseItemName, baseUrl, style)],
-    files: [componentFile(icon.name, iconComponentSource(icon), styleOf(style))],
+    files: [
+      componentFile(icon.name, iconComponentSource(icon), styleOf(style)),
+    ],
     categories: icon.categories,
     meta: { tags: icon.tags, lucide: icon.name },
     docs: `Preview and other formats: ${siteUrl}/icons/${icon.name}`,
@@ -146,13 +155,18 @@ export function iconItem(icon, { baseUrl = siteUrl, style = "outline" } = {}) {
 export function registryItems(icons, options = {}) {
   for (const icon of icons) {
     if (icon.name === baseItemName || icon.name === "registry") {
-      throw new Error(`Icon name collides with a shadcn registry file: ${icon.name}`);
+      throw new Error(
+        `Icon name collides with a shadcn registry file: ${icon.name}`,
+      );
     }
   }
-  return [baseItem(styleOf(options.style)), ...icons.map((icon) => iconItem(icon, options))];
+  return [
+    baseItem(styleOf(options.style)),
+    ...icons.map((icon) => iconItem(icon, options)),
+  ];
 }
 
-/** The registry index lists every item; per the directory rules its files carry no content. */
+/** The shadcn directory's rules want no file contents in the index. */
 function registryIndex(items, style) {
   return {
     $schema: registrySchema,
@@ -165,18 +179,22 @@ function registryIndex(items, style) {
   };
 }
 
-/** Writes each style's registry: outline at `outDir`, the others in their entry's folder under it. */
 export async function buildShadcnRegistry(iconsByStyle, outDir, options = {}) {
   for (const style of Object.values(styles)) {
     const icons = iconsByStyle[style.id];
     if (!icons?.length) continue;
     const directory = path.join(outDir, style.entryDirectory);
     const items = registryItems(icons, { ...options, style: style.id });
-    await rm(directory, { recursive: true, force: true });
-    await mkdir(directory, { recursive: true });
-    await writeFile(path.join(directory, "registry.json"), `${JSON.stringify(registryIndex(items, style))}\n`);
+    await $`rm -rf ${directory}`;
+    await Bun.write(
+      path.join(directory, "registry.json"),
+      `${JSON.stringify(registryIndex(items, style))}\n`,
+    );
     for (const item of items) {
-      await writeFile(path.join(directory, `${item.name}.json`), `${JSON.stringify(item, null, 2)}\n`);
+      await Bun.write(
+        path.join(directory, `${item.name}.json`),
+        `${JSON.stringify(item, null, 2)}\n`,
+      );
     }
   }
 }

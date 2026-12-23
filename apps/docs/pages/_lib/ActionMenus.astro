@@ -1,11 +1,8 @@
 ---
-// "Copy as" and "Download" menus. Items carry `data-action` names handled by
-// `runAction` in icon-tools.ts; menus open with the native Popover API.
 import VIcon from "./VIcon.astro";
 import { menuFormats } from "./icon-tools";
 
 interface Props {
-  /** Unique per page, so two instances can share a page. */
   id: string;
 }
 

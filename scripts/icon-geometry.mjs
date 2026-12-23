@@ -1,13 +1,15 @@
-// Geometry helpers for Vadivam's 24px icons.
-//
-// The path parser is a small, dependency-free implementation of the SVG path
-// grammar (M L H V C S Q T A Z, absolute and relative). Every source icon is
-// SVGO output made only of <path> elements, so a full SVG library would add a
-// dependency for no extra coverage. Relative commands, shorthand curves, and
-// H/V lines are normalized to absolute L, C, Q, and A segments.
-
-
-const argCounts = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+const argCounts = {
+  M: 2,
+  L: 2,
+  H: 1,
+  V: 1,
+  C: 6,
+  S: 4,
+  Q: 4,
+  T: 2,
+  A: 7,
+  Z: 0,
+};
 const numberPattern = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
 
 function tokenize(d) {
@@ -29,15 +31,19 @@ function tokenize(d) {
       continue;
     }
     if (!command) throw new Error(`Path data must start with a command: ${d}`);
-    // Arc flags are single characters and may be written without separators.
-    const isFlag = command.toUpperCase() === "A" && (argIndex % 7 === 3 || argIndex % 7 === 4);
+    // The SVG grammar lets an arc flag run into the next number.
+    const isFlag =
+      command.toUpperCase() === "A" &&
+      (argIndex % 7 === 3 || argIndex % 7 === 4);
     if (isFlag) {
-      if (char !== "0" && char !== "1") throw new Error(`Invalid arc flag in: ${d}`);
+      if (char !== "0" && char !== "1")
+        throw new Error(`Invalid arc flag in: ${d}`);
       tokens.push(Number(char));
       i += 1;
     } else {
       const match = d.slice(i).match(numberPattern);
-      if (!match) throw new Error(`Invalid path data near "${d.slice(i, i + 12)}"`);
+      if (!match)
+        throw new Error(`Invalid path data near "${d.slice(i, i + 12)}"`);
       tokens.push(Number(match[0]));
       i += match[0].length;
     }
@@ -46,10 +52,6 @@ function tokenize(d) {
   return tokens;
 }
 
-/**
- * Parse path data into subpaths of absolute segments.
- * Each segment is { type: "L" | "C" | "Q" | "A", from, to, ... } with points as [x, y].
- */
 export function parsePath(d) {
   const tokens = tokenize(d);
   const subpaths = [];
@@ -69,7 +71,8 @@ export function parsePath(d) {
 
   while (i < tokens.length) {
     const raw = tokens[i];
-    if (typeof raw !== "string") throw new Error(`Unexpected number in path data: ${d}`);
+    if (typeof raw !== "string")
+      throw new Error(`Unexpected number in path data: ${d}`);
     i += 1;
     const type = raw.toUpperCase();
     const relative = raw !== type;
@@ -78,7 +81,12 @@ export function parsePath(d) {
     if (type === "Z") {
       if (current) {
         if (Math.hypot(point[0] - start[0], point[1] - start[1]) > 1e-9) {
-          current.segments.push({ type: "L", from: point, to: [...start], closing: true });
+          current.segments.push({
+            type: "L",
+            from: point,
+            to: [...start],
+            closing: true,
+          });
         }
         current.closed = true;
       }
@@ -92,7 +100,10 @@ export function parsePath(d) {
     let first = true;
     do {
       const args = tokens.slice(i, i + count);
-      if (args.length < count || args.some((value) => typeof value !== "number")) {
+      if (
+        args.length < count ||
+        args.some((value) => typeof value !== "number")
+      ) {
         throw new Error(`Command ${raw} is missing arguments in: ${d}`);
       }
       i += count;
@@ -132,9 +143,10 @@ export function parsePath(d) {
           c2 = abs(args[2], args[3]);
           to = abs(args[4], args[5]);
         } else {
-          c1 = lastType === "C" && lastControl
-            ? [2 * from[0] - lastControl[0], 2 * from[1] - lastControl[1]]
-            : [...from];
+          c1 =
+            lastType === "C" && lastControl
+              ? [2 * from[0] - lastControl[0], 2 * from[1] - lastControl[1]]
+              : [...from];
           c2 = abs(args[0], args[1]);
           to = abs(args[2], args[3]);
         }
@@ -149,9 +161,10 @@ export function parsePath(d) {
           c = abs(args[0], args[1]);
           to = abs(args[2], args[3]);
         } else {
-          c = lastType === "Q" && lastControl
-            ? [2 * from[0] - lastControl[0], 2 * from[1] - lastControl[1]]
-            : [...from];
+          c =
+            lastType === "Q" && lastControl
+              ? [2 * from[0] - lastControl[0], 2 * from[1] - lastControl[1]]
+              : [...from];
           to = abs(args[0], args[1]);
         }
         current.segments.push({ type: "Q", from, c, to });
@@ -186,7 +199,6 @@ const format = (value) => {
 };
 const point = ([x, y]) => `${format(x)} ${format(y)}`;
 
-/** Path data for subpaths in the form `parsePath` returns. */
 export function serializePath(subpaths) {
   return subpaths
     .map((subpath) => {
@@ -194,8 +206,10 @@ export function serializePath(subpaths) {
       for (const segment of subpath.segments) {
         if (segment.closing) continue;
         if (segment.type === "L") d += `L${point(segment.to)}`;
-        else if (segment.type === "C") d += `C${point(segment.c1)} ${point(segment.c2)} ${point(segment.to)}`;
-        else if (segment.type === "Q") d += `Q${point(segment.c)} ${point(segment.to)}`;
+        else if (segment.type === "C")
+          d += `C${point(segment.c1)} ${point(segment.c2)} ${point(segment.to)}`;
+        else if (segment.type === "Q")
+          d += `Q${point(segment.c)} ${point(segment.to)}`;
         else {
           const flags = `${segment.largeArc ? 1 : 0} ${segment.sweep ? 1 : 0}`;
           d += `A${format(segment.rx)} ${format(segment.ry)} ${format(segment.rotation)} ${flags} ${point(segment.to)}`;
@@ -206,7 +220,7 @@ export function serializePath(subpaths) {
     .join("");
 }
 
-// SVG arc endpoint parameterization to center parameterization (SVG 1.1 F.6.5).
+// SVG 1.1 F.6.5.
 export function arcCenter(segment) {
   const [x1, y1] = segment.from;
   const [x2, y2] = segment.to;
@@ -223,7 +237,8 @@ export function arcCenter(segment) {
     rx *= Math.sqrt(lambda);
     ry *= Math.sqrt(lambda);
   }
-  const numerator = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const numerator =
+    rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
   const denominator = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
   let factor = Math.sqrt(Math.max(0, numerator / denominator));
   if (segment.largeArc === segment.sweep) factor = -factor;
@@ -231,9 +246,15 @@ export function arcCenter(segment) {
   const cyp = (-factor * ry * x1p) / rx;
   const cx = cos * cxp - sin * cyp + (x1 + x2) / 2;
   const cy = sin * cxp + cos * cyp + (y1 + y2) / 2;
-  const angle = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const angle = (ux, uy, vx, vy) =>
+    Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
   const theta1 = angle(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
-  let delta = angle((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
+  let delta = angle(
+    (x1p - cxp) / rx,
+    (y1p - cyp) / ry,
+    (-x1p - cxp) / rx,
+    (-y1p - cyp) / ry,
+  );
   if (!segment.sweep && delta > 0) delta -= 2 * Math.PI;
   if (segment.sweep && delta < 0) delta += 2 * Math.PI;
   return { cx, cy, rx, ry, cos, sin, theta1, delta };
@@ -246,12 +267,14 @@ export function segmentLength(segment) {
 function polylineLength(points) {
   let total = 0;
   for (let i = 1; i < points.length; i += 1) {
-    total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    total += Math.hypot(
+      points[i][0] - points[i - 1][0],
+      points[i][1] - points[i - 1][1],
+    );
   }
   return total;
 }
 
-/** Points along a segment, including both endpoints. */
 export function sampleSegment(segment, steps = 32) {
   const points = [];
   if (segment.type === "L") return [segment.from, segment.to];
@@ -274,8 +297,14 @@ export function sampleSegment(segment, steps = 32) {
     if (segment.type === "C") {
       const { from: p0, c1, c2, to: p3 } = segment;
       points.push([
-        u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p3[0],
-        u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p3[1],
+        u * u * u * p0[0] +
+          3 * u * u * t * c1[0] +
+          3 * u * t * t * c2[0] +
+          t * t * t * p3[0],
+        u * u * u * p0[1] +
+          3 * u * u * t * c1[1] +
+          3 * u * t * t * c2[1] +
+          t * t * t * p3[1],
       ]);
     } else {
       const { from: p0, c, to: p2 } = segment;
@@ -288,13 +317,15 @@ export function sampleSegment(segment, steps = 32) {
   return points;
 }
 
-/** Points along a subpath spaced no more than `spacing` apart. */
 export function sampleSubpath(subpath, spacing = 0.1) {
   const points = [subpath.start];
   for (const segment of subpath.segments) {
     const rough = sampleSegment(segment, 16);
     const steps = Math.max(1, Math.ceil(polylineLength(rough) / spacing));
-    const sampled = segment.type === "L" ? lineSamples(segment, steps) : sampleSegment(segment, steps);
+    const sampled =
+      segment.type === "L"
+        ? lineSamples(segment, steps)
+        : sampleSegment(segment, steps);
     points.push(...sampled.slice(1));
   }
   return points;
@@ -334,16 +365,17 @@ function numbers(value) {
     .map(Number);
 }
 
-/** Path data for any allowed shape element, so stroke checks see every element alike. */
 export function elementPathData(tag, attrs) {
   const value = (name) => Number(attrs[name] ?? 0);
   if (tag === "path") return String(attrs.d ?? "");
-  if (tag === "line") return `M${value("x1")} ${value("y1")}L${value("x2")} ${value("y2")}`;
+  if (tag === "line")
+    return `M${value("x1")} ${value("y1")}L${value("x2")} ${value("y2")}`;
   if (tag === "polyline" || tag === "polygon") {
     const list = numbers(attrs.points);
     return `M${list.join(" ")}${tag === "polygon" ? "Z" : ""}`;
   }
-  if (tag === "rect") return `M${value("x")} ${value("y")}h${value("width")}v${value("height")}h${-value("width")}Z`;
+  if (tag === "rect")
+    return `M${value("x")} ${value("y")}h${value("width")}v${value("height")}h${-value("width")}Z`;
   if (tag === "circle" || tag === "ellipse") {
     const rx = tag === "circle" ? value("r") : value("rx");
     const ry = tag === "circle" ? value("r") : value("ry");
@@ -353,10 +385,6 @@ export function elementPathData(tag, attrs) {
   return "";
 }
 
-/**
- * Centerline points that bound one SVG shape element, given its tag and
- * geometry attributes (unprefixed names such as `d`, `cx`, or `points`).
- */
 function elementPoints(tag, attrs) {
   const value = (name) => Number(attrs[name] ?? 0);
   if (tag === "path") {
@@ -388,17 +416,13 @@ function elementPoints(tag, attrs) {
   if (tag === "polyline" || tag === "polygon") {
     const list = numbers(attrs.points);
     const points = [];
-    for (let i = 0; i + 1 < list.length; i += 2) points.push([list[i], list[i + 1]]);
+    for (let i = 0; i + 1 < list.length; i += 2)
+      points.push([list[i], list[i + 1]]);
     return points;
   }
   return [];
 }
 
-/**
- * Bounding box of the ink for a list of [tag, attrs] shape elements. With round
- * caps and joins, the stroke reaches exactly half the stroke width past the
- * centerline in every direction.
- */
 export function inkBounds(elements, strokeWidth = 2) {
   const points = elements.flatMap(([tag, attrs]) => elementPoints(tag, attrs));
   if (points.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) {
@@ -406,24 +430,36 @@ export function inkBounds(elements, strokeWidth = 2) {
   }
   const box = bounds(points);
   const half = strokeWidth / 2;
-  return { minX: box.minX - half, minY: box.minY - half, maxX: box.maxX + half, maxY: box.maxY + half };
+  return {
+    minX: box.minX - half,
+    minY: box.minY - half,
+    maxX: box.maxX + half,
+    maxY: box.maxY + half,
+  };
 }
 
-/** Classify a coordinate as on the integer grid, on a half pixel, or elsewhere. */
 export function gridClass(value, tolerance = 0.01) {
   const fraction = Math.abs(value - Math.round(value));
   if (fraction <= tolerance) return "integer";
-  if (Math.abs(Math.abs(value - Math.floor(value)) - 0.5) <= tolerance) return "half";
+  if (Math.abs(Math.abs(value - Math.floor(value)) - 0.5) <= tolerance)
+    return "half";
   return "other";
 }
 
 const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
 
-/** Detect a closed subpath that is a circle; returns { cx, cy, r } or null. */
 export function detectCircle(subpath, tolerance = 0.06) {
-  if (!subpath.closed && !samePoint(subpath.start, lastPoint(subpath))) return null;
-  if (subpath.segments.some((segment) => segment.type === "L" && segmentLength(segment) > 0.05)) return null;
-  const points = subpath.segments.flatMap((segment) => sampleSegment(segment, 32));
+  if (!subpath.closed && !samePoint(subpath.start, lastPoint(subpath)))
+    return null;
+  if (
+    subpath.segments.some(
+      (segment) => segment.type === "L" && segmentLength(segment) > 0.05,
+    )
+  )
+    return null;
+  const points = subpath.segments.flatMap((segment) =>
+    sampleSegment(segment, 32),
+  );
   const box = bounds(points);
   const width = box.maxX - box.minX;
   const height = box.maxY - box.minY;
@@ -456,85 +492,111 @@ function roundedRectDistance(x, y, box, r) {
   return outside + Math.min(Math.max(qx, qy), 0) - r;
 }
 
-/**
- * Detect a closed, axis-aligned rectangle with equal corner radii (a circle is
- * excluded). Returns { x, y, width, height, r } or null.
- */
 export function detectRoundedRect(subpath, tolerance = 0.06) {
-  if (!subpath.closed && !samePoint(subpath.start, lastPoint(subpath))) return null;
-  const straight = subpath.segments.filter((segment) => segment.type === "L" && segmentLength(segment) > 0.05);
+  if (!subpath.closed && !samePoint(subpath.start, lastPoint(subpath)))
+    return null;
+  const straight = subpath.segments.filter(
+    (segment) => segment.type === "L" && segmentLength(segment) > 0.05,
+  );
   if (straight.length > 4) return null;
-  const points = subpath.segments.flatMap((segment) => sampleSegment(segment, 32));
+  const points = subpath.segments.flatMap((segment) =>
+    sampleSegment(segment, 32),
+  );
   const box = bounds(points);
   const width = box.maxX - box.minX;
   const height = box.maxY - box.minY;
   if (width < 0.5 || height < 0.5) return null;
-  // A smoothed corner can use a whole side, leaving no straight run on it.
   if (straight.length === 0) {
-    const smoothed = smoothedRectCorners(subpath, box, [width / 2, height / 2], tolerance);
-    return smoothed ? { x: box.minX, y: box.minY, width, height, ...smoothed } : null;
+    const smoothed = smoothedRectCorners(
+      subpath,
+      box,
+      [width / 2, height / 2],
+      tolerance,
+    );
+    return smoothed
+      ? { x: box.minX, y: box.minY, width, height, ...smoothed }
+      : null;
   }
-  // Each straight side lies on the box edge; the gap to the corner is the radius.
   const radii = [];
   for (const { from, to } of straight) {
-    if (near(from[1], to[1], 1e-3) && (near(from[1], box.minY, 1e-3) || near(from[1], box.maxY, 1e-3))) {
-      radii.push(Math.min(from[0], to[0]) - box.minX, box.maxX - Math.max(from[0], to[0]));
-    } else if (near(from[0], to[0], 1e-3) && (near(from[0], box.minX, 1e-3) || near(from[0], box.maxX, 1e-3))) {
-      radii.push(Math.min(from[1], to[1]) - box.minY, box.maxY - Math.max(from[1], to[1]));
+    if (
+      near(from[1], to[1], 1e-3) &&
+      (near(from[1], box.minY, 1e-3) || near(from[1], box.maxY, 1e-3))
+    ) {
+      radii.push(
+        Math.min(from[0], to[0]) - box.minX,
+        box.maxX - Math.max(from[0], to[0]),
+      );
+    } else if (
+      near(from[0], to[0], 1e-3) &&
+      (near(from[0], box.minX, 1e-3) || near(from[0], box.maxX, 1e-3))
+    ) {
+      radii.push(
+        Math.min(from[1], to[1]) - box.minY,
+        box.maxY - Math.max(from[1], to[1]),
+      );
     } else {
       return null;
     }
   }
   const r = Math.min(...radii);
-  if (r < -tolerance || r > Math.min(width, height) / 2 + tolerance) return null;
+  if (r < -tolerance || r > Math.min(width, height) / 2 + tolerance)
+    return null;
   const rect = { x: box.minX, y: box.minY, width, height };
-  if (points.every(([x, y]) => Math.abs(roundedRectDistance(x, y, box, Math.max(0, r))) <= tolerance)) {
+  if (
+    points.every(
+      ([x, y]) =>
+        Math.abs(roundedRectDistance(x, y, box, Math.max(0, r))) <= tolerance,
+    )
+  ) {
     return { ...rect, r: Math.max(0, r), smoothing: 0 };
   }
   const smoothed = smoothedRectCorners(subpath, box, radii, tolerance);
   return smoothed ? { ...rect, ...smoothed } : null;
 }
 
-/**
- * Corners of a rectangle drawn with smoothed corners (cubic, arc, cubic): four
- * equal arcs, each centered r in from its box corner, whose straight sides stop
- * (1 + smoothing) × r short of the corner. Returns { r, smoothing } or null.
- */
 function smoothedRectCorners(subpath, box, gaps, tolerance) {
   const arcs = subpath.segments.filter((segment) => segment.type === "A");
   const cubics = subpath.segments.filter((segment) => segment.type === "C");
   if (arcs.length !== 4 || cubics.length !== 8) return null;
   const corners = arcs.map((arc) => {
     const { cx, cy, rx, ry, delta } = arcCenter(arc);
-    return { cx, cy, r: (rx + ry) / 2, smoothing: 1 - Math.abs(delta) / (Math.PI / 2) };
+    return {
+      cx,
+      cy,
+      r: (rx + ry) / 2,
+      smoothing: 1 - Math.abs(delta) / (Math.PI / 2),
+    };
   });
   const [{ r, smoothing }] = corners;
   if (smoothing <= 0 || smoothing >= 1) return null;
   for (const corner of corners) {
-    if (!near(corner.r, r, 0.01) || !near(corner.smoothing, smoothing, 0.01)) return null;
+    if (!near(corner.r, r, 0.01) || !near(corner.smoothing, smoothing, 0.01))
+      return null;
     const insetX = Math.min(corner.cx - box.minX, box.maxX - corner.cx);
     const insetY = Math.min(corner.cy - box.minY, box.maxY - corner.cy);
     if (!near(insetX, r, tolerance) || !near(insetY, r, tolerance)) return null;
   }
-  if (gaps.some((gap) => !near(gap, (1 + smoothing) * r, tolerance))) return null;
+  if (gaps.some((gap) => !near(gap, (1 + smoothing) * r, tolerance)))
+    return null;
   const half = Math.min(box.maxX - box.minX, box.maxY - box.minY) / 2;
   if ((1 + smoothing) * r > half + tolerance) return null;
   return { r, smoothing: Math.round(smoothing * 100) / 100 };
 }
 
-/**
- * Stroke ends that stop 0.3–2px short of another stroke's centerline. With a
- * 2px stroke the two overlap without meeting and render as a blob. An end
- * already past the other centerline is an overhang drawn on purpose, and is
- * not counted. Returns [{ point, distance }].
- */
 export function shortStrokeEnds(subpaths) {
   const samples = subpaths.map((subpath) => sampleSubpath(subpath, 0.05));
   const lengths = samples.map((points) => points.length * 0.05);
   const ends = [];
   subpaths.forEach((subpath, index) => {
     const last = subpath.segments.at(-1);
-    if (!last || lengths[index] < 0.1 || subpath.closed || samePoint(subpath.start, last.to, 1e-3)) return;
+    if (
+      !last ||
+      lengths[index] < 0.1 ||
+      subpath.closed ||
+      samePoint(subpath.start, last.to, 1e-3)
+    )
+      return;
     for (const atStart of [true, false]) {
       const point = atStart ? subpath.start : last.to;
       let nearest = null;
@@ -543,9 +605,9 @@ export function shortStrokeEnds(subpaths) {
         if (lengths[other] < 0.1) return;
         points.forEach((sample, position) => {
           const d = Math.hypot(sample[0] - point[0], sample[1] - point[1]);
-          // The stroke's own body counts only where it folds back toward this end.
           if (other === index) {
-            const along = (atStart ? position : points.length - 1 - position) * 0.05;
+            const along =
+              (atStart ? position : points.length - 1 - position) * 0.05;
             if (along <= Math.max(4, 3 * d)) return;
           }
           if (d < distance) {
@@ -559,7 +621,12 @@ export function shortStrokeEnds(subpaths) {
       const along = sampleSegment(segment, 64);
       const inner = atStart ? along[1] : along.at(-2);
       const direction = [point[0] - inner[0], point[1] - inner[1]];
-      if (direction[0] * (nearest[0] - point[0]) + direction[1] * (nearest[1] - point[1]) <= 0) continue;
+      if (
+        direction[0] * (nearest[0] - point[0]) +
+          direction[1] * (nearest[1] - point[1]) <=
+        0
+      )
+        continue;
       ends.push({ point, distance });
     }
   });

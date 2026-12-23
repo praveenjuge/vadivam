@@ -1,6 +1,3 @@
-// Server component (App Router) rendering icons through the named export, the
-// ./icons/* subpath and the ./* alias. Forwarding-ref SVG components render
-// fine as React Server Components.
 import { Activity, Airplay } from "vadivam-react";
 import PersonWheelchairMobility from "vadivam-react/icons/person-wheelchair-mobility";
 import AArrowDown from "vadivam-react/a-arrow-down";

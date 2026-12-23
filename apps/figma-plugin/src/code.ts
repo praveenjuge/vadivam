@@ -20,9 +20,16 @@ const PLUGIN_DATA_KEY = "vadivam";
 const PLUGIN_DATA_SCHEMA = 1;
 const catalog = new Map(icons.map((icon) => [icon.name, icon]));
 const names = iconNames(catalog.keys(), lucideAliases);
-// Selections are scanned on every change, so stop after this many layers.
 const MAX_SCAN_NODES = 5000;
-const SHAPE_TYPES = new Set(["VECTOR", "LINE", "ELLIPSE", "RECTANGLE", "POLYGON", "STAR", "BOOLEAN_OPERATION"]);
+const SHAPE_TYPES = new Set([
+  "VECTOR",
+  "LINE",
+  "ELLIPSE",
+  "RECTANGLE",
+  "POLYGON",
+  "STAR",
+  "BOOLEAN_OPERATION",
+]);
 const ICON_LAYER_TYPES = new Set(["FRAME", "GROUP", "COMPONENT", "INSTANCE"]);
 
 interface PendingReplacement {
@@ -54,27 +61,34 @@ function reportError(error: unknown): void {
   post({ type: "error" });
 }
 
-// Outline components carry no style, as before solid icons existed.
 function iconMetadata(name: string, style: IconStyle): string {
-  return JSON.stringify({ schema: PLUGIN_DATA_SCHEMA, iconName: name, ...(style === "solid" ? { style } : {}) });
+  return JSON.stringify({
+    schema: PLUGIN_DATA_SCHEMA,
+    iconName: name,
+    ...(style === "solid" ? { style } : {}),
+  });
 }
 
-// A solid component is named after its icon with a `-solid` suffix.
 function componentName(name: string, style: IconStyle): string {
   return style === "solid" ? `${name}-solid` : name;
 }
 
-// Plugin data is private to this plugin, so it is always JSON this plugin wrote.
 function taggedIconName(node: BaseNode & PluginDataMixin): string | null {
   const value = node.getPluginData(PLUGIN_DATA_KEY);
   if (!value) return null;
   const parsed = JSON.parse(value) as Record<string, unknown>;
-  return parsed.schema === PLUGIN_DATA_SCHEMA && typeof parsed.iconName === "string" && catalog.has(parsed.iconName)
+  return parsed.schema === PLUGIN_DATA_SCHEMA &&
+    typeof parsed.iconName === "string" &&
+    catalog.has(parsed.iconName)
     ? parsed.iconName
     : null;
 }
 
-function tagComponent(component: ComponentNode, icon: CatalogIcon, style: IconStyle): void {
+function tagComponent(
+  component: ComponentNode,
+  icon: CatalogIcon,
+  style: IconStyle,
+): void {
   component.name = componentName(icon.name, style);
   component.setPluginData(PLUGIN_DATA_KEY, iconMetadata(icon.name, style));
   component.setRelaunchData({ replace: `Replace ${component.name}` });
@@ -82,7 +96,9 @@ function tagComponent(component: ComponentNode, icon: CatalogIcon, style: IconSt
 }
 
 function createComponent(icon: CatalogIcon, style: IconStyle): ComponentNode {
-  return createIconComponent(icon, style, (component) => tagComponent(component, icon, style));
+  return createIconComponent(icon, style, (component) =>
+    tagComponent(component, icon, style),
+  );
 }
 
 function geometryNodes(node: ChildrenMixin): Array<SceneNode & GeometryMixin> {
@@ -98,7 +114,10 @@ function clonePaints(paints: readonly Paint[]): Paint[] {
   return JSON.parse(JSON.stringify(paints)) as Paint[];
 }
 
-function uniformPaint(node: ChildrenMixin, key: "strokes" | "fills"): Paint[] | null {
+function uniformPaint(
+  node: ChildrenMixin,
+  key: "strokes" | "fills",
+): Paint[] | null {
   const strokes = geometryNodes(node)
     .map((child) => child[key] as readonly Paint[] | typeof figma.mixed)
     .filter(
@@ -112,18 +131,23 @@ function uniformPaint(node: ChildrenMixin, key: "strokes" | "fills"): Paint[] | 
     : null;
 }
 
-function applyStrokePaint(node: ChildrenMixin, paints: readonly Paint[] | null): void {
+function applyStrokePaint(
+  node: ChildrenMixin,
+  paints: readonly Paint[] | null,
+): void {
   if (!paints) return;
   for (const child of geometryNodes(node)) child.strokes = clonePaints(paints);
 }
 
-// An icon's color is its stroke when outline and its fill when solid, so a
-// replacement moves the color across when the style changes.
 function iconPaint(node: ChildrenMixin): Paint[] | null {
   return uniformPaint(node, "strokes") ?? uniformPaint(node, "fills");
 }
 
-function applyIconPaint(node: ChildrenMixin, paints: readonly Paint[] | null, style: IconStyle): void {
+function applyIconPaint(
+  node: ChildrenMixin,
+  paints: readonly Paint[] | null,
+  style: IconStyle,
+): void {
   if (!paints) return;
   for (const child of geometryNodes(node)) {
     if (styles[style].stroked) child.strokes = clonePaints(paints);
@@ -151,7 +175,11 @@ function scaleChildren(
   }
 }
 
-function resizeIcon(component: ComponentNode, width: number, height: number): void {
+function resizeIcon(
+  component: ComponentNode,
+  width: number,
+  height: number,
+): void {
   const sourceWidth = component.width;
   const sourceHeight = component.height;
   scaleChildren(component.children, sourceWidth, sourceHeight, width, height);
@@ -166,14 +194,15 @@ function copyLayoutContext(
   target.y = source.y;
   target.visible = source.visible;
   target.locked = source.locked;
-  // Groups carry no constraints, so copy each property the source has.
+  // Groups have no constraints.
   if ("rotation" in source) target.rotation = source.rotation;
   if ("opacity" in source) target.opacity = source.opacity;
   if ("blendMode" in source) target.blendMode = source.blendMode;
   if ("constraints" in source) target.constraints = source.constraints;
   if ("layoutAlign" in source) target.layoutAlign = source.layoutAlign;
   if ("layoutGrow" in source) target.layoutGrow = source.layoutGrow;
-  if ("layoutPositioning" in source) target.layoutPositioning = source.layoutPositioning;
+  if ("layoutPositioning" in source)
+    target.layoutPositioning = source.layoutPositioning;
 }
 
 function placeComponent(
@@ -204,17 +233,31 @@ figma.on("selectionchange", () => {
   }
 });
 
-function replaceComponentGlyph(component: ComponentNode, icon: CatalogIcon, style: IconStyle): void {
+function replaceComponentGlyph(
+  component: ComponentNode,
+  icon: CatalogIcon,
+  style: IconStyle,
+): void {
   const paint = iconPaint(component);
   const source = figma.createNodeFromSvg(catalogSvg(icon, style));
-  scaleChildren(source.children, source.width, source.height, component.width, component.height);
+  scaleChildren(
+    source.children,
+    source.width,
+    source.height,
+    component.width,
+    component.height,
+  );
   applyIconPaint(source, paint, style);
   swapArtwork(component, source);
   tagComponent(component, icon, style);
   figma.currentPage.selection = [component];
 }
 
-function replaceInstance(instance: InstanceNode, icon: CatalogIcon, style: IconStyle): void {
+function replaceInstance(
+  instance: InstanceNode,
+  icon: CatalogIcon,
+  style: IconStyle,
+): void {
   const parent = instance.parent;
   if (!parent || !("insertChild" in parent)) {
     throw new Error("This icon cannot be replaced in its current parent");
@@ -243,10 +286,19 @@ async function taggedInstance(node: SceneNode): Promise<InstanceNode | null> {
 
 function uniformStrokeWeight(node: ChildrenMixin): number | null {
   const weights = geometryNodes(node)
-    .filter((child) => (child.strokes as readonly Paint[] | typeof figma.mixed) !== figma.mixed && child.strokes.length > 0)
-    .map((child) => ("strokeWeight" in child ? child.strokeWeight : figma.mixed));
+    .filter(
+      (child) =>
+        (child.strokes as readonly Paint[] | typeof figma.mixed) !==
+          figma.mixed && child.strokes.length > 0,
+    )
+    .map((child) =>
+      "strokeWeight" in child ? child.strokeWeight : figma.mixed,
+    );
   const first = weights[0];
-  return typeof first === "number" && weights.every((weight) => weight === first) ? first : null;
+  return typeof first === "number" &&
+    weights.every((weight) => weight === first)
+    ? first
+    : null;
 }
 
 function applyStrokeWeight(node: ChildrenMixin, weight: number | null): void {
@@ -257,16 +309,23 @@ function applyStrokeWeight(node: ChildrenMixin, weight: number | null): void {
 }
 
 const visiblePaints = (node: BaseNode, key: "fills" | "strokes"): boolean => {
-  const paints = key in node ? (node as unknown as Record<string, unknown>)[key] : [];
-  // Mixed paints are something drawn, so they count as visible.
-  return !Array.isArray(paints) || paints.some((paint: Paint) => paint.visible !== false && paint.opacity !== 0);
+  const paints =
+    key in node ? (node as unknown as Record<string, unknown>)[key] : [];
+  return (
+    !Array.isArray(paints) ||
+    paints.some(
+      (paint: Paint) => paint.visible !== false && paint.opacity !== 0,
+    )
+  );
 };
 
-// A square, stroke-only drawing, like an icon pasted from Lucide or placed
-// from its Figma library. A button or tile named "search" has a filled
-// background somewhere, so it is never mistaken for one.
 function isOutlineIcon(node: SceneNode & ChildrenMixin): boolean {
-  if (Math.abs(node.width - node.height) > 0.5 || node.width < 8 || node.width > 256) return false;
+  if (
+    Math.abs(node.width - node.height) > 0.5 ||
+    node.width < 8 ||
+    node.width > 256
+  )
+    return false;
   if (visiblePaints(node, "fills")) return false;
   let stroked = 0;
   const stack: SceneNode[] = [...node.children];
@@ -275,7 +334,10 @@ function isOutlineIcon(node: SceneNode & ChildrenMixin): boolean {
     if (visiblePaints(child, "fills")) return false;
     if (SHAPE_TYPES.has(child.type)) {
       if (visiblePaints(child, "strokes")) stroked += 1;
-    } else if ((child.type === "GROUP" || child.type === "FRAME") && "children" in child) {
+    } else if (
+      (child.type === "GROUP" || child.type === "FRAME") &&
+      "children" in child
+    ) {
       stack.push(...child.children);
     } else {
       return false;
@@ -303,12 +365,9 @@ interface LucideMatch {
   iconName: string;
 }
 
-/**
- * Lucide icons in or under the selection, in layer order, outermost first.
- * Instances of a local Lucide component that is also selected are left out:
- * redrawing the component updates them.
- */
-async function findLucideIcons(roots: readonly SceneNode[]): Promise<LucideMatch[]> {
+async function findLucideIcons(
+  roots: readonly SceneNode[],
+): Promise<LucideMatch[]> {
   const matches: LucideMatch[] = [];
   const seen = new Set<string>();
   const stack = [...roots].reverse();
@@ -319,24 +378,34 @@ async function findLucideIcons(roots: readonly SceneNode[]): Promise<LucideMatch
     seen.add(node.id);
     visited += 1;
     if (ICON_LAYER_TYPES.has(node.type) && "children" in node) {
-      // Deprecated Lucide names, such as `home`, still name icons in older designs.
       const iconName = names.icon(node.name);
-      if (iconName && isOutlineIcon(node) && !insideInstance(node) && !(await isVadivamIcon(node))) {
+      if (
+        iconName &&
+        isOutlineIcon(node) &&
+        !insideInstance(node) &&
+        !(await isVadivamIcon(node))
+      ) {
         matches.push({ node, iconName });
         continue;
       }
     }
-    // Layers inside an instance can't be replaced on their own.
+    // Figma can't replace a layer inside an instance.
     if (node.type !== "INSTANCE" && "children" in node) {
-      for (let index = node.children.length - 1; index >= 0; index -= 1) stack.push(node.children[index]!);
+      for (let index = node.children.length - 1; index >= 0; index -= 1)
+        stack.push(node.children[index]!);
     }
   }
   const componentIds = new Set(
-    matches.filter(({ node }) => node.type === "COMPONENT").map(({ node }) => node.id),
+    matches
+      .filter(({ node }) => node.type === "COMPONENT")
+      .map(({ node }) => node.id),
   );
   const swappable: LucideMatch[] = [];
   for (const match of matches) {
-    const main = match.node.type === "INSTANCE" ? await match.node.getMainComponentAsync() : null;
+    const main =
+      match.node.type === "INSTANCE"
+        ? await match.node.getMainComponentAsync()
+        : null;
     if (!main || !componentIds.has(main.id)) swappable.push(match);
   }
   return swappable;
@@ -347,15 +416,14 @@ let selectionScan = 0;
 async function postLucideSelection(): Promise<void> {
   const scan = ++selectionScan;
   const matches = await findLucideIcons(figma.currentPage.selection);
-  if (scan === selectionScan) post({ type: "lucide-selection", count: matches.length });
+  if (scan === selectionScan)
+    post({ type: "lucide-selection", count: matches.length });
 }
 
 figma.on("selectionchange", () => {
   postLucideSelection().catch(reportError);
 });
 
-// Each Lucide layer becomes the first Vadivam component for its icon or an
-// instance of it, keeping the layer's size, stroke color and weight, and place.
 function swapLayer(
   node: SceneNode & ChildrenMixin,
   icon: CatalogIcon,
@@ -369,15 +437,17 @@ function swapLayer(
   const paint = uniformPaint(node, "strokes");
   const weight = uniformStrokeWeight(node);
   const existing = components.get(icon.name);
-  const replacement = existing ? existing.createInstance() : createComponent(icon, "outline");
+  const replacement = existing
+    ? existing.createInstance()
+    : createComponent(icon, "outline");
   try {
     if (replacement.type === "INSTANCE") {
       replacement.resize(node.width, node.height);
     } else {
       resizeIcon(replacement, node.width, node.height);
-      // Instances of other sizes scale the glyph rather than pin it to a corner.
       for (const child of replacement.children) {
-        if ("constraints" in child) child.constraints = { horizontal: "SCALE", vertical: "SCALE" };
+        if ("constraints" in child)
+          child.constraints = { horizontal: "SCALE", vertical: "SCALE" };
       }
     }
     applyStrokePaint(replacement, paint);
@@ -389,7 +459,6 @@ function swapLayer(
     if (!replacement.removed) replacement.remove();
     throw error;
   }
-  // Only a component that made it into the document is reused for repeats.
   if (replacement.type === "COMPONENT") components.set(icon.name, replacement);
   return replacement;
 }
@@ -401,14 +470,11 @@ async function swapLucideIcons(): Promise<void> {
   const swapped: SceneNode[] = [];
   const failed: string[] = [];
   let firstError: unknown;
-  // A layer that can't be swapped is skipped and reported; the rest still
-  // swap, and the whole batch is one undo step.
   for (const { node, iconName } of matches) {
     const icon = catalog.get(iconName)!;
     const name = node.name;
     try {
       if (node.type === "COMPONENT") {
-        // A local Lucide component keeps its instances: its glyph is redrawn in place.
         const weight = uniformStrokeWeight(node);
         replaceComponentGlyph(node, icon, "outline");
         applyStrokeWeight(node, weight);
@@ -432,7 +498,10 @@ async function swapLucideIcons(): Promise<void> {
   );
 }
 
-async function performChoice(iconName: string, style: IconStyle): Promise<void> {
+async function performChoice(
+  iconName: string,
+  style: IconStyle,
+): Promise<void> {
   const icon = catalog.get(iconName);
   if (!icon) throw new Error("Unknown Vadivam icon");
   const selection = figma.currentPage.selection;
@@ -449,7 +518,12 @@ async function performChoice(iconName: string, style: IconStyle): Promise<void> 
       const instances = await selected.getInstancesAsync();
       if (instances.length > 0) {
         const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        pendingReplacement = { requestId, targetId: selected.id, iconName, style };
+        pendingReplacement = {
+          requestId,
+          targetId: selected.id,
+          iconName,
+          style,
+        };
         post({
           type: "confirm-replace",
           requestId,
@@ -478,7 +552,10 @@ async function performChoice(iconName: string, style: IconStyle): Promise<void> 
   complete(`Inserted ${componentName(iconName, style)}`);
 }
 
-async function confirmReplacement(requestId: string, accepted: boolean): Promise<void> {
+async function confirmReplacement(
+  requestId: string,
+  accepted: boolean,
+): Promise<void> {
   const pending = pendingReplacement;
   pendingReplacement = null;
   if (!pending || pending.requestId !== requestId) {
@@ -502,7 +579,11 @@ figma.ui.onmessage = async (message: unknown): Promise<void> => {
   }
   const request = message as UiToPluginMessage;
   try {
-    if (request.type === "choose" && typeof request.iconName === "string" && isIconStyle(request.style)) {
+    if (
+      request.type === "choose" &&
+      typeof request.iconName === "string" &&
+      isIconStyle(request.style)
+    ) {
       await performChoice(request.iconName, request.style);
     } else if (
       request.type === "confirm-replace" &&

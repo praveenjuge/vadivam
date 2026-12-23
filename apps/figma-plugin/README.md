@@ -6,11 +6,11 @@ The UI previews icons from one SVG sprite parsed with the HTML, keeps search fie
 
 ## Development
 
-1. Run `bun run figma-plugin:build` from the repository root.
+1. Run `bun run figma:build` from the repository root.
 2. In Figma, choose **Plugins → Development → Import plugin from manifest…**.
 3. Select `apps/figma-plugin/manifest.json`.
 
-Use `bun run figma-plugin:dev` while editing and `bun run test:figma-plugin` before publishing.
+Use `bun run --cwd apps/figma-plugin dev` while editing and `bun run test:unit apps/figma-plugin` before publishing.
 
 ## Community release
 

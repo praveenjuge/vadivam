@@ -17,7 +17,7 @@ search:
 npm install vadivam-react-native react-native-svg
 ```
 
-In Expo projects, install `react-native-svg` with Expo's version-aware installer when appropriate:
+In Expo projects, install `react-native-svg` with Expo's installer to get a compatible version:
 
 ```sh
 npx expo install react-native-svg
@@ -55,7 +55,7 @@ import { Activity, Search, VadivamProvider } from "vadivam-react-native";
 </VadivamProvider>;
 ```
 
-The provider supplies `size`, `color`, `strokeWidth`, and `absoluteStrokeWidth`. Individual icon props take precedence.
+The provider also accepts `absoluteStrokeWidth`. An icon's own props override provider values.
 
 ## Solid icons
 
@@ -82,6 +82,6 @@ import { DynamicIcon } from "vadivam-react-native/dynamic";
 <DynamicIcon name="search" size={20} fallback={null} />;
 ```
 
-The package also exposes `/icons`, `/icons/*`, and `/dynamicIconImports` entries. Dynamic names are kebab-case and load per-icon modules; use static imports when names are known in source.
+The package also exposes `/icons`, `/icons/*`, and `/dynamicIconImports` entries. See [Dynamic icons](/docs/dynamic-icons).
 
-React Native accessibility uses platform props rather than web ARIA. Add `accessible` and `accessibilityLabel` when the icon itself conveys meaning, or hide/reduce duplicate announcements when adjacent text already names the control. See [common accessibility guidance](/docs/accessibility) and [Dynamic icons](/docs/dynamic-icons).
+Add `accessible` and `accessibilityLabel` when the icon conveys meaning on its own. See [Accessibility](/docs/accessibility).

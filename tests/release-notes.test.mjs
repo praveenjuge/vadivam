@@ -1,29 +1,53 @@
 import { describe, expect, test } from "bun:test";
-import { escapeHtmlTags, renderReleaseNotes, summarizeReleaseDiff } from "../scripts/release-notes.mjs";
+import {
+  escapeHtmlTags,
+  renderReleaseNotes,
+  summarizeReleaseDiff,
+} from "../scripts/release-notes.mjs";
 
 describe("release notes", () => {
   test("lists an icon once whichever of its styles changed", () => {
-    const summary = summarizeReleaseDiff(["A\ticons/bell.svg", "A\ticons-solid/bell.svg", "M\ticons-solid/activity.svg"].join("\n"));
-    expect(summary.icons).toEqual({ added: ["bell"], changed: ["activity"], removed: [] });
-    expect(renderReleaseNotes(summary, 242)).toContain("**Updated:** `activity`");
+    const summary = summarizeReleaseDiff(
+      [
+        "A\ticons/bell.svg",
+        "A\ticons-solid/bell.svg",
+        "M\ticons-solid/activity.svg",
+      ].join("\n"),
+    );
+    expect(summary.icons).toEqual({
+      added: ["bell"],
+      changed: ["activity"],
+      removed: [],
+    });
+    expect(renderReleaseNotes(summary, 242)).toContain(
+      "**Updated:** `activity`",
+    );
   });
 
   test("lists a solid twin added to an existing icon as an update", () => {
-    const summary = summarizeReleaseDiff(["A\ticons-solid/bell.svg", "D\ticons-solid/x.svg"].join("\n"));
-    expect(summary.icons).toEqual({ added: [], changed: ["bell", "x"], removed: [] });
+    const summary = summarizeReleaseDiff(
+      ["A\ticons-solid/bell.svg", "D\ticons-solid/x.svg"].join("\n"),
+    );
+    expect(summary.icons).toEqual({
+      added: [],
+      changed: ["bell", "x"],
+      removed: [],
+    });
   });
 
   test("summarizes icon additions, updates, removals, renames, and surfaces", () => {
-    const summary = summarizeReleaseDiff([
-      "A\ticons/bell.svg",
-      "M\ticons/activity.svg",
-      "D\ticons/archive.svg",
-      "R100\ticons/old-name.svg\ticons/new-name.svg",
-      "M\tpackages/vadivam-react/README.md",
-      "M\tapps/docs/pages/index.astro",
-      "M\tapps/figma-plugin/src/code.ts",
-      "M\tscripts/icons.mjs",
-    ].join("\n"));
+    const summary = summarizeReleaseDiff(
+      [
+        "A\ticons/bell.svg",
+        "M\ticons/activity.svg",
+        "D\ticons/archive.svg",
+        "R100\ticons/old-name.svg\ticons/new-name.svg",
+        "M\tpackages/vadivam-react/README.md",
+        "M\tapps/docs/pages/index.astro",
+        "M\tapps/figma-plugin/src/code.ts",
+        "M\tscripts/icons.mjs",
+      ].join("\n"),
+    );
 
     expect(summary.icons).toEqual({
       added: ["bell", "new-name"],
@@ -35,7 +59,9 @@ describe("release notes", () => {
     expect(notes).toContain("**Added:** `bell`, `new-name`");
     expect(notes).toContain("**Updated:** `activity`");
     expect(notes).toContain("**Removed:** `archive`, `old-name`");
-    expect(notes).toContain("[vadivam-react](https://www.npmjs.com/package/vadivam-react)");
+    expect(notes).toContain(
+      "[vadivam-react](https://www.npmjs.com/package/vadivam-react)",
+    );
     expect(notes).toContain("Documentation");
     expect(notes).toContain("Figma plugin");
     expect(notes).toContain("Release and generation tooling");
@@ -45,7 +71,9 @@ describe("release notes", () => {
     const summary = summarizeReleaseDiff("M\tpackages/vadivam-vue/README.md\n");
     const notes = renderReleaseNotes(summary, 240);
     expect(notes).toContain("No icon source changes in this release.");
-    expect(notes).toContain("[vadivam-vue](https://www.npmjs.com/package/vadivam-vue)");
+    expect(notes).toContain(
+      "[vadivam-vue](https://www.npmjs.com/package/vadivam-vue)",
+    );
   });
 
   test("handles a metadata-only release", () => {
@@ -60,18 +88,34 @@ describe("release notes", () => {
   });
 
   test("lists the Flutter and Compose packages", () => {
-    const summary = summarizeReleaseDiff("M\tpackages/vadivam-flutter/lib/vadivam.dart\nM\tpackages/vadivam-compose/build.gradle.kts\n");
+    const summary = summarizeReleaseDiff(
+      "M\tpackages/vadivam-flutter/lib/vadivam.dart\nM\tpackages/vadivam-compose/build.gradle.kts\n",
+    );
     const notes = renderReleaseNotes(summary, 240);
-    expect(notes).toContain("[vadivam for Flutter](https://pub.dev/packages/vadivam)");
-    expect(notes).toContain("[vadivam-compose](https://central.sonatype.com/artifact/com.praveenjuge/vadivam-compose)");
-    expect(notes).toContain("for the web, React Native, Flutter, and Jetpack Compose.");
+    expect(notes).toContain(
+      "[vadivam for Flutter](https://pub.dev/packages/vadivam)",
+    );
+    expect(notes).toContain(
+      "[vadivam-compose](https://central.sonatype.com/artifact/com.praveenjuge/vadivam-compose)",
+    );
+    expect(notes).toContain(
+      "for the web, React Native, Flutter, and Jetpack Compose.",
+    );
   });
 
   test("escapes HTML tags from pull request titles", () => {
-    expect(escapeHtmlTags("* Add <vadivam-icon> and </b> by @x in https://example.com/1\n<!-- comment -->")).toBe(
+    expect(
+      escapeHtmlTags(
+        "* Add <vadivam-icon> and </b> by @x in https://example.com/1\n<!-- comment -->",
+      ),
+    ).toBe(
       "* Add &lt;vadivam-icon> and &lt;/b> by @x in https://example.com/1\n<!-- comment -->",
     );
-    expect(escapeHtmlTags("* Add `<vadivam-icon>` and <b> by @x")).toBe("* Add `<vadivam-icon>` and &lt;b> by @x");
-    expect(escapeHtmlTags("* Use ``a `<b>` c`` and <i>")).toBe("* Use ``a `<b>` c`` and &lt;i>");
+    expect(escapeHtmlTags("* Add `<vadivam-icon>` and <b> by @x")).toBe(
+      "* Add `<vadivam-icon>` and &lt;b> by @x",
+    );
+    expect(escapeHtmlTags("* Use ``a `<b>` c`` and <i>")).toBe(
+      "* Use ``a `<b>` c`` and &lt;i>",
+    );
   });
 });

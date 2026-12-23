@@ -23,17 +23,31 @@ import {
 import { Activity as SolidPreactActivity } from "vadivam-preact/solid";
 import { Activity as SolidSolidActivity } from "vadivam-solid/solid";
 import { Activity as SolidVueActivity } from "vadivam-vue/solid";
-import { expectSafeIconMarkup, svgAttributes, unsafeIconNode } from "../helpers.mjs";
+import {
+  expectSafeIconMarkup,
+  svgAttributes,
+  unsafeIconNode,
+} from "../helpers.mjs";
 
 function assertMarkup(markup) {
-  expect(svgAttributes(markup)).toMatchObject({ width: "48", height: "48", stroke: "navy", "stroke-width": "1", role: "img" });
+  expect(svgAttributes(markup)).toMatchObject({
+    width: "48",
+    height: "48",
+    stroke: "navy",
+    "stroke-width": "1",
+    role: "img",
+  });
   expect(markup).toContain("vadivam-activity");
   expect(markup).toContain("Activity chart</title>");
   expect(markup).not.toContain("aria-hidden");
 }
 
 function assertSafeFallback(markup) {
-  expect(svgAttributes(markup)).toMatchObject({ width: "0", "stroke-width": "3", "aria-hidden": "true" });
+  expect(svgAttributes(markup)).toMatchObject({
+    width: "0",
+    "stroke-width": "3",
+    "aria-hidden": "true",
+  });
   expect(markup).not.toContain("Infinity");
   expect(markup).not.toContain("NaN");
 }
@@ -43,7 +57,10 @@ describe("framework-native server rendering", () => {
     const app = createSSRApp({
       render: () =>
         vueH(VueProvider, { size: 48, color: "navy", strokeWidth: 2 }, () =>
-          vueH(VueActivity, { absoluteStrokeWidth: true, title: "Activity chart" }),
+          vueH(VueActivity, {
+            absoluteStrokeWidth: true,
+            title: "Activity chart",
+          }),
         ),
     });
     assertMarkup(await renderVue(app));
@@ -51,28 +68,34 @@ describe("framework-native server rendering", () => {
 
   test("Vue safely handles zero absolute size", async () => {
     const app = createSSRApp({
-      render: () => vueH(VueActivity, { absoluteStrokeWidth: true, size: 0, strokeWidth: 3 }),
+      render: () =>
+        vueH(VueActivity, {
+          absoluteStrokeWidth: true,
+          size: 0,
+          strokeWidth: 3,
+        }),
     });
     assertSafeFallback(await renderVue(app));
   });
 
   test("Vue casts a bare absolute-stroke-width attribute to true", async () => {
-    // A template's bare `absolute-stroke-width` compiles to an empty string.
     const app = createSSRApp({
-      render: () => vueH(VueActivity, { "absolute-stroke-width": "", size: 48 }),
+      render: () =>
+        vueH(VueActivity, { "absolute-stroke-width": "", size: 48 }),
     });
     expect(svgAttributes(await renderVue(app))["stroke-width"]).toBe("1");
   });
 
   test("Vue strips executable custom icon data during SSR", async () => {
     const app = createSSRApp({
-      render: () => vueH(VueIcon, {
-        iconNode: unsafeIconNode,
-        color: "url(https://example.com/paint.svg#x)",
-        onload: "alert(1)",
-        innerHTML: "<script>alert(1)</script>",
-        href: "javascript:alert(1)",
-      }),
+      render: () =>
+        vueH(VueIcon, {
+          iconNode: unsafeIconNode,
+          color: "url(https://example.com/paint.svg#x)",
+          onload: "alert(1)",
+          innerHTML: "<script>alert(1)</script>",
+          href: "javascript:alert(1)",
+        }),
     });
     expectSafeIconMarkup(await renderVue(app));
   });
@@ -92,21 +115,29 @@ describe("framework-native server rendering", () => {
   });
 
   test("Preact safely handles zero absolute size", () => {
-    assertSafeFallback(renderPreact(preactH(PreactActivity, {
-      absoluteStrokeWidth: true,
-      size: 0,
-      strokeWidth: 3,
-    })));
+    assertSafeFallback(
+      renderPreact(
+        preactH(PreactActivity, {
+          absoluteStrokeWidth: true,
+          size: 0,
+          strokeWidth: 3,
+        }),
+      ),
+    );
   });
 
   test("Preact strips executable custom icon data during SSR", () => {
-    expectSafeIconMarkup(renderPreact(preactH(PreactIcon, {
-      iconNode: unsafeIconNode,
-      color: "url(https://example.com/paint.svg#x)",
-      onLoad: "alert(1)",
-      dangerouslySetInnerHTML: { __html: "<script>alert(1)</script>" },
-      href: "javascript:alert(1)",
-    })));
+    expectSafeIconMarkup(
+      renderPreact(
+        preactH(PreactIcon, {
+          iconNode: unsafeIconNode,
+          color: "url(https://example.com/paint.svg#x)",
+          onLoad: "alert(1)",
+          dangerouslySetInnerHTML: { __html: "<script>alert(1)</script>" },
+          href: "javascript:alert(1)",
+        }),
+      ),
+    );
   });
 
   test("Solid renders provider defaults, title, and absolute stroke width", () => {
@@ -127,42 +158,74 @@ describe("framework-native server rendering", () => {
   });
 
   test("Solid safely handles zero absolute size", () => {
-    assertSafeFallback(renderSolid(() => createSolidComponent(SolidActivity, {
-      absoluteStrokeWidth: true,
-      size: 0,
-      strokeWidth: 3,
-    })));
+    assertSafeFallback(
+      renderSolid(() =>
+        createSolidComponent(SolidActivity, {
+          absoluteStrokeWidth: true,
+          size: 0,
+          strokeWidth: 3,
+        }),
+      ),
+    );
   });
 
   test("Solid strips executable custom icon data during SSR", () => {
-    expectSafeIconMarkup(renderSolid(() => createSolidComponent(SolidIcon, {
-      iconNode: unsafeIconNode,
-      color: "url(https://example.com/paint.svg#x)",
-      onload: "alert(1)",
-      innerHTML: "<script>alert(1)</script>",
-      href: "javascript:alert(1)",
-    })));
+    expectSafeIconMarkup(
+      renderSolid(() =>
+        createSolidComponent(SolidIcon, {
+          iconNode: unsafeIconNode,
+          color: "url(https://example.com/paint.svg#x)",
+          onload: "alert(1)",
+          innerHTML: "<script>alert(1)</script>",
+          href: "javascript:alert(1)",
+        }),
+      ),
+    );
   });
 
   test("solid icons paint a fill from the shared provider and drop stroke props", async () => {
     const markups = [
-      await renderVue(createSSRApp({
-        render: () => vueH(VueProvider, { size: 48, color: "navy", strokeWidth: 2 }, () =>
-          vueH(SolidVueActivity, { absoluteStrokeWidth: true, title: "Activity chart" })),
-      })),
-      renderPreact(preactH(PreactProvider, { size: 48, color: "navy", strokeWidth: 2 },
-        preactH(SolidPreactActivity, { absoluteStrokeWidth: true, title: "Activity chart" }))),
-      renderSolid(() => createSolidComponent(SolidProvider, {
-        size: 48,
-        color: "navy",
-        strokeWidth: 2,
-        get children() {
-          return createSolidComponent(SolidSolidActivity, { absoluteStrokeWidth: true, title: "Activity chart" });
-        },
-      })),
+      await renderVue(
+        createSSRApp({
+          render: () =>
+            vueH(VueProvider, { size: 48, color: "navy", strokeWidth: 2 }, () =>
+              vueH(SolidVueActivity, {
+                absoluteStrokeWidth: true,
+                title: "Activity chart",
+              }),
+            ),
+        }),
+      ),
+      renderPreact(
+        preactH(
+          PreactProvider,
+          { size: 48, color: "navy", strokeWidth: 2 },
+          preactH(SolidPreactActivity, {
+            absoluteStrokeWidth: true,
+            title: "Activity chart",
+          }),
+        ),
+      ),
+      renderSolid(() =>
+        createSolidComponent(SolidProvider, {
+          size: 48,
+          color: "navy",
+          strokeWidth: 2,
+          get children() {
+            return createSolidComponent(SolidSolidActivity, {
+              absoluteStrokeWidth: true,
+              title: "Activity chart",
+            });
+          },
+        }),
+      ),
     ];
     for (const markup of markups) {
-      expect(svgAttributes(markup)).toMatchObject({ width: "48", fill: "navy", "fill-rule": "evenodd" });
+      expect(svgAttributes(markup)).toMatchObject({
+        width: "48",
+        fill: "navy",
+        "fill-rule": "evenodd",
+      });
       expect(markup).not.toContain("stroke");
       expect(markup).toContain("Activity chart</title>");
     }
@@ -175,17 +238,28 @@ describe("framework-native server rendering", () => {
       renderSolid(() => createSolidComponent(SolidSolidActivity, {})),
     ];
     for (const markup of markups) {
-      expect(svgAttributes(markup)).toMatchObject({ fill: "currentColor", "fill-rule": "evenodd" });
+      expect(svgAttributes(markup)).toMatchObject({
+        fill: "currentColor",
+        "fill-rule": "evenodd",
+      });
       expect(markup).not.toContain("stroke");
     }
   });
 });
 
-// Built-in icons render their build-checked nodes without the node sanitizer,
-// but keep sanitizing root props and color. createVadivamIcon still renders
-// through the fully sanitizing Icon, so it is the reference markup.
-const builtInSample = ["activity", "a-arrow-down", "house", "search", "settings"];
-const hostileProps = { color: "url(https://example.com/paint.svg#x)", onload: "alert(1)", innerHTML: "<script>alert(1)</script>", href: "javascript:alert(1)" };
+const builtInSample = [
+  "activity",
+  "a-arrow-down",
+  "house",
+  "search",
+  "settings",
+];
+const hostileProps = {
+  color: "url(https://example.com/paint.svg#x)",
+  onload: "alert(1)",
+  innerHTML: "<script>alert(1)</script>",
+  href: "javascript:alert(1)",
+};
 const builtInPropSets = [
   {},
   { size: 32, color: "red", strokeWidth: 1.5 },
@@ -199,32 +273,54 @@ const builtInPropSets = [
 const builtInRenderers = {
   Vue: {
     packageName: "vadivam-vue",
-    render: (Component, props) => renderVue(createSSRApp({
-      render: () => vueH(VueProvider, { size: 40, color: "url(https://example.com/x#y)" }, () => vueH(Component, props)),
-    })),
+    render: (Component, props) =>
+      renderVue(
+        createSSRApp({
+          render: () =>
+            vueH(
+              VueProvider,
+              { size: 40, color: "url(https://example.com/x#y)" },
+              () => vueH(Component, props),
+            ),
+        }),
+      ),
   },
   Preact: {
     packageName: "vadivam-preact",
-    render: (Component, props) => renderPreact(preactH(PreactProvider, { size: 40, color: "url(https://example.com/x#y)" }, preactH(Component, props))),
+    render: (Component, props) =>
+      renderPreact(
+        preactH(
+          PreactProvider,
+          { size: 40, color: "url(https://example.com/x#y)" },
+          preactH(Component, props),
+        ),
+      ),
   },
   Solid: {
     packageName: "vadivam-solid",
-    render: (Component, props) => renderSolid(() => createSolidComponent(SolidProvider, {
-      size: 40,
-      color: "url(https://example.com/x#y)",
-      get children() {
-        return createSolidComponent(Component, { ...props });
-      },
-    })),
+    render: (Component, props) =>
+      renderSolid(() =>
+        createSolidComponent(SolidProvider, {
+          size: 40,
+          color: "url(https://example.com/x#y)",
+          get children() {
+            return createSolidComponent(Component, { ...props });
+          },
+        }),
+      ),
   },
 };
 
 describe("built-in icon render path", () => {
-  for (const [framework, { packageName, render }] of Object.entries(builtInRenderers)) {
+  for (const [framework, { packageName, render }] of Object.entries(
+    builtInRenderers,
+  )) {
     test(`${framework} built-in icons render the same markup as the sanitizing path`, async () => {
       const { createVadivamIcon } = await import(packageName);
       for (const name of builtInSample) {
-        const { default: BuiltIn, __iconNode } = await import(`${packageName}/icons/${name}`);
+        const { default: BuiltIn, __iconNode } = await import(
+          `${packageName}/icons/${name}`
+        );
         const Reference = createVadivamIcon(name, __iconNode);
         for (const props of builtInPropSets) {
           const markup = await render(BuiltIn, props);

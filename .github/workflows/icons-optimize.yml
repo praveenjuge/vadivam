@@ -19,7 +19,6 @@ concurrency:
 jobs:
   optimize-and-release:
     runs-on: ubuntu-latest
-    # Skip the workflow's own bot commits so we don't loop.
     if: |
       github.event_name == 'pull_request' ||
       (!startsWith(github.event.head_commit.message, 'chore(icons):') &&
@@ -28,10 +27,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          # RELEASE_TOKEN is a PAT (or GitHub App token) with contents:write.
-          # It is required for the tag push to trigger release.yml.
-          # Without it we fall back to GITHUB_TOKEN, which still lets the
-          # workflow commit and tag, but release.yml will not be triggered.
+          # A tag pushed with GITHUB_TOKEN doesn't trigger release.yml.
           token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
@@ -48,7 +44,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # The Flutter and Compose packages build with their own toolchains.
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
@@ -70,7 +65,6 @@ jobs:
         if: github.event_name == 'push'
         run: bunx playwright install --with-deps --only-shell chromium
 
-      # The cache paths come from scripts/integration.mjs, as the shards' do.
       - name: List integration cache paths
         if: github.event_name == 'push'
         id: integration-cache
@@ -122,8 +116,6 @@ jobs:
         if: github.event_name == 'push'
         id: changes
         run: |
-          # Compare against the last release tag, not just this push, so a
-          # release run that failed is picked up again by the next push.
           base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude 'v*-*' HEAD 2>/dev/null || true)
           if [ -z "$base" ]; then
             base="${{ github.event.before }}"
@@ -142,14 +134,12 @@ jobs:
         if: github.event_name == 'push' && steps.changes.outputs.changed == 'true'
         id: bump
         run: |
-          version=$(bun scripts/bump-version.mjs)
+          version=$(bun scripts/versions.mjs bump)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          git add -- $(bun scripts/bump-version.mjs --list)
+          git add -- $(bun scripts/versions.mjs list)
           git commit -m "chore(release): v$version"
 
-      # The docs build reads the changelog from GitHub Releases. Anonymous API
-      # calls from shared runners get rate-limited, which drops the changelog
-      # and fails the SEO tests, so authenticate them with the job token.
+      # The docs build reads GitHub Releases, which limits anonymous calls.
       - name: Test core
         if: github.event_name == 'pull_request'
         timeout-minutes: 15
@@ -164,10 +154,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run test
 
-      # The test suites above build every package first.
       - name: Test Flutter and Compose packages
         timeout-minutes: 15
-        run: bun run test:native:built
+        run: bun run test:native
 
       - name: Check generated inputs
         if: github.event_name == 'pull_request'
@@ -180,8 +169,7 @@ jobs:
       - name: Record exact commit test status
         if: github.event_name == 'push' && steps.changes.outputs.changed == 'true'
         env:
-          # RELEASE_TOKEN is needed for tag-triggered workflows, but may not
-          # have commit-status scope. The job token has statuses:write above.
+          # RELEASE_TOKEN may lack the commit-status scope.
           GH_TOKEN: ${{ github.token }}
         run: |
           tested_sha=$(git rev-parse HEAD)
@@ -197,7 +185,6 @@ jobs:
           git tag -a "v${{ steps.bump.outputs.version }}" -m "v${{ steps.bump.outputs.version }}"
           git push origin "v${{ steps.bump.outputs.version }}"
 
-  # The shards and their apps come from scripts/integration.mjs.
   integration-shards:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -258,8 +245,7 @@ jobs:
         timeout-minutes: 10
         run: bun scripts/integration.mjs ${{ matrix.apps }}
 
-  # The single required status check for pull requests. Branch rules point at
-  # this job so matrix renames never leave a required check waiting forever.
+  # Branch rules require this job by name.
   pr-checks:
     if: always() && github.event_name == 'pull_request'
     needs: [optimize-and-release, integration-shards, integration-matrix]

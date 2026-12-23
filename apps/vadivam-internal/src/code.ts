@@ -13,8 +13,19 @@ import {
   type IconStyle,
 } from "../../figma-shared/icons";
 import { layerNameKey } from "../../figma-shared/names";
-import { getBatchPositions, getGridPositions, LIBRARY_COLUMNS, type IconPosition } from "./layout";
-import { lucideIconNames, lucideNames, lucideVersion, rankedLucideIcons, type LucideIconRanking } from "./lucide";
+import {
+  getBatchPositions,
+  getGridPositions,
+  LIBRARY_COLUMNS,
+  type IconPosition,
+} from "./layout";
+import {
+  lucideIconNames,
+  lucideNames,
+  lucideVersion,
+  rankedLucideIcons,
+  type LucideIconRanking,
+} from "./lucide";
 import {
   MAX_SVG_FILES,
   MAX_SVG_LENGTH,
@@ -26,9 +37,21 @@ import {
   type SvgFile,
   type UiToPluginMessage,
 } from "./protocol";
-import { isRemoteSource, loadRemoteCatalog, type RemoteCatalog, type RemoteSource } from "./remote";
+import {
+  isRemoteSource,
+  loadRemoteCatalog,
+  type RemoteCatalog,
+  type RemoteSource,
+} from "./remote";
 import { suggestRenameIdeas } from "./rename";
-import { clampCount, COUNT_LIMITS, DEFAULT_SETTINGS, isTab, type CountSetting, type PluginSettings } from "./settings";
+import {
+  clampCount,
+  COUNT_LIMITS,
+  DEFAULT_SETTINGS,
+  isTab,
+  type CountSetting,
+  type PluginSettings,
+} from "./settings";
 
 const UI_WIDTH = 420;
 const UI_HEIGHT = 600;
@@ -38,20 +61,19 @@ const LIBRARY_PADDING = 24;
 const LIBRARY_NAME = "Vadivam Icons";
 const LIBRARY_DATA_KEY = "vadivam-internal";
 const LIBRARY_SCHEMA = 1;
-// The manifest's relaunch button; Figma starts the plugin with it as figma.command.
 const SYNC_COMMAND = "sync-library";
 const allowedIconNames = new Set(lucideIconNames);
 
 let settings: PluginSettings = DEFAULT_SETTINGS;
-// The last catalog read from GitHub or npm, reused when its icons are added.
 let remoteCatalog: RemoteCatalog | null = null;
-// Ranked Lucide icons with no frame yet, most popular first.
 let candidates: readonly LucideIconRanking[] = [];
-// The style the catalog was last scanned for; the drawn icons change when the
-// current page moves to the other style.
 let scannedStyle: IconStyle | null = null;
 
-figma.showUI(__html__, { width: UI_WIDTH, height: UI_HEIGHT, themeColors: true });
+figma.showUI(__html__, {
+  width: UI_WIDTH,
+  height: UI_HEIGHT,
+  themeColors: true,
+});
 
 const post: (message: PluginToUiMessage) => void = postToUi;
 
@@ -59,7 +81,6 @@ function pluginData(value: Record<string, unknown>): string {
   return JSON.stringify({ schema: LIBRARY_SCHEMA, ...value });
 }
 
-// Plugin data is private to this plugin, so it is always JSON this plugin wrote.
 function readPluginData(node: BaseNode): Record<string, unknown> | null {
   const value = node.getPluginData(LIBRARY_DATA_KEY);
   if (!value) return null;
@@ -68,16 +89,21 @@ function readPluginData(node: BaseNode): Record<string, unknown> | null {
 }
 
 function isLibrarySet(node: BaseNode): node is ComponentSetNode {
-  return node.type === "COMPONENT_SET" && readPluginData(node)?.kind === "library";
+  return (
+    node.type === "COMPONENT_SET" && readPluginData(node)?.kind === "library"
+  );
 }
 
 function librarySetsOnPage(): ComponentSetNode[] {
-  return figma.currentPage.findAll((node) => node.type === "COMPONENT_SET").filter(isLibrarySet);
+  return figma.currentPage
+    .findAll((node) => node.type === "COMPONENT_SET")
+    .filter(isLibrarySet);
 }
 
 function requireCount(setting: CountSetting, value: unknown): number {
   const count = clampCount(setting, value);
-  if (count === null) throw new Error(`${COUNT_LIMITS[setting].label} must be a whole number`);
+  if (count === null)
+    throw new Error(`${COUNT_LIMITS[setting].label} must be a whole number`);
   return count;
 }
 
@@ -86,10 +112,11 @@ async function loadSettings(): Promise<PluginSettings> {
   try {
     stored = (await figma.clientStorage.getAsync(SETTINGS_KEY)) ?? {};
   } catch {
-    // Settings are a convenience, so unreadable storage must not keep the plugin from opening.
+    // Unreadable storage leaves the defaults.
   }
   return {
-    batchSize: clampCount("batchSize", stored.batchSize) ?? DEFAULT_SETTINGS.batchSize,
+    batchSize:
+      clampCount("batchSize", stored.batchSize) ?? DEFAULT_SETTINGS.batchSize,
     columns: clampCount("columns", stored.columns) ?? DEFAULT_SETTINGS.columns,
     tab: isTab(stored.tab) ? stored.tab : DEFAULT_SETTINGS.tab,
   };
@@ -102,41 +129,44 @@ async function saveSettings(next: Partial<PluginSettings>): Promise<void> {
 
 type IconContainer = FrameNode | ComponentNode | InstanceNode;
 
-// Solid icons live on their own page, one whose name contains "Solid", with
-// frames named like their outline twins. Names, missing icons, and the audit
-// are scoped to the pages of the current page's style.
 function pageStyle(page: PageNode): IconStyle {
   return /\bsolid\b/i.test(page.name) ? "solid" : "outline";
 }
 
 declare const loaded: unique symbol;
-/** The current style's pages, once their content is loaded; only `loadStylePages` makes one. */
 type LoadedPages = readonly PageNode[] & { readonly [loaded]: true };
 
 async function loadStylePages(): Promise<LoadedPages> {
   await figma.loadAllPagesAsync();
   const style = pageStyle(figma.currentPage);
-  return figma.root.children.filter((page) => pageStyle(page) === style) as unknown as LoadedPages;
+  return figma.root.children.filter(
+    (page) => pageStyle(page) === style,
+  ) as unknown as LoadedPages;
 }
 
 function isIconContainer(node: SceneNode): node is IconContainer {
-  return node.type === "FRAME" || node.type === "COMPONENT" || node.type === "INSTANCE";
+  return (
+    node.type === "FRAME" ||
+    node.type === "COMPONENT" ||
+    node.type === "INSTANCE"
+  );
 }
 
 function isIconSized(node: SceneNode): boolean {
-  return Math.abs(node.width - canvasSize) < 0.01 && Math.abs(node.height - canvasSize) < 0.01;
+  return (
+    Math.abs(node.width - canvasSize) < 0.01 &&
+    Math.abs(node.height - canvasSize) < 0.01
+  );
 }
 
 function isIconFrame(node: SceneNode): node is IconContainer {
   return isIconContainer(node) && isIconSized(node);
 }
 
-// Top-level 24×24 icon frames on this page, whether or not their names are current.
 function pageIconFrames(): IconContainer[] {
   return figma.currentPage.children.filter(isIconFrame);
 }
 
-/** The icon a frame or file name means: its Lucide icon, or else its kebab-case name. */
 function iconKey(name: string): string {
   return lucideNames.icon(name) ?? layerNameKey(name);
 }
@@ -153,8 +183,6 @@ function publishPageStatus(): void {
   });
 }
 
-// Icon frames on the style's pages, by the icon each one is. Synchronous, so
-// callers can check and then edit without another message running in between.
 function iconFramesByName(pages: LoadedPages): Map<string, IconContainer[]> {
   const frames = new Map<string, IconContainer[]>();
   for (const page of pages) {
@@ -167,7 +195,11 @@ function iconFramesByName(pages: LoadedPages): Map<string, IconContainer[]> {
   return frames;
 }
 
-function isOwnedByAnother(frames: ReadonlyMap<string, SceneNode[]>, name: string, node: SceneNode): boolean {
+function isOwnedByAnother(
+  frames: ReadonlyMap<string, SceneNode[]>,
+  name: string,
+  node: SceneNode,
+): boolean {
   return (frames.get(name) ?? []).some((owner) => owner !== node);
 }
 
@@ -175,7 +207,11 @@ function postCatalog(scan = false): void {
   post({
     type: "catalog",
     scan,
-    progress: { lucideVersion, drawn: rankedLucideIcons.length - candidates.length, remaining: candidates.length },
+    progress: {
+      lucideVersion,
+      drawn: rankedLucideIcons.length - candidates.length,
+      remaining: candidates.length,
+    },
     candidates: candidates.slice(0, settings.batchSize),
   });
 }
@@ -185,7 +221,6 @@ function missingIcons(pages: LoadedPages): LucideIconRanking[] {
   return rankedLucideIcons.filter((icon) => !drawn.has(icon.name));
 }
 
-// Recounts the drawn icons after anything that adds or renames frames.
 function publishCatalog(pages: LoadedPages, scan = false): void {
   candidates = missingIcons(pages);
   postCatalog(scan);
@@ -204,11 +239,20 @@ function createIconFrame(name: string, position: IconPosition): FrameNode {
   frame.resize(canvasSize, canvasSize);
   frame.x = position.x;
   frame.y = position.y;
-  frame.fills = [{ type: "SOLID", color: { r: 1, g: 1, b: 1 }, opacity: 1, visible: true }];
+  frame.fills = [
+    { type: "SOLID", color: { r: 1, g: 1, b: 1 }, opacity: 1, visible: true },
+  ];
   frame.strokes = [];
   frame.strokeWeight = 0.5;
   frame.clipsContent = false;
-  frame.layoutGrids = [{ pattern: "GRID", sectionSize: 2, visible: true, color: { r: 1, g: 0, b: 0, a: 0.1 } }];
+  frame.layoutGrids = [
+    {
+      pattern: "GRID",
+      sectionSize: 2,
+      visible: true,
+      color: { r: 1, g: 0, b: 0, a: 0.1 },
+    },
+  ];
   frame.exportSettings = [svgExportSettings];
   return frame;
 }
@@ -218,17 +262,26 @@ interface LibraryTag {
   style: IconStyle;
 }
 
-// Components tagged before solid icons existed have no style and are outline.
 function libraryTag(node: ComponentNode): LibraryTag | null {
   const data = readPluginData(node);
   if (data?.kind !== "icon" || typeof data.name !== "string") return null;
-  return { name: data.name, style: data.style === "solid" ? "solid" : "outline" };
+  return {
+    name: data.name,
+    style: data.style === "solid" ? "solid" : "outline",
+  };
 }
 
-function tagLibraryComponent(component: ComponentNode, icon: CatalogIcon, style: IconStyle): void {
+function tagLibraryComponent(
+  component: ComponentNode,
+  icon: CatalogIcon,
+  style: IconStyle,
+): void {
   component.name = `Icon=${icon.name}, Style=${pascalCase(style)}`;
   component.resizeWithoutConstraints(canvasSize, canvasSize);
-  component.setPluginData(LIBRARY_DATA_KEY, pluginData({ kind: "icon", name: icon.name, style }));
+  component.setPluginData(
+    LIBRARY_DATA_KEY,
+    pluginData({ kind: "icon", name: icon.name, style }),
+  );
   component.setRelaunchData({ [SYNC_COMMAND]: "Update all icons" });
   describeIconComponent(component, icon, style);
 }
@@ -251,19 +304,32 @@ function configureLibrarySet(componentSet: ComponentSetNode): void {
   componentSet.strokes = [];
   componentSet.cornerRadius = 0;
   componentSet.clipsContent = false;
-  const width = LIBRARY_COLUMNS * canvasSize + (LIBRARY_COLUMNS - 1) * LIBRARY_GAP + LIBRARY_PADDING * 2;
-  componentSet.resizeWithoutConstraints(width, Math.max(componentSet.height, canvasSize));
-  componentSet.setPluginData(LIBRARY_DATA_KEY, pluginData({ kind: "library", columns: LIBRARY_COLUMNS }));
+  const width =
+    LIBRARY_COLUMNS * canvasSize +
+    (LIBRARY_COLUMNS - 1) * LIBRARY_GAP +
+    LIBRARY_PADDING * 2;
+  componentSet.resizeWithoutConstraints(
+    width,
+    Math.max(componentSet.height, canvasSize),
+  );
+  componentSet.setPluginData(
+    LIBRARY_DATA_KEY,
+    pluginData({ kind: "library", columns: LIBRARY_COLUMNS }),
+  );
   componentSet.setRelaunchData({ [SYNC_COMMAND]: "Update all icons" });
   componentSet.descriptionMarkdown = `${iconCatalog.length} open-source icons on a 24 px grid, each in an outline and a solid style. Pick an icon with the **Icon** property and a style with **Style**, then change the color as needed.`;
   componentSet.documentationLinks = [documentationLink()];
 }
 
-function createLibraryComponent(icon: CatalogIcon, style: IconStyle): ComponentNode {
-  return createIconComponent(icon, style, (component) => tagLibraryComponent(component, icon, style));
+function createLibraryComponent(
+  icon: CatalogIcon,
+  style: IconStyle,
+): ComponentNode {
+  return createIconComponent(icon, style, (component) =>
+    tagLibraryComponent(component, icon, style),
+  );
 }
 
-// Swaps a node's layers for a 24×24 SVG's layers; the node itself and its settings stay.
 function replaceArtwork(target: FrameNode | ComponentNode, svg: string): void {
   const source = figma.createNodeFromSvg(svg);
   if (!isIconSized(source)) {
@@ -286,21 +352,31 @@ function librarySetForUpdate(): ComponentSetNode | null {
   const selected = selectedLibrarySet();
   if (selected) return selected;
   const sets = librarySetsOnPage();
-  if (sets.length > 1) throw new Error("Select the Vadivam icon library you want to update");
+  if (sets.length > 1)
+    throw new Error("Select the Vadivam icon library you want to update");
   return sets[0] ?? null;
 }
 
 function createIconLibrary(): ComponentSetNode {
-  const variants = iconCatalog.flatMap((icon) => iconStyles.map((style) => ({ icon, style })));
+  const variants = iconCatalog.flatMap((icon) =>
+    iconStyles.map((style) => ({ icon, style })),
+  );
   const components: ComponentNode[] = [];
   let componentSet: ComponentSetNode | null = null;
   try {
-    for (const { icon, style } of variants) components.push(createLibraryComponent(icon, style));
+    for (const { icon, style } of variants)
+      components.push(createLibraryComponent(icon, style));
     componentSet = figma.combineAsVariants(components, figma.currentPage);
-    variants.forEach(({ icon, style }, index) => tagLibraryComponent(components[index]!, icon, style));
+    variants.forEach(({ icon, style }, index) =>
+      tagLibraryComponent(components[index]!, icon, style),
+    );
     configureLibrarySet(componentSet);
-    componentSet.x = Math.round(figma.viewport.center.x - componentSet.width / 2);
-    componentSet.y = Math.round(figma.viewport.center.y - componentSet.height / 2);
+    componentSet.x = Math.round(
+      figma.viewport.center.x - componentSet.width / 2,
+    );
+    componentSet.y = Math.round(
+      figma.viewport.center.y - componentSet.height / 2,
+    );
     return componentSet;
   } catch (error) {
     if (componentSet && !componentSet.removed) componentSet.remove();
@@ -311,9 +387,10 @@ function createIconLibrary(): ComponentSetNode {
   }
 }
 
-function updateIconLibrary(componentSet: ComponentSetNode): { added: number; retained: number } {
-  // Keyed by icon and style; existing outline components keep their identity
-  // and gain the Style property, and each solid variant is added beside them.
+function updateIconLibrary(componentSet: ComponentSetNode): {
+  added: number;
+  retained: number;
+} {
   const existing = new Map<string, ComponentNode>();
   for (const child of componentSet.children) {
     if (child.type !== "COMPONENT") continue;
@@ -338,20 +415,35 @@ function updateIconLibrary(componentSet: ComponentSetNode): { added: number; ret
       canonicalComponents.push(component);
     }
   }
-  canonicalComponents.forEach((component, index) => componentSet.insertChild(index, component));
+  canonicalComponents.forEach((component, index) =>
+    componentSet.insertChild(index, component),
+  );
   configureLibrarySet(componentSet);
-  return { added, retained: Math.max(0, componentSet.children.length - canonicalComponents.length) };
+  return {
+    added,
+    retained: Math.max(
+      0,
+      componentSet.children.length - canonicalComponents.length,
+    ),
+  };
 }
 
 function syncIconLibrary(): void {
   const existing = librarySetForUpdate();
   const componentSet = existing ?? createIconLibrary();
-  const result = existing ? updateIconLibrary(existing) : { added: iconCatalog.length * iconStyles.length, retained: 0 };
+  const result = existing
+    ? updateIconLibrary(existing)
+    : { added: iconCatalog.length * iconStyles.length, retained: 0 };
   figma.currentPage.selection = [componentSet];
   figma.viewport.scrollAndZoomIntoView([componentSet]);
   figma.commitUndo();
   publishPageStatus();
-  post({ type: "library-synced", count: iconCatalog.length, created: existing === null, ...result });
+  post({
+    type: "library-synced",
+    count: iconCatalog.length,
+    created: existing === null,
+    ...result,
+  });
 }
 
 function requireRemoteSource(value: unknown): RemoteSource {
@@ -359,49 +451,59 @@ function requireRemoteSource(value: unknown): RemoteSource {
   return value;
 }
 
-async function readRemoteCatalog(source: RemoteSource, reuse: boolean): Promise<RemoteCatalog> {
+async function readRemoteCatalog(
+  source: RemoteSource,
+  reuse: boolean,
+): Promise<RemoteCatalog> {
   const style = pageStyle(figma.currentPage);
-  if (reuse && remoteCatalog?.source === source && remoteCatalog.style === style) return remoteCatalog;
+  if (
+    reuse &&
+    remoteCatalog?.source === source &&
+    remoteCatalog.style === style
+  )
+    return remoteCatalog;
   remoteCatalog = await loadRemoteCatalog(source, fetch, style);
   return remoteCatalog;
 }
 
-// Every name an icon frame of this style answers to, in any spelling, so
-// "ArrowRight", "arrow_right", and a deprecated alias all count as that icon.
 function fileIconNames(pages: LoadedPages): Set<string> {
   const names = new Set(iconFramesByName(pages).keys());
   for (const page of pages) {
-    for (const node of page.children) if (isIconFrame(node)) names.add(layerNameKey(node.name));
+    for (const node of page.children)
+      if (isIconFrame(node)) names.add(layerNameKey(node.name));
   }
   return names;
 }
 
-// Lists icons on GitHub main or npm latest that no icon frame in this file has yet.
 async function checkRemote(sourceValue: unknown): Promise<void> {
   const source = requireRemoteSource(sourceValue);
   const remote = await readRemoteCatalog(source, false);
   const present = fileIconNames(await loadStylePages());
-  post({ type: "remote-checked", source, version: remote.version, missing: remote.names.filter((name) => !present.has(name)) });
+  post({
+    type: "remote-checked",
+    source,
+    version: remote.version,
+    missing: remote.names.filter((name) => !present.has(name)),
+  });
 }
 
-// Adds a frame on this page for every icon from the checked source that the file
-// lacks, then sorts the page A–Z like Replace, as one undo step. Existing frames
-// keep their artwork, so edits made in Figma are never overwritten.
 async function addRemote(sourceValue: unknown): Promise<void> {
   const source = requireRemoteSource(sourceValue);
-  // The artwork downloaded is for this page's style, so it lands only here.
   const page = figma.currentPage;
   const remote = await readRemoteCatalog(source, true);
   const pages = await loadStylePages();
   const before = fileIconNames(pages);
-  const { icons, failed } = await remote.loadSvgs(remote.names.filter((name) => !before.has(name)));
+  const { icons, failed } = await remote.loadSvgs(
+    remote.names.filter((name) => !before.has(name)),
+  );
   if (figma.currentPage !== page) {
-    throw new Error(`The page changed while icons downloaded; go back to ${page.name} and add them again`);
+    throw new Error(
+      `The page changed while icons downloaded; go back to ${page.name} and add them again`,
+    );
   }
 
   const added: string[] = [];
   const frames: FrameNode[] = [];
-  // Read again after the downloads; the file may have changed meanwhile.
   const present = fileIconNames(pages);
   for (const icon of icons) {
     if (present.has(icon.name)) continue;
@@ -429,9 +531,10 @@ async function generateFrames(countValue: unknown): Promise<void> {
   const page = figma.currentPage;
   const pages = await loadStylePages();
   if (figma.currentPage !== page) {
-    throw new Error(`The page changed while pages loaded; go back to ${page.name} and generate again`);
+    throw new Error(
+      `The page changed while pages loaded; go back to ${page.name} and generate again`,
+    );
   }
-  // Recounted from the loaded pages, so icons drawn since the last catalog are skipped.
   const selected = missingIcons(pages).slice(0, count);
   if (selected.length === 0) throw new Error("No missing ranked icons remain");
   const names = selected.map((icon) => icon.name);
@@ -441,20 +544,26 @@ async function generateFrames(countValue: unknown): Promise<void> {
     pageIconFrames().filter((node) => lucideNames.icon(node.name) !== null),
     figma.viewport.center,
   );
-  const frames = names.map((name, index) => createIconFrame(name, positions[index]!));
+  const frames = names.map((name, index) =>
+    createIconFrame(name, positions[index]!),
+  );
   figma.currentPage.selection = frames;
   figma.viewport.scrollAndZoomIntoView(frames);
   publishCatalog(pages);
   post({ type: "generated", names });
 }
 
-// Sorts this page's icon frames A–Z into a grid that starts at their top-left corner.
 function layOutIconFrames(columns: number): IconContainer[] {
-  // By the name as spelled, so a deprecated name sorts where it reads until it is renamed.
-  const sortKey = (node: SceneNode) => lucideNames.current(node.name) ?? layerNameKey(node.name);
-  const icons = pageIconFrames().sort((left, right) => sortKey(left).localeCompare(sortKey(right)));
+  const sortKey = (node: SceneNode) =>
+    lucideNames.current(node.name) ?? layerNameKey(node.name);
+  const icons = pageIconFrames().sort((left, right) =>
+    sortKey(left).localeCompare(sortKey(right)),
+  );
   if (icons.length === 0) return icons;
-  const origin = { x: Math.min(...icons.map((node) => node.x)), y: Math.min(...icons.map((node) => node.y)) };
+  const origin = {
+    x: Math.min(...icons.map((node) => node.x)),
+    y: Math.min(...icons.map((node) => node.y)),
+  };
   getGridPositions(icons.length, columns, origin).forEach((position, index) => {
     icons[index]!.x = position.x;
     icons[index]!.y = position.y;
@@ -470,25 +579,42 @@ async function arrangeIcons(columnsValue: unknown): Promise<void> {
   figma.currentPage.selection = icons;
   figma.viewport.scrollAndZoomIntoView(icons);
   figma.commitUndo();
-  post({ type: "arranged", count: icons.length, columns, rows: Math.ceil(icons.length / columns) });
+  post({
+    type: "arranged",
+    count: icons.length,
+    columns,
+    rows: Math.ceil(icons.length / columns),
+  });
 }
 
 function parseSvgFiles(value: unknown): SvgFile[] {
-  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_SVG_FILES) {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > MAX_SVG_FILES
+  ) {
     throw new Error(`Choose between 1 and ${MAX_SVG_FILES} SVG files`);
   }
   return value.map((entry: unknown) => {
     const { name, svg } = (entry ?? {}) as { name?: unknown; svg?: unknown };
-    if (typeof name !== "string" || typeof svg !== "string" || svg.length > MAX_SVG_LENGTH) {
+    if (
+      typeof name !== "string" ||
+      typeof svg !== "string" ||
+      svg.length > MAX_SVG_LENGTH
+    ) {
       throw new Error("Invalid SVG file");
     }
     return { name, svg };
   });
 }
 
-// Creates an icon frame for an SVG with no matching frame. The caller lays the page out again.
 function addIconFrame(name: string, svg: string): FrameNode {
-  const [position] = getBatchPositions(1, settings.columns, pageIconFrames(), figma.viewport.center);
+  const [position] = getBatchPositions(
+    1,
+    settings.columns,
+    pageIconFrames(),
+    figma.viewport.center,
+  );
   const frame = createIconFrame(name, position!);
   try {
     replaceArtwork(frame, svg);
@@ -499,10 +625,6 @@ function addIconFrame(name: string, svg: string): FrameNode {
   return frame;
 }
 
-// Each file replaces the artwork of the 24×24 frames on this page for the same
-// icon; "ArrowRight.svg", "arrow_right.svg", and "arrow-right.svg" all match
-// "arrow-right". Files with no frame get a new one, and the page is sorted A–Z
-// so it lands in place.
 async function replaceIcons(filesValue: unknown): Promise<void> {
   const files = parseSvgFiles(filesValue);
   const pages = await loadStylePages();
@@ -514,18 +636,29 @@ async function replaceIcons(filesValue: unknown): Promise<void> {
   for (const file of files) {
     const name = iconKey(file.name.replace(/\.svg$/i, ""));
     if (!name) {
-      skipped.push({ file: file.name, reason: "File name is not an icon name" });
+      skipped.push({
+        file: file.name,
+        reason: "File name is not an icon name",
+      });
       continue;
     }
     if (used.has(name)) {
-      skipped.push({ file: file.name, reason: "Another file has the same icon name" });
+      skipped.push({
+        file: file.name,
+        reason: "Another file has the same icon name",
+      });
       continue;
     }
     used.add(name);
     const frames = owners.get(name) ?? [];
-    const targets = frames.filter((frame) => frame.parent === figma.currentPage);
+    const targets = frames.filter(
+      (frame) => frame.parent === figma.currentPage,
+    );
     if (targets.length === 0 && frames[0]) {
-      skipped.push({ file: file.name, reason: `"${name}" is on the "${frames[0].parent?.name ?? "another"}" page` });
+      skipped.push({
+        file: file.name,
+        reason: `"${name}" is on the "${frames[0].parent?.name ?? "another"}" page`,
+      });
       continue;
     }
     if (targets.length === 0) {
@@ -539,7 +672,10 @@ async function replaceIcons(filesValue: unknown): Promise<void> {
     }
     for (const target of targets) {
       if (target.type === "INSTANCE") {
-        skipped.push({ file: file.name, reason: `"${target.name}" is an instance; detach it first` });
+        skipped.push({
+          file: file.name,
+          reason: `"${target.name}" is an instance; detach it first`,
+        });
         continue;
       }
       try {
@@ -574,7 +710,10 @@ function publishRenameIdeas(pages: LoadedPages, renamed: number): void {
     .map((node) => ({
       id: node.id,
       name: node.name,
-      ideas: suggestRenameIdeas(node.name).map((idea) => ({ ...idea, taken: isOwnedByAnother(owners, idea.name, node) })),
+      ideas: suggestRenameIdeas(node.name).map((idea) => ({
+        ...idea,
+        taken: isOwnedByAnother(owners, idea.name, node),
+      })),
     }))
     .sort((left, right) => left.name.localeCompare(right.name));
   publishCatalog(pages);
@@ -582,7 +721,11 @@ function publishRenameIdeas(pages: LoadedPages, renamed: number): void {
 }
 
 async function renameIcons(renames: unknown): Promise<void> {
-  if (!Array.isArray(renames) || renames.length === 0 || renames.length > 10_000) {
+  if (
+    !Array.isArray(renames) ||
+    renames.length === 0 ||
+    renames.length > 10_000
+  ) {
     throw new Error("Invalid rename request");
   }
   const pages = await loadStylePages();
@@ -600,14 +743,15 @@ async function renameIcons(renames: unknown): Promise<void> {
     throw new Error("Two icons would get the same name");
   }
   const owners = iconFramesByName(pages);
-  const taken = updates.find(({ node, name }) => isOwnedByAnother(owners, name, node));
+  const taken = updates.find(({ node, name }) =>
+    isOwnedByAnother(owners, name, node),
+  );
   if (taken) throw new Error(`"${taken.name}" is already used in this file`);
   for (const { node, name } of updates) node.name = name;
   figma.commitUndo();
   publishRenameIdeas(pages, updates.length);
 }
 
-// Audit issues can point at frames of any size, so look through every top-level node.
 function selectIcon(id: unknown): void {
   const node = figma.currentPage.children.find((child) => child.id === id);
   if (!node) throw new Error("That icon is no longer on this page");
@@ -615,10 +759,16 @@ function selectIcon(id: unknown): void {
   figma.viewport.scrollAndZoomIntoView([node]);
 }
 
-function hasVisiblePaint(paints: readonly Paint[] | typeof figma.mixed): boolean {
+function hasVisiblePaint(
+  paints: readonly Paint[] | typeof figma.mixed,
+): boolean {
   return (
     paints !== figma.mixed &&
-    paints.some((paint) => paint.visible !== false && (paint.opacity === undefined || paint.opacity > 0))
+    paints.some(
+      (paint) =>
+        paint.visible !== false &&
+        (paint.opacity === undefined || paint.opacity > 0),
+    )
   );
 }
 
@@ -627,7 +777,6 @@ function nameViolation(name: string): string | null {
   const replacement = lucideNames.replacement(name);
   if (replacement) return `Deprecated Lucide name; use "${replacement}"`;
   const current = lucideNames.current(name);
-  // The frame's name becomes the exported file's name, which must be the exact Lucide name.
   return current ? `Name must be "${current}"` : "Name is not in Lucide";
 }
 
@@ -637,8 +786,6 @@ interface IconAuditResult {
   rounded: number;
 }
 
-// Outline artwork is 2 px round strokes with no fill; solid artwork is filled
-// shapes with no stroke, so a solid page is audited for fills instead.
 function auditIcon(icon: IconContainer, style: IconStyle): IconAuditResult {
   const violations = new Set<string>();
   const check = (failed: boolean, message: string) => {
@@ -652,21 +799,30 @@ function auditIcon(icon: IconContainer, style: IconStyle): IconAuditResult {
   check(Math.abs(icon.rotation) >= 0.01, "Rotation must be 0°");
   check(hasVisiblePaint(icon.fills), "Frame must have no background fill");
   check(icon.layoutGrids.length > 0, "Frame must have no layout guides");
-  if ("cornerRadius" in icon) check(icon.cornerRadius !== 0, "Corner radius must be 0");
+  if ("cornerRadius" in icon)
+    check(icon.cornerRadius !== 0, "Corner radius must be 0");
 
   const descendants = icon.findAll(() => true);
   const artwork = descendants.filter(
-    (node): node is SceneNode & GeometryMixin => "fills" in node && "strokes" in node && "strokeCap" in node,
+    (node): node is SceneNode & GeometryMixin =>
+      "fills" in node && "strokes" in node && "strokeCap" in node,
   );
-  check(artwork.length === 0, style === "solid" ? "No fill artwork" : "No stroke artwork");
+  check(
+    artwork.length === 0,
+    style === "solid" ? "No fill artwork" : "No stroke artwork",
+  );
 
   for (const node of descendants) {
-    if ("rotation" in node) check(Math.abs(node.rotation) >= 0.01, "Artwork rotation must be 0°");
-    if ("cornerRadius" in node) check(node.cornerRadius !== 0, "Artwork corner radius must be 0");
+    if ("rotation" in node)
+      check(Math.abs(node.rotation) >= 0.01, "Artwork rotation must be 0°");
+    if ("cornerRadius" in node)
+      check(node.cornerRadius !== 0, "Artwork corner radius must be 0");
   }
 
   for (const node of artwork) {
-    const painted = hasVisiblePaint(style === "solid" ? node.fills : node.strokes);
+    const painted = hasVisiblePaint(
+      style === "solid" ? node.fills : node.strokes,
+    );
     if (painted && node.name !== "Vector") {
       node.name = "Vector";
       renamed += 1;
@@ -682,12 +838,19 @@ function auditIcon(icon: IconContainer, style: IconStyle): IconAuditResult {
     }
     check(hasVisiblePaint(node.fills), "Artwork must have no fill");
     check(!painted, "Artwork must use strokes");
-    check(node.strokeWeight === figma.mixed || Math.abs(node.strokeWeight - 2) >= 0.01, "Stroke weight must be 2 px");
+    check(
+      node.strokeWeight === figma.mixed ||
+        Math.abs(node.strokeWeight - 2) >= 0.01,
+      "Stroke weight must be 2 px",
+    );
     check(node.strokeJoin !== "ROUND", "Stroke joins must be round");
   }
 
   return {
-    issue: violations.size > 0 ? { id: icon.id, name: icon.name, violations: [...violations] } : null,
+    issue:
+      violations.size > 0
+        ? { id: icon.id, name: icon.name, violations: [...violations] }
+        : null,
     renamed,
     rounded,
   };
@@ -722,10 +885,14 @@ async function handle(request: UiToPluginMessage): Promise<void> {
     case "sync-library":
       return syncIconLibrary();
     case "set-count":
-      await saveSettings({ batchSize: requireCount("batchSize", request.count) });
+      await saveSettings({
+        batchSize: requireCount("batchSize", request.count),
+      });
       return postCatalog();
     case "set-columns":
-      return saveSettings({ columns: requireCount("columns", request.columns) });
+      return saveSettings({
+        columns: requireCount("columns", request.columns),
+      });
     case "set-tab":
       if (!isTab(request.tab)) throw new Error("Unknown tab");
       return saveSettings({ tab: request.tab });
@@ -770,7 +937,8 @@ figma.ui.onmessage = async (message: unknown): Promise<void> => {
 
 figma.on("currentpagechange", () => {
   publishPageStatus();
-  if (scannedStyle !== null && pageStyle(figma.currentPage) !== scannedStyle) refreshCatalog().catch(reportError);
+  if (scannedStyle !== null && pageStyle(figma.currentPage) !== scannedStyle)
+    refreshCatalog().catch(reportError);
 });
 
 async function start(): Promise<void> {

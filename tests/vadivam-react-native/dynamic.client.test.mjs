@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import "./mock.mjs";
 import { describe, expect, test } from "bun:test";
 import React from "react";
@@ -11,7 +12,6 @@ describe("vadivam-react-native DynamicIcon", () => {
   });
 
   test("renders a fallback for an unknown name", async () => {
-    // A valid icon beside it shows when lazy loads have had time to finish.
     const { getByTestId, getByText, queryByTestId } = render(
       React.createElement(
         "div",
@@ -32,7 +32,10 @@ describe("vadivam-react-native DynamicIcon", () => {
   test("renders the fallback for inherited object keys", () => {
     for (const name of ["constructor", "toString", "__proto__"]) {
       const { getByText, unmount } = render(
-        React.createElement(DynamicIcon, { name, fallback: React.createElement("span", null, "missing") }),
+        React.createElement(DynamicIcon, {
+          name,
+          fallback: React.createElement("span", null, "missing"),
+        }),
       );
       expect(getByText("missing")).toBeDefined();
       unmount();
