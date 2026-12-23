@@ -8,7 +8,7 @@ Tree-shakeable 24px outline and solid SVG icons for Vue.
 [![downloads](https://img.shields.io/npm/dw/vadivam-vue?style=flat-square&color=666)](https://www.npmjs.com/package/vadivam-vue)
 [![license](https://img.shields.io/npm/l/vadivam-vue?style=flat-square&color=111)](https://github.com/praveenjuge/vadivam/blob/main/LICENSE)
 
-![Vadivam icons](https://raw.githubusercontent.com/praveenjuge/vadivam/main/apps/docs/public/og.png?v=0.0.90)
+![Vadivam icons](https://raw.githubusercontent.com/praveenjuge/vadivam/main/apps/docs/public/og.png?v=0.0.91)
 
 ```sh
 npm install vadivam-vue
