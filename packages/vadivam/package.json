@@ -1,6 +1,6 @@
 {
   "name": "vadivam",
-  "version": "0.0.96",
+  "version": "0.0.97",
   "description": "Pixel-perfect 24px outline and solid SVG icons with tree-shakeable ESM imports and metadata.",
   "license": "MIT",
   "author": "Praveen Juge",
