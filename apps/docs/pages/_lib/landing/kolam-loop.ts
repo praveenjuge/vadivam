@@ -1,3 +1,4 @@
+import { iconPagePath } from "../site";
 import { columns, drawnTo, kolam, rows, shuffled } from "./kolam";
 
 // One turn, in seconds: icons appear like dots being placed, the line is drawn round them, rests, then clears.
@@ -32,7 +33,7 @@ export function loopKolam(
     const names = shuffled(pool, turn);
     dots.forEach((dot, index) => {
       const name = names[index]!;
-      dot.href = `/icons/${name}`;
+      dot.href = iconPagePath(name);
       dot.dataset.name = name;
       paint(dot.querySelector("svg")!, name);
     });
