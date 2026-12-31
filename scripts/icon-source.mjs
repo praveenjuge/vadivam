@@ -3,16 +3,23 @@ import {
   elementPathData,
   inkBounds,
   parsePath,
+  sampleSubpath,
   shortStrokeEnds,
 } from "./icon-geometry.mjs";
 import { findUnsmoothedCorners } from "./corner-smoothing.mjs";
-import { cleanPaths, gridTolerance } from "./path-cleanup.mjs";
+import {
+  cleanPaths,
+  gridTolerance,
+  subpathWithoutMove,
+} from "./path-cleanup.mjs";
 import {
   canvasSize,
   geometryAttributes,
   iconNamePattern,
+  isSecondTone,
   pascalCase,
   rootAttributes,
+  secondTones,
   styles,
 } from "./icon-styles.mjs";
 import { metadataFiles, readJson, root } from "./lib/paths.mjs";
@@ -169,7 +176,6 @@ const children = (node) =>
   Object.entries(node).filter(([key]) => !key.startsWith("@"));
 
 const maxClosedSubpathsPerPath = 8;
-export const subpathWithoutMove = /([zZ])\s*(?=[a-ln-yA-LN-Y])/g;
 
 export function validateSvgContent(
   svg,
@@ -191,6 +197,8 @@ export function validateSvgContent(
     );
   }
 
+  // A duotone icon's lines are checked against its outline twin instead.
+  const toneAttributes = style.layered ? Object.keys(secondTones.fill) : [];
   const shapes = [];
   for (const [tag, value] of children(node)) {
     const allowed = Object.hasOwn(geometryAttributes, tag)
@@ -207,7 +215,7 @@ export function validateSvgContent(
       }
       for (const attr of attributes(item)) {
         assert(
-          allowed.includes(attr),
+          allowed.includes(attr) || toneAttributes.includes(attr),
           `${file}: unsupported ${tag} attribute ${attr}`,
         );
       }
@@ -221,10 +229,12 @@ export function validateSvgContent(
       if (tag === "path") {
         const closedSubpaths = (geometry.d?.match(/z/gi) ?? []).length;
         assert(
-          !style.stroked || closedSubpaths <= maxClosedSubpathsPerPath,
+          !style.stroked ||
+            geometry.fill !== undefined ||
+            closedSubpaths <= maxClosedSubpathsPerPath,
           `${file}: path has ${closedSubpaths} closed subpaths and looks like expanded stroke geometry; use open centerline strokes`,
         );
-        assertSmoothCorners(geometry.d, file);
+        if (!style.layered) assertSmoothCorners(geometry.d, file);
       }
       assert(
         tag !== "rect" ||
@@ -236,7 +246,20 @@ export function validateSvgContent(
   }
 
   assert(shapes.length > 0, `${file}: no drawable elements found`);
-  assertInkInsidePadding(shapes, file, style);
+  if (style.layered) assertSecondTone(shapes, file);
+  const isFill = ([, attrs]) => attrs.fill !== undefined;
+  assertInkInsidePadding(
+    shapes.filter((shape) => !isFill(shape)),
+    file,
+    style,
+  );
+  const fills = shapes.filter(isFill);
+  if (fills.length > 0)
+    assertInkInsidePadding(fills, file, {
+      ...style,
+      stroked: false,
+      inkWidth: 0,
+    });
   const paths = shapes
     .filter(([tag]) => tag === "path")
     .map(([, attrs]) => attrs.d);
@@ -250,13 +273,32 @@ export function validateSvgContent(
     style.stroked || (shapes.length === 1 && shapes[0][0] === "path"),
     `${file}: a solid icon must be a single <path>; unite overlapping shapes into one path`,
   );
-  if (style.stroked) {
+  if (style.stroked && !style.layered) {
     assertCleanPaths(paths, file);
     assertStrokesMeet(
       shapes.map(([tag, attrs]) => elementPathData(tag, attrs)),
       file,
     );
   }
+}
+
+function assertSecondTone(shapes, file) {
+  shapes.forEach(([tag, attrs], index) => {
+    const paint = Object.entries(attrs).filter(([name]) =>
+      Object.hasOwn(secondTones.fill, name),
+    );
+    if (paint.length === 0) return;
+    assert(
+      index === 0 &&
+        tag === "path" &&
+        Object.values(secondTones).some(
+          (tone) =>
+            Object.keys(tone).length === paint.length &&
+            paint.every(([name, value]) => tone[name] === value),
+        ),
+      `${file}: only the first <path> may carry the second tone, as written by bun run icons:draft-duotone`,
+    );
+  });
 }
 
 const format = (value, digits = 3) => Number(value.toFixed(digits));
@@ -329,7 +371,7 @@ function iconNodeFromSvg(svg, file) {
   for (const [tag, allowed] of Object.entries(geometryAttributes)) {
     for (const item of asArray(node[tag])) {
       const attrs = Object.fromEntries(
-        allowed
+        [...allowed, ...Object.keys(secondTones.fill)]
           .filter((attr) => `@${attr}` in item)
           .map((attr) => [attr, item[`@${attr}`]]),
       );
@@ -339,26 +381,74 @@ function iconNodeFromSvg(svg, file) {
   return iconNode;
 }
 
+export async function readIcon(name, style = styles.outline) {
+  const fileName = `${name}.svg`;
+  validateIconName(name, fileName);
+  const svg = await Bun.file(
+    path.join(sourceDirectory(style), fileName),
+  ).text();
+  validateSvgContent(svg, `${style.sourceDirectory}/${fileName}`, style);
+  return {
+    name,
+    componentName: pascalCase(name),
+    fileName,
+    svgPath: `${style.sourceDirectory}/${fileName}`,
+    tags: lucideMetadata.icons[name]?.tags ?? [],
+    categories: lucideMetadata.icons[name]?.categories ?? [],
+    svg,
+    iconNode: iconNodeFromSvg(svg, fileName),
+  };
+}
+
 export async function readIcons(style = styles.outline) {
   const icons = [];
-  for (const name of await iconNames(style)) {
-    const fileName = `${name}.svg`;
-    validateIconName(name, fileName);
-    const svg = await Bun.file(
-      path.join(sourceDirectory(style), fileName),
-    ).text();
-    validateSvgContent(svg, fileName, style);
-    icons.push({
-      name,
-      componentName: pascalCase(name),
-      fileName,
-      svgPath: `${style.sourceDirectory}/${fileName}`,
-      tags: lucideMetadata.icons[name]?.tags ?? [],
-      categories: lucideMetadata.icons[name]?.categories ?? [],
-      svg,
-      iconNode: iconNodeFromSvg(svg, fileName),
-    });
-  }
+  for (const name of await iconNames(style))
+    icons.push(await readIcon(name, style));
   validateIconMetadata(icons.map((icon) => icon.name));
   return icons;
+}
+
+// Subpaths as rounded points, so rewritten path data still compares equal.
+function lineGeometry(iconNode) {
+  return iconNode
+    .filter(([, attrs]) => attrs.fill === undefined)
+    .flatMap(([tag, attrs]) => parsePath(elementPathData(tag, attrs)))
+    .map((subpath) =>
+      sampleSubpath(subpath, 1).map((point) => point.map(Number)),
+    );
+}
+
+function sameLine(a, b) {
+  return (
+    a.length === b.length &&
+    a.every(
+      ([x, y], index) => Math.hypot(x - b[index][0], y - b[index][1]) < 0.02,
+    )
+  );
+}
+
+export function duotoneProblems(outlineNode, duotoneNode) {
+  const expected = lineGeometry(outlineNode);
+  const drawn = lineGeometry(duotoneNode);
+  const problems = [];
+  const changed =
+    expected.length !== drawn.length ||
+    expected.some((line) => !drawn.some((other) => sameLine(line, other)));
+  if (changed) problems.push("its lines differ from the outline icon");
+  if (expected.length > 1 && !duotoneNode.some(isSecondTone))
+    problems.push("it has no second tone");
+  return problems;
+}
+
+export function validateDuotone(outlineIcons, duotoneIcons) {
+  const duotone = new Map(duotoneIcons.map((icon) => [icon.name, icon]));
+  const problems = outlineIcons.flatMap(({ name, iconNode }) =>
+    duotoneProblems(iconNode, duotone.get(name).iconNode).map(
+      (problem) => `${name}: ${problem}`,
+    ),
+  );
+  assert(
+    problems.length === 0,
+    `icons-duotone is out of date; run bun run icons:draft-duotone\n${problems.slice(0, 10).join("\n")}`,
+  );
 }

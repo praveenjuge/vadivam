@@ -11,7 +11,7 @@ import {
   readIcons,
   sourceDirectory,
   styles,
-  subpathWithoutMove,
+  validateDuotone,
   validateIconMetadata,
   validateIconName,
   validateLucidePins,
@@ -20,7 +20,7 @@ import {
 } from "./icon-source.mjs";
 import { root, shadcnRegistryDirectory } from "./lib/paths.mjs";
 import { npmPackages, registryUrl, targets, targetsById } from "./packages.mjs";
-import { cleanPaths } from "./path-cleanup.mjs";
+import { cleanPaths, restoreSubpathMoves } from "./path-cleanup.mjs";
 import { evenOddPathData, loadPathKit } from "./skia-path.mjs";
 import {
   assertGeneratorsMatchPackages,
@@ -111,15 +111,6 @@ const mapPathData = (svg, map) =>
     pathPattern,
     (_match, prefix, d, suffix) => `${prefix}${map(d)}${suffix}`,
   );
-
-// SVGO drops the move after a closepath, and WebKit then draws some subpaths
-// from the wrong point.
-function restoreSubpathMoves(d) {
-  return d
-    .replace(subpathWithoutMove, "$1m0 0")
-    .replace(/([zZ]m0 0)l(?=\d|\.)/g, "$1 ")
-    .replace(/([zZ]m0 0)l(?=-)/g, "$1");
-}
 
 function withStyleRoot(optimized, file, style, paint) {
   // SVGO writes a self-closing root when it drops every shape.
@@ -305,7 +296,8 @@ async function synchronizeDocCounts(names, { check = false } = {}) {
 
 async function optimizeIcons() {
   const normalizedIcons = [];
-  for (const style of Object.values(styles)) {
+  // The duotone draft writes compact files and SVGO would undo their layers.
+  for (const style of Object.values(styles).filter((s) => !s.layered)) {
     for (const name of await iconNames(style)) {
       const filePath = path.join(sourceDirectory(style), `${name}.svg`);
       normalizedIcons.push([
@@ -319,9 +311,7 @@ async function optimizeIcons() {
   }
   const names = await iconNames();
   await synchronizeDocCounts(names);
-  console.log(
-    `Optimized ${names.length} icons in ${Object.keys(styles).length} styles.`,
-  );
+  console.log(`Optimized ${names.length} icons in outline and solid.`);
 }
 
 async function checkIcons() {
@@ -339,6 +329,7 @@ async function checkIcons() {
     }
   }
   validateStyleTwins(namesByStyle);
+  validateDuotone(await readIcons(), await readIcons(styles.duotone));
   validateIconMetadata(namesByStyle.outline);
   await validateLucidePins(namesByStyle.outline);
   await synchronizeDocCounts(namesByStyle.outline, { check: true });

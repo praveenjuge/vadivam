@@ -1,3 +1,4 @@
+import { optimize } from "svgo";
 import {
   parsePath,
   sampleSegment,
@@ -36,7 +37,7 @@ function reverseSegment(segment) {
   return reversed;
 }
 
-function reverseSubpath(subpath) {
+export function reverseSubpath(subpath) {
   return {
     ...subpath,
     start: endPoint(subpath),
@@ -286,4 +287,22 @@ export function cleanPaths(paths) {
       : paths,
     ...counts,
   };
+}
+
+export const subpathWithoutMove = /([zZ])\s*(?=[a-ln-yA-LN-Y])/g;
+
+// SVGO drops the move after a closepath, and WebKit then draws some subpaths
+// from the wrong point.
+export function restoreSubpathMoves(d) {
+  return d
+    .replace(subpathWithoutMove, "$1m0 0")
+    .replace(/([zZ]m0 0)l(?=\d|\.)/g, "$1 ")
+    .replace(/([zZ]m0 0)l(?=-)/g, "$1");
+}
+
+export function compactPath(d) {
+  const { data } = optimize(`<svg><path d="${d}"/></svg>`, {
+    plugins: ["convertPathData"],
+  });
+  return restoreSubpathMoves(data.match(/ d="([^"]*)"/)[1]);
 }

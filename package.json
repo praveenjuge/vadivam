@@ -19,6 +19,7 @@
     "icons:check": "bun scripts/icons.mjs check",
     "icons:optimize": "bun scripts/icons.mjs optimize",
     "icons:og": "bun scripts/icons.mjs og",
+    "icons:draft-duotone": "bun scripts/duotone-draft.mjs",
     "icons:draft-solid": "bun scripts/solid-draft.mjs",
     "icons:font-codepoints": "bun scripts/icons.mjs font-codepoints",
     "icons:metadata": "bun scripts/lucide-metadata.mjs",

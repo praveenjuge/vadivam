@@ -22,19 +22,21 @@ export const svgElementTypes = Object.freeze(
 );
 
 const glyphClassPrefix = "vadivam-icon-";
+const strokePaint = Object.freeze({
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": 2,
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round",
+});
+
 export const styles = Object.freeze({
   outline: Object.freeze({
     id: "outline",
     sourceDirectory: "icons",
     entryDirectory: "",
     stroked: true,
-    paint: Object.freeze({
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": 2,
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-    }),
+    paint: strokePaint,
     inkWidth: 2,
     padding: 1,
     spriteIdPrefix: "vadivam-",
@@ -61,7 +63,34 @@ export const styles = Object.freeze({
       glyphClassPrefix,
     }),
   }),
+  // A glyph has one color, so this style has no font.
+  duotone: Object.freeze({
+    id: "duotone",
+    sourceDirectory: "icons-duotone",
+    entryDirectory: "duotone",
+    stroked: true,
+    layered: true,
+    paint: strokePaint,
+    inkWidth: 2,
+    padding: 1,
+    spriteIdPrefix: "vadivam-duotone-",
+  }),
 });
+
+// The second tone is the one element with an opacity: a fill under the outline,
+// or the softened lines of an icon with nothing to fill.
+export const secondTones = Object.freeze({
+  fill: Object.freeze({
+    fill: "currentColor",
+    stroke: "none",
+    opacity: "0.25",
+  }),
+  line: Object.freeze({ opacity: "0.4" }),
+});
+
+export function isSecondTone([, attributes]) {
+  return attributes.opacity !== undefined;
+}
 
 export const styleIds = Object.freeze(Object.keys(styles));
 
@@ -92,6 +121,22 @@ export function rootTag(style) {
 
 export function iconSvg(style, inner) {
   return `${rootTag(style)}\n${inner}\n</svg>\n`;
+}
+
+export function elementMarkup([tag, attributes]) {
+  return `<${tag} ${attributeString(attributes)}/>`;
+}
+
+export function duotoneSvg({ fill, softLines, lines }) {
+  const tone = fill
+    ? [["path", { d: fill, ...secondTones.fill }]]
+    : softLines
+      ? [["path", { d: softLines, ...secondTones.line }]]
+      : [];
+  return iconSvg(
+    styles.duotone,
+    [...tone, ...lines].map(elementMarkup).join(""),
+  );
 }
 
 export function svgInner(svg) {
