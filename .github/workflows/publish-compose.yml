@@ -1,0 +1,74 @@
+name: Publish Compose
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  # Publishes a release that waited for Maven Central's monthly limit.
+  schedule:
+    - cron: "23 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-compose
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag }}
+        run: |
+          tag="${TAG_NAME:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Check Maven Central's monthly budget
+        id: budget
+        env:
+          TAG_NAME: ${{ steps.release.outputs.tag }}
+        run: bun scripts/maven-budget.mjs "$TAG_NAME"
+
+      - name: Build icons
+        if: steps.budget.outputs.publish == 'true'
+        run: bun install --frozen-lockfile && bun run icons:build
+
+      - name: Setup Java
+        if: steps.budget.outputs.publish == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        if: steps.budget.outputs.publish == 'true'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: 9.8.2
+
+      - name: Publish to Maven Central
+        if: steps.budget.outputs.publish == 'true'
+        working-directory: packages/vadivam-compose
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_SIGNING_KEY_PASSWORD }}
+        run: gradle publishToMavenCentral --console=plain

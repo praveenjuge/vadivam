@@ -1,3 +1,6 @@
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
+
 plugins {
     id("com.android.library") version "9.5.0"
     id("com.vanniktech.maven.publish") version "0.37.0"
@@ -9,6 +12,9 @@ android {
 
     defaultConfig {
         minSdk = 23
+        // API 23 can't draw even-odd vectors, so AGP adds PNGs for the solid icons.
+        // One density keeps the AAR small, and Android scales it for the rest.
+        vectorDrawables.generatedDensities("xxhdpi")
     }
 
     compileOptions {
@@ -34,6 +40,10 @@ dependencies {
 mavenPublishing {
     publishToMavenCentral(automaticRelease = true)
     signAllPublications()
+    configureBasedOnAppliedPlugins(
+        javadocJar = JavadocJar.Empty(),
+        sourcesJar = SourcesJar.Sources(),
+    )
     coordinates(
         providers.gradleProperty("GROUP").get(),
         "vadivam-compose",
