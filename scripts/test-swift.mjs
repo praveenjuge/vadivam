@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
@@ -57,7 +57,11 @@ let package = Package(
     `${snippet}\nprint(icon, Image(vadivam: .house), VadivamIconData.house.cgPath)\n`,
   );
   await $`swift build -c release`.cwd(app);
-  const { size } = Bun.file(path.join(app, ".build/release/app"));
+  const products = (
+    await $`swift build -c release --show-bin-path`.cwd(app).text()
+  ).trim();
+  // Unlike Bun.file, this throws when the app isn't there.
+  const { size } = statSync(path.join(products, "app"));
   const limit = 1024 * 1024;
   if (size > limit)
     throw new Error(

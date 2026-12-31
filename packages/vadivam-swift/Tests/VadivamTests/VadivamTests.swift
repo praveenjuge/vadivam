@@ -91,7 +91,8 @@ final class VadivamTests: XCTestCase {
         func size(_ view: some View) -> CGSize { NSHostingView(rootView: view).fittingSize }
         XCTAssertEqual(size(VadivamIcon(.house)), CGSize(width: 24, height: 24))
         XCTAssertEqual(
-            size(VadivamIcon(.solid.house).vadivamIconSize(20)), CGSize(width: 20, height: 20))
+            size(VStack { VadivamIcon(.solid.house) }.vadivamIconSize(20)),
+            CGSize(width: 20, height: 20))
         XCTAssertEqual(
             size(VadivamIcon(.house, size: 32, label: Text("Home")).vadivamIconSize(20)),
             CGSize(width: 32, height: 32))

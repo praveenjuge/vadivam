@@ -1,4 +1,4 @@
-// watchOS has neither tab bar items nor menus, and no UIGraphicsImageRenderer.
+// watchOS has no UIGraphicsImageRenderer.
 #if !os(watchOS)
 import SwiftUI
 

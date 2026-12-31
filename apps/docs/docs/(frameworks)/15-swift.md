@@ -88,7 +88,7 @@ Solid icons have no stroke, so the stroke settings don't change them.
 
 ## Tab items and menus
 
-Tab items and menus only take an `Image`. `Image(vadivam:)` makes a template image that they tint:
+Tab items and menus take an `Image`. `Image(vadivam:)` makes a template image that they tint:
 
 ```swift
 TabView {
@@ -100,7 +100,7 @@ TabView {
 }
 ```
 
-It isn't available on watchOS, which has neither. Use `VadivamIcon` everywhere else, because it stays sharp at any size.
+`Image(vadivam:)` isn't available on watchOS. Use `VadivamIcon` there and everywhere else, because it stays sharp at any size.
 
 ## UIKit and AppKit
 

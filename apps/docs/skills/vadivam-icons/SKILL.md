@@ -35,6 +35,7 @@ flutter pub add vadivam
 # Jetpack Compose (build.gradle.kts): implementation("com.praveenjuge:vadivam-compose:<version>")
 
 # SwiftUI, UIKit, or AppKit (Package.swift): .package(url: "https://github.com/praveenjuge/vadivam-swift", from: "<version>")
+# and in the target's dependencies: .product(name: "Vadivam", package: "vadivam-swift")
 ```
 
 Peer ranges: React 18 or newer; React Native 0.71+ with React 18–19 and `react-native-svg` 12–15; Vue 3.5; Svelte 5.56+; Solid 1.9; Angular 22; Astro 7; Preact 10.29; Qwik 2; Lit 3; Flutter 3.29+; Android API 23+ with Compose UI 1.8+; iOS 17+, macOS 14+, tvOS 17+, watchOS 10+, and visionOS 1+. See [Installation](https://vadivam.praveenjuge.com/docs/installation.md).
