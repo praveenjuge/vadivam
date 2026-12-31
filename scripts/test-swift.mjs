@@ -4,6 +4,7 @@ import path from "node:path";
 import { $ } from "bun";
 import { root } from "./lib/paths.mjs";
 import { targetsById } from "./packages.mjs";
+import { componentSnippet } from "./snippets.mjs";
 
 const cwd = path.join(root, targetsById.swift.directory);
 
@@ -26,7 +27,13 @@ for (const [sdk, triple] of [
   );
 }
 
-// The docs promise that release builds leave out unused icons.
+// The docs promise that release builds leave out unused icons. The app uses the
+// snippet people copy, so it also fails when that snippet stops compiling.
+const snippet = componentSnippet("swift", "House", {
+  size: 32,
+  color: "#e11d48",
+  strokeWidth: 1.5,
+}).replace("\n\nVadivamIcon(", "\n\nlet icon = VadivamIcon(");
 const app = (
   await $`mktemp -d ${path.join(tmpdir(), "vadivam-app-XXXXXX")}`.text()
 ).trim();
@@ -47,7 +54,7 @@ let package = Package(
   );
   await Bun.write(
     path.join(app, "Sources/app/main.swift"),
-    "import Vadivam\nprint(VadivamIconData.house.cgPath)\n",
+    `${snippet}\nprint(icon, Image(vadivam: .house), VadivamIconData.house.cgPath)\n`,
   );
   await $`swift build -c release`.cwd(app);
   const { size } = Bun.file(path.join(app, ".build/release/app"));

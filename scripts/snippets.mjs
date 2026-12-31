@@ -209,7 +209,7 @@ export function componentSource(
     case "swift": {
       const scope = style.stroked ? "" : `.${style.entryDirectory}`;
       // propsSource closes the call, because the color is a modifier after it.
-      return `import Vadivam\n\nVadivamIcon(${scope}.${camelIconName(componentName)}${props.trimStart() || ")"}`;
+      return `import SwiftUI\nimport Vadivam\n\nVadivamIcon(${scope}.${camelIconName(componentName)}${props.trimStart() || ")"}`;
     }
     default:
       return `import { ${componentName} } from "${from}";\n\n<${componentName}${props} />`;

@@ -50,10 +50,10 @@ describe("copy formats", () => {
       "imageVector = VadivamIcons.ArrowRight,\n    contentDescription = null,\n)",
     );
     expect(componentSnippet("swift", "ArrowRight")).toBe(
-      "import Vadivam\n\nVadivamIcon(.arrowRight)",
+      "import SwiftUI\nimport Vadivam\n\nVadivamIcon(.arrowRight)",
     );
     expect(componentSnippet("swift", "ArrowRight", { style: "solid" })).toBe(
-      "import Vadivam\n\nVadivamIcon(.solid.arrowRight)",
+      "import SwiftUI\nimport Vadivam\n\nVadivamIcon(.solid.arrowRight)",
     );
     expect(componentSnippet("angular", "ArrowRight")).toContain(
       "<svg vadivamArrowRight></svg>",

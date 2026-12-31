@@ -30,6 +30,7 @@ targets: [
 ## Basic usage
 
 ```swift
+import SwiftUI
 import Vadivam
 
 VadivamIcon(.activity)

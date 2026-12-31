@@ -11,6 +11,7 @@ In Xcode, choose **File > Add Package Dependencies** and enter `https://github.c
 ```
 
 ```swift
+import SwiftUI
 import Vadivam
 
 VadivamIcon(.arrowRight)
