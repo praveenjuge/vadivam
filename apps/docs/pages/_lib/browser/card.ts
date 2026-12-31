@@ -3,7 +3,7 @@ import { cardSnippet } from "../card-snippet";
 import { copyText } from "../icon-tools";
 import { flashLabel, iconPagePath, type IconStyle } from "../site";
 import { iconTint } from "../tints";
-import { drawPaths, markStyle } from "./paths";
+import { drawPaths, markStyle, readPaths } from "./paths";
 
 export interface PickedIcon {
   name: string;
@@ -22,10 +22,15 @@ export function createCard(card: HTMLElement, signal: AbortSignal) {
     card.querySelectorAll<HTMLButtonElement>("[data-tab]"),
   );
   let tab = tabs[0]!.dataset.tab!;
-  let icon: PickedIcon | undefined;
+  let icon: PickedIcon = {
+    name: name.textContent!,
+    category: "",
+    paths: readPaths(drawing),
+    style: "outline",
+  };
 
   const showCode = () => {
-    if (icon) code.textContent = cardSnippet(tab, icon.name, icon.style);
+    code.textContent = cardSnippet(tab, icon.name, icon.style);
   };
 
   // On a small screen the card is above the icons, so a pick further down brings it along.
@@ -67,7 +72,7 @@ export function createCard(card: HTMLElement, signal: AbortSignal) {
       for (const other of tabs)
         other.setAttribute("aria-pressed", String(other === button));
       showCode();
-    } else if (button.dataset.copy && icon) {
+    } else if (button.dataset.copy) {
       const text =
         button.dataset.copy === "svg"
           ? pathIconSvg(styles[icon.style], icon.paths)
