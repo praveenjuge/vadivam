@@ -38,7 +38,7 @@ const categoryOptions = categories
   .toSorted((left, right) => left.title.localeCompare(right.title));
 
 const { searchIndex, chunks } = iconDataFiles(icons, categories);
-for (const file of [searchIndex, ...chunks.flatMap(({ outline, solid }) => [outline, solid])]) {
+for (const file of [searchIndex, ...chunks.map(({ solid }) => solid)]) {
   if (!existsSync(path.join(process.cwd(), "public", file.path))) {
     throw new Error(`public/${file.path} is missing. Run \`bun run icons:build\`.`);
   }
@@ -95,7 +95,7 @@ const structuredData = site
     </header>
 
     <div class="icon-toolbar">
-      <IconSearch count={iconCount} index={`/${searchIndex.path}`} examples={searchExamples} shortcut>
+      <IconSearch count={iconCount} index={`/${searchIndex.path}`} examples={searchExamples}>
         <span class="icon-category">
           <select id="iconCategory" aria-label="Category">
             <option value="">All categories</option>
@@ -246,7 +246,7 @@ const structuredData = site
   }
   .icon-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 308px;
+    grid-template-columns: minmax(0, 1fr) 344px;
     align-items: start;
     gap: 36px;
     padding: 12px var(--page-inset) clamp(72px, 8vw, 120px);
@@ -314,13 +314,8 @@ const structuredData = site
       gap: 8px;
     }
     .icon-category {
-      flex: 3;
+      flex: 1;
       min-width: 0;
-    }
-    .icon-toolbar .pill {
-      min-width: 0;
-      flex: 2;
-      padding-inline: 12px;
     }
   }
 </style>

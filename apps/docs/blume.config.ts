@@ -74,7 +74,7 @@ export default defineConfig({
   },
   navigation: {
     tabs: [
-      { label: "Icons", path: "/icons" },
+      { label: "All Icons", path: "/icons" },
       { label: "Docs", path: "/docs" },
       { label: "Changelog", path: "/changelog", href: "/changelog" },
       { label: "GitHub", path: "/github", href: repositoryUrl },

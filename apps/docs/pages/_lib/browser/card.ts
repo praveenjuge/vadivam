@@ -1,6 +1,7 @@
 import { pathIconSvg, styles } from "../../../../../scripts/icon-styles.mjs";
-import { cardSnippet, shownTags } from "../card-snippet";
+import { fillSnippet, shownTags, type CardTemplates } from "../card-snippet";
 import { copyText } from "../icon-tools";
+import { unpackStyles } from "../packed-styles";
 import {
   flashLabel,
   iconFilePath,
@@ -30,6 +31,9 @@ export function createCard(card: HTMLElement, signal: AbortSignal) {
   const tags = card.querySelector<HTMLElement>("[data-card-tags]");
   const name = card.querySelector<HTMLElement>("[data-card-name]")!;
   const code = card.querySelector<HTMLElement>("[data-card-code]")!;
+  const templates: CardTemplates = unpackStyles(
+    JSON.parse(card.querySelector("[data-card-templates]")!.textContent!),
+  );
   const page = card.querySelector<HTMLAnchorElement>("[data-card-page]")!;
   const tabs = Array.from(
     card.querySelectorAll<HTMLButtonElement>("[data-tab]"),
@@ -43,7 +47,7 @@ export function createCard(card: HTMLElement, signal: AbortSignal) {
   };
 
   const showCode = () => {
-    code.textContent = cardSnippet(tab, icon.name, icon.style);
+    code.innerHTML = fillSnippet(templates[tab]![icon.style], icon.name);
   };
 
   // On a small screen the detailed card always floats. The other one sits above
@@ -116,7 +120,7 @@ export function createCard(card: HTMLElement, signal: AbortSignal) {
       const text =
         button.dataset.copy === "svg"
           ? pathIconSvg(styles[icon.style], icon.paths)
-          : cardSnippet(tab, icon.name, icon.style);
+          : code.textContent!;
       await flashLabel(button, copyText(text));
     } else land();
   });

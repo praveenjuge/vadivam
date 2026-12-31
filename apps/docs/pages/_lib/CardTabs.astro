@@ -1,9 +1,13 @@
 ---
-import { cardTabs } from "./card-snippet";
+import BrandLogo from "./BrandLogo.astro";
+import { cardTabs } from "./card-templates";
+import VIcon from "./VIcon.astro";
 ---
 
 <div class="icon-card-tabs" role="group" aria-label="Framework">
-  {cardTabs.map((tab, index) => (
-    <button type="button" data-tab={tab.id} aria-pressed={index === 0 ? "true" : "false"}>{tab.label}</button>
+  {cardTabs.map(({ id, label }, index) => (
+    <button type="button" data-tab={id} aria-label={label} title={label} aria-pressed={index === 0 ? "true" : "false"}>
+      {id === "react-native" ? <Fragment><VIcon name="smartphone" size={32} /><BrandLogo name="react" size={14} /></Fragment> : <BrandLogo name={id} size={20} />}
+    </button>
   ))}
 </div>

@@ -106,12 +106,11 @@ test("page scripts only look for elements the pages have", async () => {
 });
 
 test("search data covers every icon once, rarest category first", () => {
-  const { searchIndex, chunks } = iconDataFiles(icons, categories);
+  const { searchIndex } = iconDataFiles(icons, categories);
   const rows = JSON.parse(searchIndex.contents).icons;
   expect(rows.map(([name]) => name)).toEqual(icons.map(({ name }) => name));
   const counts = countByCategory(icons);
-  for (const [index, [name, , ids, chunk]] of rows.entries()) {
-    expect(chunks[chunk].icons.map((icon) => icon.name)).toContain(name);
+  for (const [index, [, , ids]] of rows.entries()) {
     const listed = ids.split(" ");
     expect(listed.toSorted()).toEqual(icons[index].categories.toSorted());
     expect(counts.get(listed[0])).toBe(

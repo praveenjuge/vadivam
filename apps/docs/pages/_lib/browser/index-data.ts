@@ -1,16 +1,10 @@
 import { nameFields, type SearchEntry } from "../../../../figma-shared/search";
 import { fetchJson } from "./paths";
 
-type IndexRow = [
-  name: string,
-  tags: string[],
-  categories: string,
-  chunk: number,
-];
+type IndexRow = [name: string, tags: string[], categories: string];
 
 export type SearchIndex = {
   categories: Record<string, string>;
-  chunks: { outline: string; solid: string }[];
   icons: IndexRow[];
 };
 

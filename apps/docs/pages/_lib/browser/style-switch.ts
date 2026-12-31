@@ -2,6 +2,15 @@ import { setUrlParams, styleParam, type IconStyle } from "../site";
 import { inView, type Entry, type Grid } from "./grid";
 import type { Search } from "./search";
 
+export const otherStyle = (button: HTMLElement): IconStyle =>
+  button.getAttribute("aria-checked") === "true" ? "outline" : "solid";
+
+export function showStyle(button: HTMLElement, style: IconStyle) {
+  button.setAttribute("aria-checked", String(style === "solid"));
+  button.querySelector("[data-switch-label]")!.textContent =
+    style === "solid" ? "Solid" : "Outline";
+}
+
 export function createStyleSwitch(
   grid: Grid,
   search: Search,
@@ -33,7 +42,7 @@ export function createStyleSwitch(
     }
     grid.setStyle(style);
     for (const entry of search.shown()) search.tileOf(entry);
-    button.textContent = style === "solid" ? "Show outline" : "Show solid";
+    showStyle(button, style);
     for (const listener of listeners) listener();
     if (updateUrl) setUrlParams({ style: styleParam(style) });
   };

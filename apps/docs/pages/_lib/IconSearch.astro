@@ -1,14 +1,14 @@
 ---
+import StyleSwitch from "./StyleSwitch.astro";
 import VIcon from "./VIcon.astro";
 
 interface Props {
   count: string;
   index: string;
-  examples?: string[];
-  shortcut?: boolean;
+  examples: string[];
 }
 
-const { count, index, examples, shortcut = false } = Astro.props;
+const { count, index, examples } = Astro.props;
 ---
 
 <div class="icon-search" role="search">
@@ -19,17 +19,17 @@ const { count, index, examples, shortcut = false } = Astro.props;
       type="search"
       placeholder={`Search ${count} icons`}
       aria-label="Search icons"
-      data-examples={examples?.join(" ")}
+      data-examples={examples.join(" ")}
       data-index={index}
       aria-describedby="resultCount"
-      aria-keyshortcuts={shortcut ? "/" : undefined}
+      aria-keyshortcuts="/"
       autocomplete="off"
       spellcheck="false"
     />
     <button id="iconSearchClear" type="button" aria-label="Clear search" hidden><VIcon name="x" size={20} /></button>
   </label>
   <slot />
-  <button class="pill pill-dark" type="button" id="iconStyle">Show solid</button>
+  <StyleSwitch id="iconStyle" />
 </div>
 
 <style is:global>
@@ -80,15 +80,9 @@ const { count, index, examples, shortcut = false } = Astro.props;
   .icon-search > label > button:not([hidden]) {
     display: grid;
   }
-  .icon-search > .pill {
-    min-width: 9.5rem;
-  }
   @media (width < 40rem) {
     .icon-search > label {
       flex-basis: 100%;
-    }
-    .icon-search > .pill {
-      flex: 1;
     }
   }
 </style>

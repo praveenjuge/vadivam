@@ -11,6 +11,7 @@ import {
 } from "../../apps/docs/scripts/paths.mjs";
 import { frameworks, siteUrl as site } from "../../scripts/packages.mjs";
 import { iconDataFiles } from "../../scripts/web-data.mjs";
+import { shelfIcons } from "../../apps/docs/pages/_lib/landing/shelves.ts";
 import { tagAttributes } from "../helpers.mjs";
 
 const dist = fromRoot(docsPaths.client);
@@ -112,14 +113,14 @@ describe("website SEO", () => {
     ].map(([, file]) => file);
     expect(files).toHaveLength(chunks.length);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
-    const paths = (iconNode) => iconNode.map(([, { d }]) => d);
-    const drawings = (members, nodeOf) =>
-      Object.fromEntries(
-        members.map((icon) => [icon.name, paths(nodeOf(icon))]),
-      );
     for (const [index, { icons: members }] of chunks.entries())
       expect(JSON.parse(await readDist(files[index]))).toEqual(
-        drawings(members, ({ solid }) => solid.iconNode),
+        Object.fromEntries(
+          members.map(({ name, solid }) => [
+            name,
+            solid.iconNode.map(([, { d }]) => d),
+          ]),
+        ),
       );
     expect(html).not.toContain("heart rate monitor");
     const indexPath = html.match(
@@ -139,16 +140,24 @@ describe("website SEO", () => {
       index.icons.find(([name]) => name === "arrow-right-to-line")[1],
     ).toContain("->|");
     expect(index.categories.arrows).toBe("Arrows");
-    expect(index.chunks.map(({ solid }) => solid.slice(1))).toEqual(files);
-    for (const [place, { icons: members }] of chunks.entries())
-      expect(
-        JSON.parse(await readDist(index.chunks[place].outline.slice(1))),
-      ).toEqual(drawings(members, ({ iconNode }) => iconNode));
   });
 
   test("homepage stays within its size budget", async () => {
     const html = await readDist("index.html");
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(400 * 1024);
+  });
+
+  test("homepage mixes outline and solid icons", async () => {
+    const html = await readDist("index.html");
+    const tiles = [
+      ...html.matchAll(
+        /<a href="\/icons\/([a-z0-9-]+)(\?style=solid)?" aria-label=/g,
+      ),
+    ];
+    expect(tiles.map(([, name]) => name)).toEqual(shelfIcons);
+    expect(tiles.filter(([, , solid]) => solid)).toHaveLength(
+      shelfIcons.length / 2,
+    );
   });
 
   test("homepage forwards links from when the catalog lived there", async () => {
@@ -207,8 +216,14 @@ describe("website SEO", () => {
     expect(skill).toStartWith("---\nname: vadivam-icons\n");
     expect(skill).toContain("## Gotchas");
     const html = await readDist("docs", "index.html");
-    expect(html).toContain('href="https://icon-sets.iconify.design/vadivam/"');
-    expect(html).toContain('href="https://x.com/praveenjuge"');
+    for (const [label, href] of [
+      ["npm", "https://www.npmjs.com/package/vadivam"],
+      ["Iconify", "https://icon-sets.iconify.design/vadivam/"],
+      ["X", "https://x.com/praveenjuge"],
+    ])
+      expect(html).toMatch(
+        new RegExp(`href="${RegExp.escape(href)}" aria-label="${label}"`),
+      );
   });
 
   test("homepage keeps WebSite identity without obsolete SearchAction markup", async () => {

@@ -1,6 +1,8 @@
 ---
 import { frameworks, repositoryUrl, siteUrl } from "../../../../scripts/packages.mjs";
 import { mcpRoute } from "../../worker/routes.mjs";
+import BrandLogo from "./BrandLogo.astro";
+import FigmaLogo from "./FigmaLogo.astro";
 import VIcon from "./VIcon.astro";
 
 const names = [...frameworks.map(({ label }) => label), "HTML"];
@@ -21,11 +23,10 @@ const columns = [
   },
 ];
 const links = [
-  { label: "npm", href: "https://www.npmjs.com/package/vadivam" },
-  { label: "Figma", href: "https://www.figma.com/community/file/1661416202515574840/vadivam-icons" },
-  { label: "Iconify", href: "https://icon-sets.iconify.design/vadivam/" },
-  { label: "X", href: "https://x.com/praveenjuge" },
-  { label: "Design guide", href: "/docs/design-guide" },
+  { label: "npm", logo: "npm", href: "https://www.npmjs.com/package/vadivam" },
+  { label: "Figma", logo: "figma", href: "https://www.figma.com/community/file/1661416202515574840/vadivam-icons" },
+  { label: "Iconify", logo: "iconify", href: "https://icon-sets.iconify.design/vadivam/" },
+  { label: "X", logo: "x", href: "https://x.com/praveenjuge" },
 ];
 ---
 
@@ -52,8 +53,10 @@ const links = [
   </div>
   <div class="mt-[clamp(3.5rem,6vw,5.5rem)] flex flex-wrap items-center justify-between gap-x-10 gap-y-3">
     <a class="text-muted-foreground no-underline hover:underline" href={`${repositoryUrl}/blob/main/LICENSE`}>Free and open source, MIT licensed</a>
-    <ul class="flex flex-wrap gap-5">
-      {links.map((link) => <li><a class="underline hover:decoration-2" href={link.href}>{link.label}</a></li>)}
+    <ul class="-mx-2.5 flex">
+      {links.map(({ label, logo, href }) => (
+        <li><a class="grid size-10 place-items-center rounded-full hover:bg-(--footer-line)" href={href} aria-label={label} title={label}>{logo === "figma" ? <FigmaLogo size={18} /> : <BrandLogo name={logo} size={16} />}</a></li>
+      ))}
     </ul>
   </div>
 </footer>

@@ -4,6 +4,9 @@ import { docsPaths, fromRoot, repoRoot } from "./paths.mjs";
 
 export const WORKER_ENTRY = "vadivam-worker.mjs";
 
+// public/_headers (CORS, caching) only applies on the asset layer.
+export const staticRules = ["!/r/*", "!/icon-data/*"];
+
 export function withWorkerEntry(config) {
   const next = structuredClone(config);
   if (next.main !== blumeWorkerEntry && next.main !== WORKER_ENTRY) {
@@ -18,8 +21,9 @@ export function withWorkerEntry(config) {
     );
   }
   const routes = next.assets.run_worker_first.filter(
-    (rule) => rule !== mcpRoute,
+    (rule) => rule !== mcpRoute && !staticRules.includes(rule),
   );
+  routes.push(...staticRules);
   next.assets.run_worker_first = routes;
   // Wrangler rejects a rule that another rule already covers.
   if (!runsWorkerFirst(routes, mcpRoute)) routes.unshift(mcpRoute);

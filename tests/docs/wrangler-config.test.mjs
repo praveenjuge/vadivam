@@ -4,6 +4,7 @@ import {
   GENERATED_ONLY_KEYS,
   WORKER_ENTRY,
   runsWorkerFirst,
+  staticRules,
   toRootConfig,
   withWorkerEntry,
 } from "../../apps/docs/scripts/docs-worker.mjs";
@@ -106,9 +107,10 @@ describe("docs Worker entry", () => {
   });
 
   test("keeps /mcp worker-first without a redundant rule", () => {
-    expect(withWorkerEntry(blumeConfig).assets.run_worker_first).toEqual(
-      blumeConfig.assets.run_worker_first,
-    );
+    expect(withWorkerEntry(blumeConfig).assets.run_worker_first).toEqual([
+      ...blumeConfig.assets.run_worker_first,
+      ...staticRules,
+    ]);
     const narrow = {
       ...blumeConfig,
       assets: { run_worker_first: ["/docs/*"] },
@@ -116,10 +118,11 @@ describe("docs Worker entry", () => {
     expect(withWorkerEntry(narrow).assets.run_worker_first).toEqual([
       MCP_ROUTE,
       "/docs/*",
+      ...staticRules,
     ]);
     expect(
       withWorkerEntry(withWorkerEntry(narrow)).assets.run_worker_first,
-    ).toEqual([MCP_ROUTE, "/docs/*"]);
+    ).toEqual([MCP_ROUTE, "/docs/*", ...staticRules]);
   });
 
   test("fails when /mcp is excluded or the entry is unexpected", () => {

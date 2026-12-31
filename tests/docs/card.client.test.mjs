@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, spyOn, test } from "bun:test";
 import { iconsByName } from "vadivam/manifest";
 import { createCard } from "../../apps/docs/pages/_lib/browser/card.ts";
+import { frameworks } from "../../scripts/packages.mjs";
 import { docsPaths, fromRoot } from "../../apps/docs/scripts/paths.mjs";
 import { eventually } from "../helpers.mjs";
 
@@ -16,12 +17,25 @@ test("the landing page's card works before anyone picks an icon", async () => {
   const stop = new AbortController();
   createCard(document.querySelector("#iconCard"), stop.signal);
 
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  expect(tabs.map((tab) => tab.dataset.tab).toSorted()).toEqual(
+    [...frameworks.map(({ id }) => id), "html"].toSorted(),
+  );
+  const code = document.querySelector("[data-card-code]");
+  for (const tab of tabs) {
+    tab.click();
+    expect(code.innerHTML).toContain("--shiki-dark");
+    expect(code.textContent).toMatch(/\b(?:vadivam)?sun\b/i);
+    expect(code.textContent).not.toMatch(/ComponentName|__/);
+    document.querySelector('[data-copy="code"]').click();
+    await eventually(() =>
+      expect(copy).toHaveBeenLastCalledWith(code.textContent),
+    );
+  }
   document.querySelector('[data-tab="vue"]').click();
-  const code = document.querySelector("[data-card-code]").textContent;
-  expect(code).toContain('from "vadivam-vue"');
-
-  document.querySelector('[data-copy="code"]').click();
-  await eventually(() => expect(copy).toHaveBeenLastCalledWith(code));
+  expect(code.textContent).toBe(
+    'import { Sun } from "vadivam-vue";\n\n<Sun :size="24" />',
+  );
   document.querySelector('[data-copy="svg"]').click();
   await eventually(() =>
     expect(copy).toHaveBeenLastCalledWith(iconsByName.sun.svg),

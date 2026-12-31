@@ -1,9 +1,12 @@
 ---
 import { iconsByName } from "vadivam/manifest";
-import { cardSnippet, cardTabs, shownTags } from "./card-snippet";
+import { fillSnippet, shownTags } from "./card-snippet";
+import { cardTabs, cardTemplates } from "./card-templates";
 import CardTabs from "./CardTabs.astro";
 import Glyph from "./Glyph.astro";
+import { packStyles } from "./packed-styles";
 import { iconFilePath, iconPagePath } from "./site";
+import { serializeForScript } from "./snippet-templates";
 import { iconTint } from "./tints";
 import VIcon from "./VIcon.astro";
 
@@ -14,36 +17,28 @@ interface Props {
 }
 
 const { name, detailed = false } = Astro.props;
+const templates = await cardTemplates();
 ---
 
 <div class="icon-card-slot">
-  <aside class="icon-card" id="iconCard" aria-label="Picked icon" data-detailed={detailed} style={`--tint:var(--deep-${iconTint(name, "")})`}>
-    {detailed ? (
-      <div class="icon-card-preview" aria-hidden="true">
-        <Glyph name={name} size={120} class="icon-card-drawing" />
-        <div>
-          {[32, 24, 16].map((size) => <span><Glyph name={name} size={size} class="icon-card-drawing" />{size}</span>)}
-        </div>
-      </div>
-    ) : (
-      <Fragment>
-        <CardTabs />
-        <Glyph name={name} size={200} class="icon-card-drawing" />
-      </Fragment>
-    )}
+  <aside class="icon-card" id="iconCard" aria-label="Picked icon" data-detailed={detailed ? "" : undefined} style={`--tint:var(--deep-${iconTint(name, "")})`}>
     <div class="icon-card-title">
-      <h2 aria-live="polite"><a href={iconPagePath(name)} data-card-page><span data-card-name>{name}</span><VIcon name="arrow-up-right" size={18} /></a></h2>
+      <h2 aria-live="polite"><a href={iconPagePath(name)} data-card-page><span data-card-name>{name}</span><VIcon name="arrow-up-right" size={20} /></a></h2>
       {detailed && (
         <Fragment>
-          <button type="button" data-copy="name" aria-label="Copy name" title="Copy name"><VIcon name="copy" size={18} /></button>
-          <a href={iconFilePath(name)} download data-card-download aria-label="Download SVG" title="Download SVG"><VIcon name="download" size={18} /></a>
+          <button type="button" data-copy="name" aria-label="Copy name" title="Copy name"><VIcon name="copy" size={20} /></button>
+          <a href={iconFilePath(name)} download data-card-download aria-label="Download SVG" title="Download SVG"><VIcon name="download" size={20} /></a>
         </Fragment>
       )}
     </div>
-    {detailed && <CardTabs />}
-    <pre class="icon-card-code" data-card-code tabindex="0">{cardSnippet(cardTabs[0].id, name, "outline")}</pre>
+    <div class="icon-card-stage" aria-hidden="true">
+      <Glyph name={name} size={detailed ? 168 : 192} class="icon-card-drawing" />
+      {detailed && <div>{[48, 32, 24, 16].map((size) => <Glyph name={name} size={size} class="icon-card-drawing" />)}</div>}
+    </div>
+    <CardTabs />
+    <pre class="icon-card-code" tabindex="0"><code data-card-code set:html={fillSnippet(templates[cardTabs[0]!.id]!.outline, name)} /></pre>
     <div class="icon-card-copy">
-      <button type="button" data-copy="code">Copy code</button>
+      <button type="button" data-copy="code">Copy Code</button>
       <button type="button" data-copy="svg">Copy SVG</button>
     </div>
     {detailed && (
@@ -52,6 +47,7 @@ const { name, detailed = false } = Astro.props;
       </div>
     )}
     <button type="button" class="icon-card-close" aria-label="Close"><VIcon name="x" size={20} /></button>
+    <script is:inline type="application/json" data-card-templates set:html={serializeForScript(packStyles(templates))}></script>
   </aside>
 </div>
 
@@ -60,48 +56,23 @@ const { name, detailed = false } = Astro.props;
     position: relative;
     display: flex;
     flex-direction: column;
-    box-sizing: border-box;
-    border-radius: 24px;
+    gap: 16px;
+    border-radius: 28px;
     background: var(--tint);
-    padding: 24px;
+    padding: 14px;
     transition: background-color 0.35s ease;
   }
   .icon-card button {
-    flex: 1 1 0;
-    min-height: 48px;
     border: 0;
-    border-radius: 16px;
-    padding: 0 8px;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    white-space: nowrap;
+    padding: 0;
     cursor: pointer;
   }
-  .icon-card-tabs {
-    display: flex;
-    gap: 2px;
-  }
-  .icon-card-tabs button {
-    flex: 1 1 auto;
-    min-height: 44px;
-    border-radius: 999px;
-    padding: 0 14px;
-  }
-  .icon-card-tabs button[aria-pressed="true"],
-  .icon-card-copy button:first-child {
-    background: var(--color-accent);
-    color: var(--color-accent-foreground);
-  }
-  .icon-card > .icon-card-drawing {
-    width: 200px;
-    height: 200px;
-    margin: 44px auto;
-  }
+
   .icon-card-title {
     display: flex;
+    min-height: 44px;
     align-items: center;
-    gap: 4px;
-    margin-bottom: 10px;
+    padding-inline-start: 8px;
   }
   .icon-card-title > h2 {
     flex: 1;
@@ -121,157 +92,108 @@ const { name, detailed = false } = Astro.props;
   .icon-card-title > h2 > a:hover {
     text-decoration: underline;
   }
+  .icon-card-title > button,
+  .icon-card-title > h2 ~ a,
+  .icon-card > .icon-card-close {
+    display: grid;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 50%;
+    background: none;
+  }
+  .icon-card-title > button:hover,
+  .icon-card-title > h2 ~ a:hover,
+  .icon-card > .icon-card-close:hover,
+  .icon-card-tags > a:hover {
+    background: var(--button-on-tint);
+  }
+
+  .icon-card-stage {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+  }
+  .icon-card-stage > .icon-card-drawing {
+    --line: color-mix(in oklab, currentColor 9%, transparent);
+    --cell: calc(100% / 24);
+    aspect-ratio: 1;
+    height: auto;
+    background:
+      repeating-linear-gradient(var(--line) 0 1px, transparent 1px var(--cell)),
+      repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--cell));
+    box-shadow: inset -1px -1px var(--line);
+  }
+  .icon-card-stage > div {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+  }
+
+  .icon-card-tabs {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .icon-card-tabs button {
+    position: relative;
+    display: grid;
+    height: 40px;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--button-on-tint);
+  }
+  .icon-card-tabs button:hover {
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+  .icon-card-tabs button > * {
+    grid-area: 1 / 1;
+  }
+  .icon-card-tabs button[aria-pressed="true"] {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+
+  .icon-card-tabs button[aria-pressed="true"] > svg,
+  .icon-card-tabs button > span + svg {
+    fill: currentColor;
+  }
+
   .icon-card-code {
     margin: 0;
     min-width: 0;
     min-height: 6.8em;
     overflow-x: auto;
+    padding-inline: 8px 20px;
+    mask-image: linear-gradient(to left, transparent, #000 20px);
     scrollbar-width: none;
     font: var(--text-xs)/1.7 var(--font-mono);
   }
-  .icon-card-copy {
-    display: flex;
-    gap: 8px;
-    margin-top: 20px;
-  }
-  .icon-card-copy button:last-child {
-    background: var(--button-on-tint);
-  }
-  .icon-card > .icon-card-close {
-    display: none;
-  }
-  @media (width < 1160px) {
-    .icon-card {
-      display: grid;
-      grid-template-columns: 72px minmax(0, 1fr);
-      align-items: center;
-      gap: 12px 16px;
-      border-radius: 28px;
-      padding: 20px;
-    }
-    .icon-card > .icon-card-drawing {
-      width: 72px;
-      height: 72px;
-      margin: 0;
-    }
-    .icon-card-title {
-      margin: 0;
-    }
-    .icon-card-tabs,
-    .icon-card-code,
-    .icon-card-copy {
-      grid-column: 1 / -1;
-    }
-    .icon-card-tabs button {
-      padding: 0 8px;
-    }
-    .icon-card-copy {
-      margin-top: 4px;
-    }
-    .icon-card[data-floating] {
-      position: fixed;
-      inset: auto 12px 12px;
-      z-index: 40;
-      max-width: 480px;
-      margin-inline: auto;
-      box-shadow: 0 12px 48px rgb(0 0 0 / 0.28);
-    }
-    .icon-card[data-floating] .icon-card-code {
-      display: none;
-    }
-    .icon-card[data-floating] .icon-card-title {
-      padding-inline-end: 48px;
-    }
-    .icon-card[data-floating] > .icon-card-close {
-      position: absolute;
-      top: 88px;
-      right: 14px;
-      display: grid;
-      width: 44px;
-      min-height: 44px;
-      place-items: center;
-      border-radius: 50%;
-      background: none;
-    }
+  .icon-card-code span {
+    color: light-dark(var(--shiki-light), var(--shiki-dark));
   }
 
-  .icon-card[data-detailed] {
-    display: flex;
-    align-items: stretch;
-    gap: 12px;
-    padding: 14px;
+  .icon-card-copy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
-  .icon-card[data-detailed] > .icon-card-title,
-  .icon-card[data-detailed] > .icon-card-copy {
-    margin: 0;
-  }
-  .icon-card-preview {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-radius: 16px;
+  .icon-card-copy button {
+    min-height: 48px;
+    border-radius: 14px;
     background: var(--button-on-tint);
-    padding: 20px 20px 20px 28px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
   }
-  .icon-card-preview > .icon-card-drawing {
-    --line: color-mix(in oklab, currentColor 9%, transparent);
-    margin: 0;
-    background:
-      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 5px 5px,
-      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 5px 5px;
-    box-shadow: inset -1px -1px var(--line);
+  .icon-card-copy button:first-child {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
   }
-  .icon-card-preview > div {
-    display: grid;
-    gap: 14px;
-  }
-  .icon-card-preview span {
-    display: grid;
-    grid-template-columns: 32px 2ch;
-    align-items: center;
-    justify-items: center;
-    gap: 10px;
-    color: var(--color-muted-foreground);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-  }
-  .icon-card-preview span > .icon-card-drawing {
-    color: var(--color-foreground);
-  }
-  .icon-card[data-detailed] > .icon-card-title {
-    padding-inline-start: 6px;
-  }
-  .icon-card[data-detailed] > .icon-card-title > h2 {
-    font-size: var(--text-lg);
-  }
-  .icon-card-title > button,
-  .icon-card-title > h2 ~ a {
-    display: grid;
-    flex: none;
-    width: 40px;
-    min-height: 40px;
-    place-items: center;
-    border-radius: 50%;
-    padding: 0;
-  }
-  .icon-card-title > button {
-    background: none;
-  }
-  .icon-card-title > button:hover,
-  .icon-card-title > h2 ~ a:hover,
-  .icon-card-tags > a:hover {
-    background: var(--button-on-tint);
-  }
-  .icon-card[data-detailed] .icon-card-tabs button {
-    min-height: 36px;
-    padding: 0 8px;
-  }
-  .icon-card[data-detailed] .icon-card-code {
-    padding-inline: 6px;
-  }
-  .icon-card[data-detailed] .icon-card-copy button {
-    min-height: 44px;
-  }
+
   .icon-card-tags {
     display: flex;
     flex-wrap: wrap;
@@ -287,19 +209,72 @@ const { name, detailed = false } = Astro.props;
     font-size: var(--text-xs);
     text-decoration: none;
   }
+
+  .icon-card:not([data-floating]) > .icon-card-close {
+    display: none;
+  }
   @media (width < 1160px) {
     .icon-card[data-detailed]:not([data-floating]) {
       display: none;
     }
-    .icon-card[data-detailed] > .icon-card-preview,
-    .icon-card[data-detailed] > .icon-card-tags {
+    .icon-card:not([data-floating]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+      grid-template-rows: auto auto 1fr auto;
+      gap: 14px 28px;
+    }
+    .icon-card:not([data-floating]) > .icon-card-stage {
+      grid-area: 1 / 1 / -1 / 1;
+    }
+    .icon-card:not([data-floating]) > :not(.icon-card-stage) {
+      grid-column: 2;
+    }
+
+    .icon-card[data-floating] {
+      position: fixed;
+      inset: auto 12px 12px;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 12px 8px;
+      max-width: 480px;
+      margin-inline: auto;
+      box-shadow: 0 12px 48px rgb(0 0 0 / 0.28);
+    }
+    .icon-card[data-floating] > .icon-card-stage {
+      grid-area: 1 / 1;
+    }
+    .icon-card[data-floating] > .icon-card-title {
+      grid-area: 1 / 2;
+    }
+    .icon-card[data-floating] > .icon-card-close {
+      grid-area: 1 / 3;
+    }
+    .icon-card[data-floating] > :is(.icon-card-tabs, .icon-card-copy) {
+      grid-column: 1 / -1;
+    }
+    .icon-card[data-floating] > :is(.icon-card-code, .icon-card-tags),
+    .icon-card[data-floating] > .icon-card-stage > div {
       display: none;
     }
-    .icon-card[data-detailed] > .icon-card-close {
-      top: 12px;
+    .icon-card[data-floating] > .icon-card-stage > .icon-card-drawing {
+      width: 48px;
+      background: none;
+      box-shadow: none;
     }
-    .icon-card[data-detailed] button {
-      min-height: 44px;
+  }
+  @media (width < 40rem) {
+    .icon-card:not([data-floating]) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+    .icon-card:not([data-floating]) > .icon-card-stage,
+    .icon-card:not([data-floating]) > :not(.icon-card-stage) {
+      grid-area: auto;
+    }
+    .icon-card:not([data-floating]) > .icon-card-stage > .icon-card-drawing {
+      width: 168px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

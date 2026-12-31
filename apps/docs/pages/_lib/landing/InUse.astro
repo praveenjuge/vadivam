@@ -1,5 +1,6 @@
 ---
 import Glyph from "../Glyph.astro";
+import StyleSwitch from "../StyleSwitch.astro";
 
 const settings = [
   { icon: "bell", label: "Notifications", value: "On" },
@@ -28,7 +29,7 @@ const hours = [
     <h2 class="title-section" id="inUseTitle">Start using it<br /><em>in your UI.</em></h2>
     <div>
       <p>Drop them into menus, players, controls and cards. Every icon comes in outline and solid, so flip the switch to try both.</p>
-      <button type="button" role="switch" aria-checked="false" aria-label="Solid icons" data-flip><span class="knob"></span><span data-flip-name>Outline</span></button>
+      <StyleSwitch id="landingStyle" />
     </div>
   </div>
   <div class="examples" aria-hidden="true">
@@ -69,7 +70,7 @@ const hours = [
 <style>
   .in-use {
     background: light-dark(var(--yellow), #322a07);
-    padding: clamp(48px, 6vw, 88px) var(--page-inset) 0;
+    padding: clamp(48px, 6vw, 88px) var(--page-inset);
   }
   p,
   b,
@@ -103,37 +104,6 @@ const hours = [
     font-size: var(--text-lg);
     text-wrap: pretty;
   }
-  [data-flip] {
-    display: inline-flex;
-    min-height: 52px;
-    align-items: center;
-    gap: 14px;
-    border: 0;
-    border-radius: 26px;
-    background: var(--code-box);
-    color: var(--code-foreground);
-    padding: 0 22px 0 8px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .knob {
-    width: 60px;
-    border-radius: 18px;
-    background: light-dark(#5c677a, #4b5362);
-    padding: 4px;
-  }
-  .knob::before {
-    content: "";
-    display: block;
-    width: 28px;
-    height: 28px;
-    border-radius: 14px;
-    background: var(--yellow);
-    transition: translate 0.18s ease-out;
-  }
-  [aria-checked="true"] > .knob::before {
-    translate: 24px;
-  }
   .examples {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
@@ -142,7 +112,7 @@ const hours = [
     margin-top: 56px;
   }
   .examples > div {
-    border-radius: 30px 30px 0 0;
+    border-radius: 30px;
     background: var(--card);
     padding: 22px;
   }
@@ -264,14 +234,6 @@ const hours = [
     border-radius: 20px;
     background: light-dark(#ffffff, #2b4a63);
     padding: 14px 0;
-  }
-  @media (width < 40rem) {
-    .in-use {
-      padding-bottom: 48px;
-    }
-    .examples > div {
-      border-radius: 30px;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     .knob::before {

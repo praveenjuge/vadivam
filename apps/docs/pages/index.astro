@@ -1,24 +1,22 @@
 ---
 import PageLayout from "blume/components/layout/PageLayout.astro";
 import data from "blume:data";
-import { categories, icons } from "vadivam/manifest";
+import { icons } from "vadivam/manifest";
 import { installCommand } from "../../../scripts/snippets.mjs";
-import { iconDataFiles } from "../../../scripts/web-data.mjs";
 import pkg from "../../../package.json";
 import { iconLastmods } from "../scripts/icon-lastmods.mjs";
 import Glyph from "./_lib/Glyph.astro";
 import IconCard from "./_lib/IconCard.astro";
-import IconSearch from "./_lib/IconSearch.astro";
 import InUse from "./_lib/landing/InUse.astro";
 import Kolam from "./_lib/landing/Kolam.astro";
 import SiteFooter from "./_lib/SiteFooter.astro";
 import Tools from "./_lib/landing/Tools.astro";
 import VIcon from "./_lib/VIcon.astro";
 import { shelves } from "./_lib/landing/shelves";
+import { iconPagePath } from "./_lib/site";
 
 const { config } = data;
 const iconCount = icons.length.toLocaleString("en-US");
-const { searchIndex } = iconDataFiles(icons, categories);
 const install = installCommand("react");
 
 const site = config.site?.replace(/\/$/, "");
@@ -99,7 +97,7 @@ const structuredData = site
               {iconCount} free, open source icons, each in outline and solid. Pixel-perfect at 24px, and ready for React, Vue, Svelte, Flutter and more.
             </p>
             <div class="hero-actions">
-              <a class="pill pill-yellow" id="findIcon" href="/icons"><VIcon name="search" size={20} />Find an icon</a>
+              <a class="pill pill-yellow" href="/icons"><VIcon name="search" size={20} />Find an icon</a>
               <button class="pill hero-install" type="button" data-copy-text={install} data-copied="Copied to clipboard"><VIcon name="copy" size={18} /><span data-label aria-live="polite">{install}</span></button>
             </div>
           </div>
@@ -109,31 +107,24 @@ const structuredData = site
     </section>
 
     <section class="shelf-section" id="icons" aria-label="Icons">
-      <IconSearch count={iconCount} index={`/${searchIndex.path}`} />
-      <p class="sr-only" id="resultCount" aria-live="polite"></p>
       <div class="shelf-layout">
         <div class="min-w-0">
-          <div id="shelves">
-            {shelves.map(({ title, names }) => (
-              <div class="shelf">
-                <h2>{title}</h2>
-                <div class="icon-tiles">
-                  {names.map((name) => (
-                    <a href={`/icons/${name}`} aria-label={name} title={name} aria-current={name === "sun" ? "true" : undefined} data-astro-prefetch="false"><Glyph name={name} flips /></a>
-                  ))}
-                </div>
+          {shelves.map(({ title, names }, row) => (
+            <div class="shelf">
+              <h2>{title}</h2>
+              <div class="icon-tiles">
+                {names.map((name, column) => {
+                  const style = (row + column) % 2 ? "solid" : "outline";
+                  return <a href={iconPagePath(name, style)} aria-label={name} title={name} aria-current={name === "sun" ? "true" : undefined} data-astro-prefetch="false"><Glyph name={name} solid={style === "solid"} /></a>;
+                })}
               </div>
-            ))}
-          </div>
-          <div class="shelf-results" id="shelfResults" hidden><div class="icon-tiles"></div></div>
-          <p class="mt-7 text-lg" id="noResults" hidden>
-            No match yet. Try a broader word, or <a class="underline" href="https://github.com/praveenjuge/vadivam/issues/new/choose">ask for the icon on GitHub</a>.
-          </p>
+            </div>
+          ))}
         </div>
         <IconCard name="sun" />
       </div>
       <p class="mt-10 flex justify-center">
-        <a class="pill pill-yellow pill-large pill-wide" id="browseAll" href="/icons"><span data-label>Browse all {iconCount} icons</span><VIcon name="arrow-right" size={22} /></a>
+        <a class="pill pill-yellow pill-large pill-wide" href="/icons">Browse all {iconCount} icons<VIcon name="arrow-right" size={22} /></a>
       </p>
     </section>
 
@@ -202,9 +193,8 @@ const structuredData = site
   }
   .shelf-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 336px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     gap: 40px;
-    margin-top: 20px;
   }
   .shelf {
     display: flex;
@@ -228,15 +218,9 @@ const structuredData = site
     flex: 999 1 280px;
     min-width: 0;
   }
-  .shelf-results {
-    padding-top: 10px;
-  }
   .shelf-section :global(.icon-card-slot) {
     display: grid;
     margin-top: 10px;
-  }
-  .shelf-section :global(.icon-card-drawing) {
-    margin: auto;
   }
   @media (width < 1160px) {
     .shelf-layout {
@@ -245,9 +229,6 @@ const structuredData = site
     }
     .shelf-section :global(.icon-card-slot) {
       order: -1;
-      margin: 0;
-    }
-    .shelf-section :global(.icon-card-drawing) {
       margin: 0;
     }
   }

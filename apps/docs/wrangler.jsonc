@@ -6,10 +6,8 @@
   "preview_urls": false,
   "assets": {
     "html_handling": "drop-trailing-slash",
-    // Blume routes everything through its Worker; the shadcn registry and
-    // the homepage's icon data are static JSON, so keep them on the asset
-    // layer where public/_headers (CORS, caching) applies.
-    "run_worker_first": ["/*", "!/r/*", "!/icon-data/*"],
+    // Don't set run_worker_first here. It would send dev requests to workerd,
+    // which can't render the pages. The build adds it in docs-worker.mjs.
   },
   "routes": [
     {

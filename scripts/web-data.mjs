@@ -18,12 +18,12 @@ export function countByCategory(icons) {
   return counts;
 }
 
-const pathsByName = (icons, nodeOf) =>
+const solidPaths = (icons) =>
   Object.fromEntries(
-    icons.map((icon) => [
-      icon.name,
-      nodeOf(icon).map(([, attributes]) => attributes.d),
-    ]),
+    icons.map(({ name, solid }) => {
+      if (!solid) throw new Error(`${name} has no solid twin`);
+      return [name, solid.iconNode.map(([, attributes]) => attributes.d)];
+    }),
   );
 
 export function iconDataFiles(icons, categories) {
@@ -36,17 +36,7 @@ export function iconDataFiles(icons, categories) {
       );
       return {
         icons: members,
-        outline: hashedFile(
-          `outline-${index}`,
-          pathsByName(members, ({ iconNode }) => iconNode),
-        ),
-        solid: hashedFile(
-          `solid-${index}`,
-          pathsByName(members, ({ name, solid }) => {
-            if (!solid) throw new Error(`${name} has no solid twin`);
-            return solid.iconNode;
-          }),
-        ),
+        solid: hashedFile(`solid-${index}`, solidPaths(members)),
       };
     },
   );
@@ -55,21 +45,14 @@ export function iconDataFiles(icons, categories) {
     categories: Object.fromEntries(
       categories.map(({ id, title }) => [id, title]),
     ),
-    chunks: chunks.map(({ outline, solid }) => ({
-      outline: `/${outline.path}`,
-      solid: `/${solid.path}`,
-    })),
     // The rarest category comes first, as it says the most about the icon.
-    icons: chunks.flatMap(({ icons: members }, index) =>
-      members.map((icon) => [
-        icon.name,
-        icon.tags,
-        icon.categories
-          .toSorted((left, right) => counts.get(left) - counts.get(right))
-          .join(" "),
-        index,
-      ]),
-    ),
+    icons: icons.map((icon) => [
+      icon.name,
+      icon.tags,
+      icon.categories
+        .toSorted((left, right) => counts.get(left) - counts.get(right))
+        .join(" "),
+    ]),
   });
   return { searchIndex, chunks };
 }

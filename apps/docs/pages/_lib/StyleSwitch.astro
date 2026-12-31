@@ -1,0 +1,53 @@
+---
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<button class="style-switch" type="button" role="switch" aria-checked="false" aria-label="Solid icons" id={id}><span class="knob"></span><span data-switch-label>Outline</span></button>
+
+<style is:global>
+  .style-switch {
+    display: inline-flex;
+    min-height: 52px;
+    align-items: center;
+    gap: 14px;
+    border: 0;
+    border-radius: 26px;
+    background: var(--code-box);
+    color: var(--code-foreground);
+    padding: 0 22px 0 8px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .style-switch > .knob {
+    width: 60px;
+    flex: none;
+    border-radius: 18px;
+    background: light-dark(#5c677a, #4b5362);
+    padding: 4px;
+  }
+  .style-switch > .knob::before {
+    content: "";
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: var(--yellow);
+    transition: translate 0.18s ease-out;
+  }
+  .style-switch[aria-checked="true"] > .knob::before {
+    translate: 24px;
+  }
+  .style-switch > [data-switch-label] {
+    min-width: 3.4em;
+    text-align: start;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .style-switch > .knob::before {
+      transition: none;
+    }
+  }
+</style>

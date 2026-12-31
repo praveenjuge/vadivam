@@ -28,8 +28,7 @@ export async function buildWebAssets(iconsByStyle) {
     })),
     iconCategories,
   );
-  const files = chunks.flatMap(({ outline, solid }) => [outline, solid]);
-  for (const file of [searchIndex, ...files]) {
+  for (const file of [searchIndex, ...chunks.map(({ solid }) => solid)]) {
     await Bun.write(path.join(docsPublicDirectory, file.path), file.contents);
   }
 }
