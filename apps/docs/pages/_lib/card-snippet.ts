@@ -10,6 +10,8 @@ export const cardTabs = [
   { id: "html", label: "HTML" },
 ];
 
+export const shownTags = 8;
+
 /** Shorter than the full component file on the icon's page, so every tab fits the card. */
 export function cardSnippet(tab: string, name: string, style: IconStyle) {
   if (tab === "html") {

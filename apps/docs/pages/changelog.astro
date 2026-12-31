@@ -4,6 +4,8 @@ import PageLayout from "blume/components/layout/PageLayout.astro";
 import data from "blume:data";
 import { iconsByName } from "vadivam/manifest";
 import { repositoryUrl } from "../../../scripts/packages.mjs";
+import BrandLogo from "./_lib/BrandLogo.astro";
+import FigmaLogo from "./_lib/FigmaLogo.astro";
 import Glyph from "./_lib/Glyph.astro";
 import SiteFooter from "./_lib/SiteFooter.astro";
 import VIcon from "./_lib/VIcon.astro";
@@ -14,9 +16,8 @@ export const prerender = true;
 const { config } = data;
 const { description } = data.ui.changelog;
 
-const featuredCount = 3;
 const pictureSize = 12;
-const pictureTints = ["peach", "butter", "sky"];
+const pictureTints = ["peach", "butter", "sky", "leaf", "lilac", "sand", "sea", "pink"];
 
 const paths = new Map(
   data.routes.filter(({ collection }) => collection === "staged").map(({ entryId, path }) => [entryId, path]),
@@ -41,6 +42,7 @@ const releases = entries
     };
   })
   .sort((left, right) => right.date.getTime() - left.date.getTime());
+const pictured = releases.filter(({ icons, logos }) => icons.length > 0 || logos.length > 0);
 const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOString().slice(0, 7))).map((list) => ({
   month: month.format(list![0]!.date),
   year: list![0]!.date.getUTCFullYear(),
@@ -71,7 +73,7 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
     <header class="glow">
       <div class="glow-body">
         <h1 class="title-page">What’s <em>new.</em></h1>
-        <p class="mt-6 max-w-[46ch] text-[1.1875rem] text-pretty">New icons, redrawn icons and package updates, release by release.</p>
+        <p class="mt-5 max-w-[46ch] text-lg text-pretty">New icons, redrawn icons and package updates, release by release.</p>
       </div>
     </header>
 
@@ -81,19 +83,21 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
           <h2 class="title-small">{group.month} <em>{group.year}</em></h2>
           <div>
             {group.releases.map((release) => {
-              const place = releases.indexOf(release);
-              return place < featuredCount ? (
+              const place = pictured.indexOf(release);
+              return place >= 0 ? (
                 <a class="featured" href={release.href}>
-                  <div class="picture" style={`background:var(--pastel-${pictureTints[place]})`} aria-hidden="true">
+                  <div class="picture" style={`background:var(--pastel-${pictureTints[place % pictureTints.length]})`} aria-hidden="true">
                     {release.icons.length > 0 ? (
                       <div>{release.icons.map((name) => <Glyph name={name} size={28} />)}</div>
                     ) : (
-                      <Glyph name="package" size={112} />
+                      <div class="logos">
+                        {release.logos.map((logo) => logo === "figma" ? <FigmaLogo size={48} /> : <BrandLogo name={logo} size={release.logos.length === 1 ? 104 : 48} />)}
+                      </div>
                     )}
                   </div>
                   <div>
                     <p><b>{release.version}</b> <time datetime={release.date.toISOString()}>{day.format(release.date)}</time></p>
-                    <h3>{release.title}</h3>
+                    <h3 class="title-item">{release.title}</h3>
                     {release.details && <p class="details">{release.details}</p>}
                   </div>
                 </a>
@@ -149,11 +153,7 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
     box-shadow: inset 0 0 0 2px var(--color-accent);
   }
   .featured h3 {
-    margin: 12px 0 10px;
-    font-size: 26px;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
+    margin: 10px 0 8px;
     text-wrap: balance;
   }
   .featured p {
@@ -165,7 +165,7 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
   }
   .picture {
     display: grid;
-    min-height: 236px;
+    min-height: 208px;
     place-content: center;
     border-radius: 22px;
     padding: 24px;
@@ -177,14 +177,22 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
     place-items: center;
     gap: 6px;
   }
+  .picture > .logos {
+    display: flex;
+    max-width: 260px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 24px 28px;
+  }
   b {
-    font-size: 15px;
+    font-size: var(--text-sm);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   time {
     color: var(--color-muted-foreground);
-    font-size: 15px;
+    font-size: var(--text-sm);
     white-space: nowrap;
   }
   .featured time {
@@ -192,7 +200,7 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
   }
   .release {
     display: grid;
-    min-height: 64px;
+    min-height: 56px;
     grid-template-columns: 76px minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px 20px;
@@ -204,9 +212,7 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
     border-color: var(--color-accent);
   }
   .release > span {
-    font-size: 18px;
     font-weight: 500;
-    letter-spacing: -0.015em;
     overflow-wrap: anywhere;
   }
   @media (width < 900px) {

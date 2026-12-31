@@ -73,7 +73,7 @@ const pageDescription = `${c} is a free, open-source 24px icon from Vadivam, out
 const chipClass =
   "rounded-full border border-border px-3 py-1 text-sm text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const tabClass =
-  "flex-none border-0 border-b-2 border-transparent bg-transparent px-0.5 py-3 text-[0.9375rem] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-selected:border-foreground aria-selected:text-foreground";
+  "flex-none border-0 border-b-2 border-transparent bg-transparent px-0.5 py-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-selected:border-foreground aria-selected:text-foreground";
 const segmentClass =
   "rounded-md border border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-pressed:border-border aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs";
 const sectionClass = "title-small";
@@ -243,7 +243,7 @@ const structuredData = site
         </div>
 
         {lucide && (
-          <p class="compare-note m-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pb-3 text-[0.68rem]" data-size-layer="lucide">
+          <p class="compare-note m-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pb-3 text-xs" data-size-layer="lucide">
             <span>
               Lucide {lucideVersion} © Lucide Contributors, <a class="text-inherit hover:underline" href="https://github.com/lucide-icons/lucide/blob/main/LICENSE">ISC</a>. Same name, grid, and stroke, so swapping keeps your layout.
             </span>
@@ -348,7 +348,7 @@ const structuredData = site
               <div class="snippet-panel relative min-w-0">
                 <div class="prose max-w-none" data-snippet={tab.id} set:html={snippetHtml(templates, tab.id, iconRef, iconDefaults)} />
                 <button
-                  class="absolute end-3 top-3 z-10 grid size-11 place-items-center rounded-full border-0 bg-[#3d4552] p-0 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  class="absolute end-3 top-3 z-10 grid size-11 place-items-center rounded-full border-0 bg-(--code-button) p-0 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   type="button"
                   data-action="copy-snippet"
                   data-snippet-tab={tab.id}
@@ -599,7 +599,7 @@ const structuredData = site
         const button = document.createElement("button");
         button.type = "button";
         button.className =
-          "absolute end-2 top-2 inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[0.68rem] opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group-hover:opacity-100";
+          "absolute end-2 top-2 inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-xs opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group-hover:opacity-100";
         button.dataset.action = "copy-code";
         button.dataset.copy = code.textContent ?? "";
         button.setAttribute("aria-label", "Copy code");
@@ -661,7 +661,7 @@ const structuredData = site
     max-width: 100%;
     overflow: hidden;
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.65rem;
+    font-size: var(--text-xs);
     line-height: 1rem;
     color: var(--color-muted-foreground);
     text-overflow: ellipsis;
@@ -697,7 +697,7 @@ const structuredData = site
   #iconDetail .compare-label {
     position: absolute;
     top: -1.5rem;
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     line-height: 1rem;
     opacity: 0.6;
   }
@@ -784,13 +784,13 @@ const structuredData = site
   }
 
   #iconDetail .size-strip-label {
-    font-size: 0.68rem;
+    font-size: var(--text-xs);
     opacity: 0.6;
   }
 
   #iconDetail .size-strip-size {
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.65rem;
+    font-size: var(--text-xs);
     text-align: center;
     opacity: 0.5;
   }
@@ -804,7 +804,7 @@ const structuredData = site
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 0.78rem;
+    font-size: var(--text-xs);
   }
 
   #iconDetail .snippet-panel pre.astro-code > code {

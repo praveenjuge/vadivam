@@ -1,32 +1,56 @@
 ---
 import { iconsByName } from "vadivam/manifest";
-import { cardSnippet, cardTabs } from "./card-snippet";
+import { cardSnippet, cardTabs, shownTags } from "./card-snippet";
+import CardTabs from "./CardTabs.astro";
 import Glyph from "./Glyph.astro";
-import { iconPagePath } from "./site";
+import { iconFilePath, iconPagePath } from "./site";
 import { iconTint } from "./tints";
 import VIcon from "./VIcon.astro";
 
 interface Props {
   name: keyof typeof iconsByName;
+  /** Adds real sizes, a download, and tags, and floats over the page on small screens. */
+  detailed?: boolean;
 }
 
-const { name } = Astro.props;
+const { name, detailed = false } = Astro.props;
 ---
 
 <div class="icon-card-slot">
-  <aside class="icon-card" id="iconCard" aria-label="Picked icon" style={`--tint:var(--deep-${iconTint(name, "")})`}>
-    <div class="icon-card-tabs" role="group" aria-label="Framework">
-      {cardTabs.map((tab, index) => (
-        <button type="button" data-tab={tab.id} aria-pressed={index === 0 ? "true" : "false"}>{tab.label}</button>
-      ))}
+  <aside class="icon-card" id="iconCard" aria-label="Picked icon" data-detailed={detailed} style={`--tint:var(--deep-${iconTint(name, "")})`}>
+    {detailed ? (
+      <div class="icon-card-preview" aria-hidden="true">
+        <Glyph name={name} size={120} class="icon-card-drawing" />
+        <div>
+          {[32, 24, 16].map((size) => <span><Glyph name={name} size={size} class="icon-card-drawing" />{size}</span>)}
+        </div>
+      </div>
+    ) : (
+      <Fragment>
+        <CardTabs />
+        <Glyph name={name} size={200} class="icon-card-drawing" />
+      </Fragment>
+    )}
+    <div class="icon-card-title">
+      <h2 aria-live="polite"><a href={iconPagePath(name)} data-card-page><span data-card-name>{name}</span><VIcon name="arrow-up-right" size={18} /></a></h2>
+      {detailed && (
+        <Fragment>
+          <button type="button" data-copy="name" aria-label="Copy name" title="Copy name"><VIcon name="copy" size={18} /></button>
+          <a href={iconFilePath(name)} download data-card-download aria-label="Download SVG" title="Download SVG"><VIcon name="download" size={18} /></a>
+        </Fragment>
+      )}
     </div>
-    <Glyph name={name} size={200} class="icon-card-drawing" />
-    <h2 class="icon-card-name" aria-live="polite"><a href={iconPagePath(name)} data-card-page><span data-card-name>{name}</span><VIcon name="arrow-up-right" size={18} /></a></h2>
+    {detailed && <CardTabs />}
     <pre class="icon-card-code" data-card-code tabindex="0">{cardSnippet(cardTabs[0].id, name, "outline")}</pre>
     <div class="icon-card-copy">
       <button type="button" data-copy="code">Copy code</button>
       <button type="button" data-copy="svg">Copy SVG</button>
     </div>
+    {detailed && (
+      <div class="icon-card-tags" data-card-tags aria-label="Similar icons" role="group">
+        {iconsByName[name].tags.slice(0, shownTags).map((tag) => <a href={`/icons?q=${encodeURIComponent(tag)}`}>{tag}</a>)}
+      </div>
+    )}
     <button type="button" class="icon-card-close" aria-label="Close"><VIcon name="x" size={20} /></button>
   </aside>
 </div>
@@ -48,7 +72,7 @@ const { name } = Astro.props;
     border: 0;
     border-radius: 16px;
     padding: 0 8px;
-    font-size: 15px;
+    font-size: var(--text-sm);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -68,28 +92,33 @@ const { name } = Astro.props;
     background: var(--color-accent);
     color: var(--color-accent-foreground);
   }
-  .icon-card-drawing {
+  .icon-card > .icon-card-drawing {
     width: 200px;
     height: 200px;
     margin: 44px auto;
   }
-  .icon-card-name {
+  .icon-card-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .icon-card-title > h2 {
+    flex: 1;
     min-width: 0;
-    margin: 0 0 10px;
-    font-size: 22px;
+    font-size: var(--text-xl);
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.025em;
     overflow-wrap: anywhere;
   }
-  .icon-card-name a {
+  .icon-card-title > h2 > a {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: inherit;
     text-decoration: none;
   }
-  .icon-card-name a:hover {
+  .icon-card-title > h2 > a:hover {
     text-decoration: underline;
   }
   .icon-card-code {
@@ -98,7 +127,7 @@ const { name } = Astro.props;
     min-height: 6.8em;
     overflow-x: auto;
     scrollbar-width: none;
-    font: 13px/1.7 var(--font-mono);
+    font: var(--text-xs)/1.7 var(--font-mono);
   }
   .icon-card-copy {
     display: flex;
@@ -108,7 +137,7 @@ const { name } = Astro.props;
   .icon-card-copy button:last-child {
     background: var(--button-on-tint);
   }
-  .icon-card .icon-card-close {
+  .icon-card > .icon-card-close {
     display: none;
   }
   @media (width < 1160px) {
@@ -120,12 +149,12 @@ const { name } = Astro.props;
       border-radius: 28px;
       padding: 20px;
     }
-    .icon-card-drawing {
+    .icon-card > .icon-card-drawing {
       width: 72px;
       height: 72px;
       margin: 0;
     }
-    .icon-card-name {
+    .icon-card-title {
       margin: 0;
     }
     .icon-card-tabs,
@@ -150,10 +179,10 @@ const { name } = Astro.props;
     .icon-card[data-floating] .icon-card-code {
       display: none;
     }
-    .icon-card[data-floating] .icon-card-name {
+    .icon-card[data-floating] .icon-card-title {
       padding-inline-end: 48px;
     }
-    .icon-card[data-floating] .icon-card-close {
+    .icon-card[data-floating] > .icon-card-close {
       position: absolute;
       top: 88px;
       right: 14px;
@@ -163,6 +192,114 @@ const { name } = Astro.props;
       place-items: center;
       border-radius: 50%;
       background: none;
+    }
+  }
+
+  .icon-card[data-detailed] {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+  .icon-card[data-detailed] > .icon-card-title,
+  .icon-card[data-detailed] > .icon-card-copy {
+    margin: 0;
+  }
+  .icon-card-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 16px;
+    background: var(--button-on-tint);
+    padding: 20px 20px 20px 28px;
+  }
+  .icon-card-preview > .icon-card-drawing {
+    --line: color-mix(in oklab, currentColor 9%, transparent);
+    margin: 0;
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 5px 5px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 5px 5px;
+    box-shadow: inset -1px -1px var(--line);
+  }
+  .icon-card-preview > div {
+    display: grid;
+    gap: 14px;
+  }
+  .icon-card-preview span {
+    display: grid;
+    grid-template-columns: 32px 2ch;
+    align-items: center;
+    justify-items: center;
+    gap: 10px;
+    color: var(--color-muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .icon-card-preview span > .icon-card-drawing {
+    color: var(--color-foreground);
+  }
+  .icon-card[data-detailed] > .icon-card-title {
+    padding-inline-start: 6px;
+  }
+  .icon-card[data-detailed] > .icon-card-title > h2 {
+    font-size: var(--text-lg);
+  }
+  .icon-card-title > button,
+  .icon-card-title > h2 ~ a {
+    display: grid;
+    flex: none;
+    width: 40px;
+    min-height: 40px;
+    place-items: center;
+    border-radius: 50%;
+    padding: 0;
+  }
+  .icon-card-title > button {
+    background: none;
+  }
+  .icon-card-title > button:hover,
+  .icon-card-title > h2 ~ a:hover,
+  .icon-card-tags > a:hover {
+    background: var(--button-on-tint);
+  }
+  .icon-card[data-detailed] .icon-card-tabs button {
+    min-height: 36px;
+    padding: 0 8px;
+  }
+  .icon-card[data-detailed] .icon-card-code {
+    padding-inline: 6px;
+  }
+  .icon-card[data-detailed] .icon-card-copy button {
+    min-height: 44px;
+  }
+  .icon-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .icon-card-tags:empty {
+    display: none;
+  }
+  .icon-card-tags > a {
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 18%, transparent);
+    padding: 4px 10px;
+    font-size: var(--text-xs);
+    text-decoration: none;
+  }
+  @media (width < 1160px) {
+    .icon-card[data-detailed]:not([data-floating]) {
+      display: none;
+    }
+    .icon-card[data-detailed] > .icon-card-preview,
+    .icon-card[data-detailed] > .icon-card-tags {
+      display: none;
+    }
+    .icon-card[data-detailed] > .icon-card-close {
+      top: 12px;
+    }
+    .icon-card[data-detailed] button {
+      min-height: 44px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

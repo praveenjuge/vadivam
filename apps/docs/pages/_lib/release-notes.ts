@@ -2,7 +2,32 @@ export interface ReleaseSummary {
   title: string;
   details: string;
   icons: string[];
+  logos: string[];
 }
+
+// Case matters: "Solid" is the framework, "solid" the icon style.
+const logoNames: [logo: string, name: RegExp][] = [
+  ["swift", /\bSwift(UI)?\b/],
+  ["react", /\bReact\b(?! Native)|vadivam-react\b(?!-)/i],
+  ["vue", /\bVue\b/],
+  ["svelte", /\bSvelte\b/],
+  ["solid", /\bSolid\b(?=,| and |$)/],
+  ["angular", /\bAngular\b/],
+  ["astro", /\bAstro\b/],
+  ["preact", /\bPreact\b/],
+  ["qwik", /\bQwik\b/],
+  ["lit", /\bLit\b/],
+  ["flutter", /\bFlutter\b/],
+  ["compose", /\bCompose\b/],
+  ["html", /<vadivam-icon>/],
+  ["figma", /\bFigma\b/],
+  ["lucide", /\bLucide\b/],
+  ["shadcn", /\bshadcn\b/],
+  ["mcp", /\bMCP\b/],
+  ["cloudflare", /\bCloudflare\b/],
+  ["npm", /\bnpm\b/],
+  ["bun", /\bBun\b/],
+];
 
 const maintenance = /^(chore|ci|build|test)(\([^)]*\))?: /;
 const prefix = /^[a-z]+(\([^)]*\))?: /;
@@ -10,6 +35,8 @@ const listed = 6;
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const plural = (count: number) => `${count} icon${count === 1 ? "" : "s"}`;
+
+export const releaseLogos = logoNames.map(([logo]) => logo);
 
 /** Reads a release's title and details from the notes that scripts/release-notes.mjs writes. */
 export function summarizeRelease(notes: string): ReleaseSummary {
@@ -50,10 +77,14 @@ export function summarizeRelease(notes: string): ReleaseSummary {
     counts.length > 0 && `${sentence(counts.join(", "))}: ${names}.`,
     ...others.map((title) => `${title}.`),
   ].filter((part) => part !== false);
+  const title =
+    headline ?? (sentence(counts.join(", ")) || "Package and docs updates");
   return {
-    title:
-      headline ?? (sentence(counts.join(", ")) || "Package and docs updates"),
+    title,
     details: parts.join(" "),
     icons,
+    logos: logoNames
+      .filter(([, name]) => name.test(title))
+      .map(([logo]) => logo),
   };
 }

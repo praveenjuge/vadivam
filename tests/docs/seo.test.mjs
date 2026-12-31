@@ -10,7 +10,7 @@ import {
   repoRoot as root,
 } from "../../apps/docs/scripts/paths.mjs";
 import { frameworks, siteUrl as site } from "../../scripts/packages.mjs";
-import { groupIcons } from "../../scripts/web-data.mjs";
+import { iconDataFiles } from "../../scripts/web-data.mjs";
 import { tagAttributes } from "../helpers.mjs";
 
 const dist = fromRoot(docsPaths.client);
@@ -92,7 +92,7 @@ describe("website SEO", () => {
     const ldIndex = html.indexOf('type="application/ld+json"');
     expect(ldIndex).toBeGreaterThan(-1);
     const ldEnd = html.indexOf("</script>", ldIndex) + "</script>".length;
-    expect(ldEnd).toBeLessThan(html.indexOf('class="icon-tiles"'));
+    expect(ldEnd).toBeLessThan(html.search(/class="[^"]*icon-tiles"/));
     expect(Buffer.byteLength(html.slice(0, ldEnd), "utf8")).toBeLessThan(
       64 * 1024,
     );
@@ -104,20 +104,20 @@ describe("website SEO", () => {
     expect(html).toContain(
       '<a href="/icons/activity" aria-label="activity" data-astro-prefetch="false"><svg viewBox="0 0 24 24"><path',
     );
-    const groups = groupIcons(icons, categories);
+    const { chunks } = iconDataFiles(icons, categories);
     const files = [
       ...html.matchAll(
-        /data-solid="\/(icon-data\/solid-[a-z-]+\.[0-9a-f]{10}\.json)"/g,
+        /data-solid="\/(icon-data\/solid-\d+\.[0-9a-f]{10}\.json)"/g,
       ),
     ].map(([, file]) => file);
-    expect(files).toHaveLength(groups.length);
+    expect(files).toHaveLength(chunks.length);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
     const paths = (iconNode) => iconNode.map(([, { d }]) => d);
     const drawings = (members, nodeOf) =>
       Object.fromEntries(
         members.map((icon) => [icon.name, paths(nodeOf(icon))]),
       );
-    for (const [index, { icons: members }] of groups.entries())
+    for (const [index, { icons: members }] of chunks.entries())
       expect(JSON.parse(await readDist(files[index]))).toEqual(
         drawings(members, ({ solid }) => solid.iconNode),
       );
@@ -139,14 +139,11 @@ describe("website SEO", () => {
       index.icons.find(([name]) => name === "arrow-right-to-line")[1],
     ).toContain("->|");
     expect(index.categories.arrows).toBe("Arrows");
-    expect(Object.keys(index.groups)).toEqual(groups.map(({ id }) => id));
-    for (const { id, icons: members } of groups) {
-      const { outline, solid } = index.groups[id];
-      expect(files).toContain(solid.slice(1));
-      expect(JSON.parse(await readDist(outline.slice(1)))).toEqual(
-        drawings(members, ({ iconNode }) => iconNode),
-      );
-    }
+    expect(index.chunks.map(({ solid }) => solid.slice(1))).toEqual(files);
+    for (const [place, { icons: members }] of chunks.entries())
+      expect(
+        JSON.parse(await readDist(index.chunks[place].outline.slice(1))),
+      ).toEqual(drawings(members, ({ iconNode }) => iconNode));
   });
 
   test("homepage stays within its size budget", async () => {

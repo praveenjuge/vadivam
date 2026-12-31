@@ -9,14 +9,10 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
   const search = document.querySelector<HTMLInputElement>("#iconSearch")!;
   const searchClear =
     document.querySelector<HTMLButtonElement>("#iconSearchClear")!;
-  const categoryList = document.querySelector<HTMLElement>("#iconCategories")!;
-  const categoryButtons = Array.from(
-    categoryList.querySelectorAll<HTMLButtonElement>("[data-category]"),
-  );
+  const categorySelect =
+    document.querySelector<HTMLSelectElement>("#iconCategory")!;
   const resultCount = document.querySelector<HTMLElement>("#resultCount")!;
   const results = document.querySelector<HTMLElement>("#iconResults")!;
-  const resultsTitle = document.querySelector<HTMLElement>("#resultsTitle")!;
-  const resultTiles = results.querySelector<HTMLElement>(".icon-tiles")!;
   const emptyState = document.querySelector<HTMLElement>("#emptyState")!;
   const emptyQuery = document.querySelector<HTMLElement>("#emptyQuery")!;
 
@@ -32,19 +28,6 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
       .catch(() => {
         indexPromise = null;
       }));
-
-  let category = "";
-  const categoryLabel = (id: string) =>
-    categoryButtons.find((button) => button.dataset.category === id)?.dataset
-      .title ?? "";
-  const setCategory = (id: string) => {
-    category = id;
-    for (const button of categoryButtons)
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.category === id),
-      );
-  };
 
   let matches: Entry[] | null = null;
   let renderedCount = 0;
@@ -63,7 +46,7 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
   const renderBatch = (size: number) => {
     if (!matches) return;
     const end = Math.min(matches.length, renderedCount + size);
-    resultTiles.append(...matches.slice(renderedCount, end).map(cloneOf));
+    results.append(...matches.slice(renderedCount, end).map(cloneOf));
     renderedCount = end;
     if (renderedCount < matches.length) {
       results.after(sentinel);
@@ -86,10 +69,11 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
   const applyFilter = () => {
     cancelAnimationFrame(filterFrame);
     filterFrame = requestAnimationFrame(() => {
+      const category = categorySelect.value;
       if (searchTerms(search.value).length === 0 && !category) {
         matches = null;
         results.hidden = true;
-        resultTiles.replaceChildren();
+        results.replaceChildren();
         sentinel.remove();
         grid.element.classList.remove("is-dormant");
         emptyState.hidden = true;
@@ -97,15 +81,14 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
       } else {
         matches = searchIcons(grid.entries, search.value, { category });
         grid.element.classList.add("is-dormant");
-        resultTiles.replaceChildren();
+        results.replaceChildren();
         renderedCount = 0;
         results.hidden = matches.length === 0;
-        resultsTitle.textContent = categoryLabel(category) || "Results";
         renderBatch(batchSize);
         emptyState.hidden = matches.length > 0;
         emptyQuery.textContent = [
           search.value.trim() && `“${search.value.trim()}”`,
-          category && `in ${categoryLabel(category)}`,
+          category && `in ${categorySelect.selectedOptions[0]!.dataset.title}`,
         ]
           .filter(Boolean)
           .join(" ");
@@ -120,27 +103,19 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
     applyFilter();
     setUrlParams({
       q: search.value.trim() || null,
-      category: category || null,
+      category: categorySelect.value || null,
     });
   };
 
   for (const eventName of ["focus", "pointerenter"]) {
     search.addEventListener(eventName, loadIndex, { once: true });
-    categoryList.addEventListener(eventName, loadIndex, {
-      capture: true,
-      once: true,
-    });
+    categorySelect.addEventListener(eventName, loadIndex, { once: true });
   }
   search.addEventListener("input", () => {
     filterNow();
     if (search.value) loadIndex()?.then(applyFilter);
   });
-  categoryList.addEventListener("click", (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLElement>(
-      "[data-category]",
-    );
-    if (!button) return;
-    setCategory(button.dataset.category ?? "");
+  categorySelect.addEventListener("change", () => {
     loadIndex()?.then(filterNow);
   });
   searchClear.addEventListener("click", () => {
@@ -150,7 +125,7 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
   });
   document.querySelector("#emptyReset")?.addEventListener("click", () => {
     search.value = "";
-    setCategory("");
+    categorySelect.value = "";
     filterNow();
     search.focus();
   });
@@ -177,9 +152,9 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
 
   const initial = new URLSearchParams(location.search);
   search.value = initial.get("q") ?? "";
-  const initialCategory = initial.get("category") ?? "";
-  if (categoryLabel(initialCategory)) setCategory(initialCategory);
-  if (search.value || category) {
+  categorySelect.value = initial.get("category") ?? "";
+  if (categorySelect.selectedIndex < 0) categorySelect.value = "";
+  if (search.value || categorySelect.value) {
     searchClear.hidden = search.value.length === 0;
     applyFilter();
     loadIndex()?.then(applyFilter);
@@ -187,6 +162,12 @@ export function createSearch(grid: Grid, signal: AbortSignal) {
 
   return {
     input: search,
+    loadIndex,
+    find(query: string) {
+      search.value = query;
+      categorySelect.value = "";
+      loadIndex()?.then(filterNow);
+    },
     shown: () => (matches ? matches.slice(0, renderedCount) : []),
     tileOf: (entry: Entry) => (matches ? cloneOf(entry) : entry.tile),
     onFilter(listener: () => void) {

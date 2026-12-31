@@ -1,8 +1,4 @@
-import {
-  styleIds,
-  styleOf,
-  type styles,
-} from "../../../../scripts/icon-styles.mjs";
+import { styleIds, styleOf, styles } from "../../../../scripts/icon-styles.mjs";
 
 export type IconStyle = keyof typeof styles;
 
@@ -67,6 +63,9 @@ export const iconPagePath = (name: string, style: IconStyle = defaultStyle) => {
   const param = styleParam(style);
   return `/icons/${encodeURIComponent(name)}${param ? `?style=${param}` : ""}`;
 };
+
+export const iconFilePath = (name: string, style: IconStyle = defaultStyle) =>
+  `/${styles[style].sourceDirectory}/${name}.svg`;
 
 export function statusLine(element: HTMLElement) {
   let timer: ReturnType<typeof setTimeout> | undefined;

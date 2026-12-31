@@ -25,7 +25,7 @@ export const prerender = true;
 >
   <main class="px-(--page-inset) pt-8 pb-28">
     <h1 class="title-page">{notFound.title}</h1>
-    <p class="mt-6 text-[1.1875rem] text-muted-foreground">{notFound.description}</p>
+    <p class="mt-6 text-lg text-muted-foreground">{notFound.description}</p>
     <a class="pill pill-yellow mt-8" href={withBase("/")}>{data.ui.notFound.home}</a>
     <nav class="mt-20 max-w-xl" aria-label="Recovery links">
       <h2 class="title-small">{notFound.suggestions}</h2>

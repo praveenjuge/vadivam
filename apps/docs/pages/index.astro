@@ -93,7 +93,7 @@ const structuredData = site
     <section class="hero glow">
       <div class="hero-body">
         <div class="hero-intro">
-          <h1>Vadivam means <em>shape.</em></h1>
+          <h1 class="title-hero">Vadivam means <em>shape.</em></h1>
           <div>
             <p>
               {iconCount} free, open source icons, each in outline and solid. Pixel-perfect at 24px, and ready for React, Vue, Svelte, Flutter and more.
@@ -178,12 +178,6 @@ const structuredData = site
     flex: 1 1 520px;
     min-width: 0;
     margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(60px, 10vw, 146px);
-    font-weight: 400;
-    line-height: 0.84;
-    letter-spacing: -0.05em;
-    text-wrap: balance;
   }
   .hero-intro > div {
     flex: 0 1 480px;
@@ -191,7 +185,7 @@ const structuredData = site
   .hero-intro p {
     margin: 0;
     color: var(--color-muted-foreground);
-    font-size: 19px;
+    font-size: var(--text-lg);
     text-wrap: pretty;
   }
   .hero-actions {
@@ -201,7 +195,7 @@ const structuredData = site
     margin-top: 20px;
   }
   .hero-install {
-    font: 14px var(--font-mono);
+    font: var(--text-sm) var(--font-mono);
   }
   .shelf-section {
     padding: clamp(56px, 11vh, 104px) var(--page-inset);
@@ -223,7 +217,7 @@ const structuredData = site
   .shelf > h2 {
     flex: 0 0 148px;
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-base);
     font-weight: 600;
     letter-spacing: -0.015em;
   }

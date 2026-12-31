@@ -5,11 +5,12 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { categories, icons } from "vadivam/manifest";
 import { pathIconSvg, styles, svgInner, svgPathData } from "../../../../scripts/icon-styles.mjs";
-import { iconDataFiles } from "../../../../scripts/web-data.mjs";
+import { countByCategory, iconDataFiles } from "../../../../scripts/web-data.mjs";
 import { iconLastmods } from "../../scripts/icon-lastmods.mjs";
 import IconCard from "../_lib/IconCard.astro";
 import IconSearch from "../_lib/IconSearch.astro";
 import SiteFooter from "../_lib/SiteFooter.astro";
+import VIcon from "../_lib/VIcon.astro";
 
 const { config } = data;
 
@@ -30,8 +31,14 @@ for (const name of searchExamples) {
 }
 const iconCount = icons.length.toLocaleString("en-US");
 
-const { searchIndex, groups } = iconDataFiles(icons, categories);
-for (const file of [searchIndex, ...groups.flatMap(({ outline, solid }) => [outline, solid])]) {
+const counts = countByCategory(icons);
+const categoryOptions = categories
+  .map(({ id, title }) => ({ id, title, count: counts.get(id) ?? 0 }))
+  .filter(({ count }) => count > 0)
+  .toSorted((left, right) => left.title.localeCompare(right.title));
+
+const { searchIndex, chunks } = iconDataFiles(icons, categories);
+for (const file of [searchIndex, ...chunks.flatMap(({ outline, solid }) => [outline, solid])]) {
   if (!existsSync(path.join(process.cwd(), "public", file.path))) {
     throw new Error(`public/${file.path} is missing. Run \`bun run icons:build\`.`);
   }
@@ -81,48 +88,44 @@ const structuredData = site
     <header class="glow">
       <div class="glow-body">
         <h1 class="title-page">Find the right <em>shape.</em></h1>
-        <p class="mt-6 mb-8 max-w-[52ch] text-[1.1875rem] text-pretty">
+        <p class="mt-5 max-w-[52ch] text-lg text-pretty">
           All {iconCount} icons, each in outline and solid. Pick one to copy it for your framework.
         </p>
-        <div class="max-w-[860px]" style="--field:var(--card);--field-height:60px;--field-size:18px">
-          <IconSearch count={iconCount} index={`/${searchIndex.path}`} examples={searchExamples} shortcut />
-        </div>
       </div>
     </header>
 
-    <div class="icon-layout">
-      <nav class="icon-categories" id="iconCategories" aria-label="Categories">
-        <button type="button" data-category="" aria-pressed="true">All icons<span>{iconCount}</span></button>
-        {groups.map(({ id, title: name, count }) => (
-          <button type="button" data-category={id} data-title={name} aria-pressed="false">{name}<span>{count}</span></button>
-        ))}
-      </nav>
+    <div class="icon-toolbar">
+      <IconSearch count={iconCount} index={`/${searchIndex.path}`} examples={searchExamples} shortcut>
+        <span class="icon-category">
+          <select id="iconCategory" aria-label="Category">
+            <option value="">All categories</option>
+            {categoryOptions.map(({ id, title: name, count }) => <option value={id} data-title={name}>{name} ({count})</option>)}
+          </select>
+          <VIcon name="chevron-down" size={18} />
+        </span>
+      </IconSearch>
+    </div>
 
+    <div class="icon-layout">
       <section class="min-w-0" aria-label="Icon library">
         <p class="sr-only" id="resultCount" aria-live="polite">{icons.length} icons</p>
         <div id="iconBrowser">
           <div id="iconGrid">
             {
-              groups.map(({ id, title: name, icons: members, solid }) => (
-                <div class="icon-group" data-category={id} data-solid={`/${solid.path}`} style={`--count:${members.length}`}>
-                  <h2>{name}</h2>
-                  <div class="icon-tiles">
-                    {members.map((icon: (typeof icons)[number]) => (
-                      <a href={`/icons/${icon.name}`} aria-label={icon.name} data-astro-prefetch="false"><svg viewBox="0 0 24 24" set:html={tilePaths.get(icon.name)} /></a>
-                    ))}
-                  </div>
+              chunks.map(({ icons: members, solid }) => (
+                <div class="icon-chunk icon-tiles" data-solid={`/${solid.path}`}>
+                  {members.map((icon: (typeof icons)[number]) => (
+                    <a href={`/icons/${icon.name}`} aria-label={icon.name} data-astro-prefetch="false"><svg viewBox="0 0 24 24" set:html={tilePaths.get(icon.name)} /></a>
+                  ))}
                 </div>
               ))
             }
           </div>
-          <div class="icon-group" id="iconResults" hidden>
-            <h2 id="resultsTitle">Results</h2>
-            <div class="icon-tiles"></div>
-          </div>
+          <div class="icon-tiles" id="iconResults" hidden></div>
         </div>
         <div id="emptyState" hidden>
           <h2 class="title-small">No match <em>yet.</em></h2>
-          <p class="mt-4 max-w-[46ch] text-[1.0625rem] text-muted-foreground">
+          <p class="mt-4 max-w-[46ch] text-muted-foreground">
             Nothing for <span id="emptyQuery"></span>. Try a broader word, or <a class="text-foreground underline" href="https://github.com/praveenjuge/vadivam/issues/new/choose">ask for the icon on GitHub</a>.
           </p>
           <button class="pill mt-6" type="button" id="emptyReset">Show all icons</button>
@@ -130,7 +133,7 @@ const structuredData = site
         <div class="icon-tooltip" id="iconTooltip" role="tooltip" hidden></div>
       </section>
 
-      <IconCard name="sun" />
+      <IconCard name="sun" detailed />
     </div>
   </main>
 
@@ -165,10 +168,10 @@ const structuredData = site
       const showPicked = async () => {
         const entry = picked;
         const { style } = grid;
-        if (!grid.paths(entry)) await grid.loadSolid(entry.group);
+        await Promise.all([search.loadIndex(), grid.paths(entry) ?? grid.loadSolid(entry.chunk)]);
         if (entry !== picked || style !== grid.style) return;
         const paths = grid.paths(entry);
-        if (paths) card.show({ name: entry.name, category: entry.group.dataset.category ?? "", paths, style });
+        if (paths) card.show({ name: entry.name, category: entry.categories[0] ?? "", tags: entry.tags, paths, style });
       };
       const mark = (entry: Entry, current: boolean) => {
         for (const tile of [entry.tile, entry.clone]) {
@@ -194,72 +197,91 @@ const structuredData = site
 
       const styleSwitch = createStyleSwitch(grid, search, () => picked);
       styleSwitch.onChange(() => showPicked());
-      search.onFilter(() => mark(picked, true));
+      search.onFilter(() => {
+        mark(picked, true);
+        if (browser.getBoundingClientRect().top < 0) browser.scrollIntoView();
+      });
+      document.querySelector("[data-card-tags]")!.addEventListener("click", (event) => {
+        const tag = (event.target as HTMLElement).closest("a");
+        if (!tag || !isPlainClick(event as MouseEvent)) return;
+        event.preventDefault();
+        search.find(tag.textContent ?? "");
+      });
       mark(picked, true);
-      showPicked();
+      if (picked.name === linked) showPicked();
       if (styleFromUrl() === "solid") styleSwitch.setStyle("solid", { updateUrl: false });
     });
   </script>
 </PageLayout>
 
 <style is:global>
-  .icon-layout {
-    display: grid;
-    grid-template-columns: 196px minmax(0, 1fr) 336px;
-    align-items: start;
-    gap: 44px;
-    padding: clamp(48px, 6vw, 80px) var(--page-inset) clamp(72px, 8vw, 120px);
-  }
-  .icon-categories {
+  .icon-toolbar {
     position: sticky;
-    top: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-height: calc(100vh - 24px);
-    margin-inline-start: -14px;
-    padding: 2px;
-    overflow: auto;
-    scrollbar-width: none;
+    top: 0;
+    z-index: 20;
+    background: var(--color-background);
+    padding: 12px var(--page-inset);
   }
-  .icon-categories button {
+  .icon-category {
+    position: relative;
     display: flex;
-    flex: none;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
+  }
+  .icon-category > select {
+    width: 100%;
+    height: 52px;
+    appearance: none;
     border: 0;
-    border-radius: 22px;
-    background: none;
-    padding: 0 14px;
-    font-size: 16px;
-    text-align: start;
-    white-space: nowrap;
+    border-radius: 999px;
+    background: var(--soft);
+    padding-inline: 22px 46px;
+    font-weight: 500;
+    text-overflow: ellipsis;
     cursor: pointer;
   }
-  .icon-categories button:hover {
-    box-shadow: inset 0 0 0 2px var(--color-border);
+  .icon-category > span {
+    position: absolute;
+    right: 18px;
+    pointer-events: none;
   }
-  .icon-categories button[aria-pressed="true"] {
-    background: var(--yellow-soft);
-    font-weight: 600;
+  .icon-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 308px;
+    align-items: start;
+    gap: 36px;
+    padding: 12px var(--page-inset) clamp(72px, 8vw, 120px);
   }
-  .icon-categories span {
-    font-size: 14px;
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
+  #iconBrowser {
+    container-type: inline-size;
+    scroll-margin-top: 88px;
   }
-  .icon-group {
-    margin-bottom: 44px;
+  #iconBrowser .icon-tiles {
+    --columns: 6;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 0;
+  }
+  #iconBrowser .icon-tiles > a {
+    width: 100%;
+    scroll-margin-block: 6rem;
+  }
+  .icon-chunk {
     content-visibility: auto;
-    contain-intrinsic-size: auto calc(var(--count, 12) * 4.7px + 90px);
+    contain-intrinsic-height: auto calc(120 / var(--columns) * 52px);
   }
-  .icon-group > h2 {
-    margin: 0 0 10px;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+  @container (width >= 480px) {
+    #iconBrowser .icon-tiles {
+      --columns: 10;
+    }
+  }
+  @container (width >= 720px) {
+    #iconBrowser .icon-tiles {
+      --columns: 15;
+    }
+  }
+  @container (width >= 900px) {
+    #iconBrowser .icon-tiles {
+      --columns: 20;
+    }
   }
   #iconGrid.is-dormant {
     display: none;
@@ -273,31 +295,32 @@ const structuredData = site
     width: max-content;
     border-radius: 12px;
     padding: 6px 12px;
-    font-size: 14px;
+    font-size: var(--text-sm);
   }
   .icon-layout > .icon-card-slot {
     position: sticky;
-    top: 24px;
+    top: 88px;
   }
   @media (width < 1160px) {
     .icon-layout {
       grid-template-columns: minmax(0, 1fr);
-      gap: 28px;
-      padding-top: 28px;
     }
     .icon-layout > .icon-card-slot {
-      position: static;
-      order: -1;
+      display: contents;
     }
-    .icon-categories {
-      position: static;
-      flex-direction: row;
-      gap: 6px;
-      margin-inline: calc(-1 * var(--page-inset));
-      padding: 3px var(--page-inset);
-    }
-    .icon-categories button {
+  }
+  @media (width < 40rem) {
+    .icon-toolbar .icon-search {
       gap: 8px;
+    }
+    .icon-category {
+      flex: 3;
+      min-width: 0;
+    }
+    .icon-toolbar .pill {
+      min-width: 0;
+      flex: 2;
+      padding-inline: 12px;
     }
   }
 </style>

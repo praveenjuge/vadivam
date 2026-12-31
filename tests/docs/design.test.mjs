@@ -7,14 +7,22 @@ import {
   shuffled,
 } from "../../apps/docs/pages/_lib/landing/kolam.ts";
 import { shelfIcons } from "../../apps/docs/pages/_lib/landing/shelves.ts";
-import { summarizeRelease } from "../../apps/docs/pages/_lib/release-notes.ts";
+import { brandLogos } from "../../apps/docs/pages/_lib/brand-logos.ts";
+import {
+  releaseLogos,
+  summarizeRelease,
+} from "../../apps/docs/pages/_lib/release-notes.ts";
 import {
   cardTints,
   categoryTints,
   iconTints,
 } from "../../apps/docs/pages/_lib/tints.ts";
 import { fromRoot } from "../../apps/docs/scripts/paths.mjs";
-import { groupIcons } from "../../scripts/web-data.mjs";
+import {
+  countByCategory,
+  gridChunkSize,
+  iconDataFiles,
+} from "../../scripts/web-data.mjs";
 
 describe("landing page", () => {
   test("shelves name real icons, once each", () => {
@@ -53,7 +61,9 @@ describe("card colors", () => {
     ]);
     for (const tint of used)
       for (const kind of ["pastel", "deep"])
-        expect(css.split(`--${kind}-${tint}:`)).toHaveLength(3);
+        expect(css).toMatch(
+          new RegExp(`--${kind}-${tint}: light-dark\\(#\\w{6}, #\\w{6}\\);`),
+        );
   });
 
   test("tints name real icons and cover every category", () => {
@@ -95,18 +105,66 @@ test("page scripts only look for elements the pages have", async () => {
   expect(missing).toEqual([]);
 });
 
-test("every icon is in one catalog group, its rarest category", () => {
-  const groups = groupIcons(icons, categories);
-  const names = groups.flatMap((group) => group.icons.map(({ name }) => name));
-  expect(names.toSorted()).toEqual(icons.map(({ name }) => name).toSorted());
-  const counts = new Map(groups.map(({ id, count }) => [id, count]));
-  for (const { id, icons: members } of groups)
-    for (const icon of members) {
-      expect(icon.categories).toContain(id);
-      expect(counts.get(id)).toBe(
-        Math.min(...icon.categories.map((other) => counts.get(other))),
-      );
-    }
+test("search data covers every icon once, rarest category first", () => {
+  const { searchIndex, chunks } = iconDataFiles(icons, categories);
+  const rows = JSON.parse(searchIndex.contents).icons;
+  expect(rows.map(([name]) => name)).toEqual(icons.map(({ name }) => name));
+  const counts = countByCategory(icons);
+  for (const [index, [name, , ids, chunk]] of rows.entries()) {
+    expect(chunks[chunk].icons.map((icon) => icon.name)).toContain(name);
+    const listed = ids.split(" ");
+    expect(listed.toSorted()).toEqual(icons[index].categories.toSorted());
+    expect(counts.get(listed[0])).toBe(
+      Math.min(...listed.map((id) => counts.get(id))),
+    );
+  }
+});
+
+test("the icon grid's column counts leave no gap between chunks", async () => {
+  const page = await Bun.file(
+    fromRoot("apps/docs/pages/icons/index.astro"),
+  ).text();
+  const columns = [...page.matchAll(/--columns: (\d+);/g)].map(([, n]) => +n);
+  expect(columns.length).toBeGreaterThan(2);
+  expect(columns.filter((count) => gridChunkSize % count > 0)).toEqual([]);
+});
+
+describe("one design system", () => {
+  const styleSources = async () => {
+    const root = fromRoot("apps/docs");
+    const files = [
+      "theme.css",
+      ...new Bun.Glob("pages/**/*.{astro,ts}").scanSync(root),
+    ];
+    return Promise.all(
+      files.map(async (file) => [
+        file,
+        await Bun.file(`${root}/${file}`).text(),
+      ]),
+    );
+  };
+
+  test("every font size comes from the scale in theme.css", async () => {
+    const strays = [];
+    for (const [file, source] of await styleSources())
+      for (const [found] of source.matchAll(
+        /font-size:(?! *(var\(--text-|inherit))[^;]*|font: *(?!var\(--text-)[\d.c][^;]*|\btext-\[(length:)?[\d.]+(rem|px|em)\]/g,
+      ))
+        strays.push(`${file}: ${found}`);
+    expect(strays).toEqual([]);
+  });
+
+  test("every custom property in theme.css is used", async () => {
+    const sources = await styleSources();
+    const all = sources.map(([, source]) => source).join("\n");
+    const defined = [...sources[0][1].matchAll(/^ {2}--([\w-]+):/gm)]
+      .map(([, name]) => name)
+      .filter((name) => !/^(blume|text|pastel|deep)-/.test(name));
+    expect(defined.length).toBeGreaterThan(15);
+    expect(
+      defined.filter((name) => !new RegExp(`\\(--${name}\\b(?!-)`).test(all)),
+    ).toEqual([]);
+  });
 });
 
 describe("changelog summaries", () => {
@@ -132,6 +190,7 @@ describe("changelog summaries", () => {
       details:
         "7 icons added, 1 icon updated: a, b, c, d, e, f and 2 more. Speed up tests.",
       icons: ["a", "b", "c", "d", "e", "f", "g", "h"],
+      logos: ["html"],
     });
   });
 
@@ -143,9 +202,30 @@ describe("changelog summaries", () => {
       title: "1 icon removed",
       details: "1 icon removed: a.",
       icons: ["a"],
+      logos: [],
     });
     expect(summarizeRelease("No icon source changes in this release.")).toEqual(
-      { title: "Package and docs updates", details: "", icons: [] },
+      { title: "Package and docs updates", details: "", icons: [], logos: [] },
     );
+  });
+
+  test("show the logos of the packages and tools a release is about", () => {
+    const logos = (title) => summarizeRelease(change(title)).logos;
+    expect(logos("Add a SwiftUI package")).toEqual(["swift"]);
+    expect(
+      logos("Add Lit, Qwik, Flutter, and Compose packages").toSorted(),
+    ).toEqual(["compose", "flutter", "lit", "qwik"]);
+    expect(logos("Speed up Preact, Vue, Solid and Angular")).toEqual([
+      "vue",
+      "solid",
+      "angular",
+      "preact",
+    ]);
+    expect(logos("vadivam-react: skip the sanitizer")).toEqual(["react"]);
+    expect(logos("Solid icons join the React Native package")).toEqual([]);
+    const source = Object.keys(brandLogos);
+    expect(releaseLogos.filter((name) => !source.includes(name))).toEqual([
+      "figma",
+    ]);
   });
 });

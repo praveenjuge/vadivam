@@ -21,14 +21,14 @@ export async function buildWebAssets(iconsByStyle) {
   const solidByName = new Map(
     iconsByStyle.solid.map((icon) => [icon.name, icon]),
   );
-  const { searchIndex, groups } = iconDataFiles(
+  const { searchIndex, chunks } = iconDataFiles(
     iconsByStyle.outline.map((icon) => ({
       ...icon,
       solid: solidByName.get(icon.name),
     })),
     iconCategories,
   );
-  const files = groups.flatMap(({ outline, solid }) => [outline, solid]);
+  const files = chunks.flatMap(({ outline, solid }) => [outline, solid]);
   for (const file of [searchIndex, ...files]) {
     await Bun.write(path.join(docsPublicDirectory, file.path), file.contents);
   }

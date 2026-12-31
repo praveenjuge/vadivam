@@ -19,10 +19,10 @@ export function createStyleSwitch(
         .shown()
         .filter((entry) => entry.clone && inView(entry.clone));
       const needed = new Set([
-        ...grid.groupsInView(),
-        ...resultsInView.map((entry) => entry.group),
+        ...grid.chunksInView(),
+        ...resultsInView.map((entry) => entry.chunk),
       ]);
-      needed.add(drawnEntry().group);
+      needed.add(drawnEntry().chunk);
       try {
         await Promise.all(Array.from(needed, grid.loadSolid));
       } catch {
@@ -44,8 +44,8 @@ export function createStyleSwitch(
   button.addEventListener(
     "pointerenter",
     () => {
-      for (const group of grid.groupsInView())
-        grid.loadSolid(group).catch(() => {});
+      for (const chunk of grid.chunksInView())
+        grid.loadSolid(chunk).catch(() => {});
     },
     { once: true },
   );

@@ -5,12 +5,12 @@ type IndexRow = [
   name: string,
   tags: string[],
   categories: string,
-  group: string,
+  chunk: number,
 ];
 
 export type SearchIndex = {
   categories: Record<string, string>;
-  groups: Record<string, { outline: string; solid: string }>;
+  chunks: { outline: string; solid: string }[];
   icons: IndexRow[];
 };
 

@@ -1,0 +1,9 @@
+---
+import { cardTabs } from "./card-snippet";
+---
+
+<div class="icon-card-tabs" role="group" aria-label="Framework">
+  {cardTabs.map((tab, index) => (
+    <button type="button" data-tab={tab.id} aria-pressed={index === 0 ? "true" : "false"}>{tab.label}</button>
+  ))}
+</div>

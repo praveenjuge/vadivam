@@ -28,6 +28,7 @@ const { count, index, examples, shortcut = false } = Astro.props;
     />
     <button id="iconSearchClear" type="button" aria-label="Clear search" hidden><VIcon name="x" size={20} /></button>
   </label>
+  <slot />
   <button class="pill pill-dark" type="button" id="iconStyle">Show solid</button>
 </div>
 
@@ -44,7 +45,7 @@ const { count, index, examples, shortcut = false } = Astro.props;
     align-items: center;
     gap: 14px;
     border-radius: 999px;
-    background: var(--field, var(--soft));
+    background: var(--soft);
     padding-inline: 22px 6px;
   }
   .icon-search > label:focus-within {
@@ -53,11 +54,10 @@ const { count, index, examples, shortcut = false } = Astro.props;
   .icon-search input {
     flex: 1;
     min-width: 0;
-    height: var(--field-height, 52px);
+    height: 52px;
     border: 0;
     outline: 0;
     background: none;
-    font-size: var(--field-size, 16px);
     text-overflow: ellipsis;
   }
   .icon-search input::placeholder {
@@ -82,11 +82,13 @@ const { count, index, examples, shortcut = false } = Astro.props;
   }
   .icon-search > .pill {
     min-width: 9.5rem;
-    min-height: var(--field-height, 52px);
   }
   @media (width < 40rem) {
+    .icon-search > label {
+      flex-basis: 100%;
+    }
     .icon-search > .pill {
-      flex: 1 1 100%;
+      flex: 1;
     }
   }
 </style>

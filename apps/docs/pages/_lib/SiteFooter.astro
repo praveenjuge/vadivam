@@ -42,11 +42,11 @@ const links = [
   <div class="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-12 gap-y-11">
     {columns.map((column) => (
       <div class="flex min-w-0 flex-col">
-        <h3 class="text-[1.625rem] leading-tight font-semibold tracking-[-0.03em]">
+        <h3 class="title-item">
           <a class="no-underline hover:underline" href={column.href}>{column.title}</a>
         </h3>
-        <p class="mt-3.5 mb-5 text-[1.0625rem] text-pretty text-muted-foreground">{column.text}</p>
-        <code class="mt-auto font-mono text-[0.9375rem] text-(--yellow-text) wrap-anywhere">{column.code}</code>
+        <p class="mt-3 mb-5 text-pretty text-muted-foreground">{column.text}</p>
+        <code class="mt-auto font-mono text-sm text-(--yellow-text) wrap-anywhere">{column.code}</code>
       </div>
     ))}
   </div>

@@ -20,53 +20,59 @@
   --blume-muted-foreground: #4a5465;
   --blume-border: #e1e6ee;
   --blume-code-background: #f0f2f5;
-  --code-box: #232a35;
   --blume-radius: 1.5rem;
   --blume-content-width: 47.5rem;
+
   --ink: #14171c;
-  --soft: #f5f7f9;
-  --card: #ffffff;
-  --band: #f0f2f5;
+  --soft: light-dark(#f5f7f9, #1f2228);
+  --card: light-dark(#ffffff, #1f2228);
+  --band: light-dark(#f0f2f5, #181b20);
+  --button-on-tint: light-dark(#ffffff, #ffffff24);
+  --code-box: light-dark(#232a35, #1f2228);
+  --code-button: #3d4552;
+  --code-foreground: light-dark(#ffffff, #f3f1ea);
+
   --yellow: #ffde21;
   --yellow-hover: #f5d000;
-  --yellow-soft: #ffee94;
-  --yellow-text: #755800;
-  --button-on-tint: #ffffff;
-  --code-foreground: #ffffff;
-  --footer: #fff9d9;
-  --footer-line: #ece2b0;
+  --yellow-soft: light-dark(#ffee94, #403711);
+  --yellow-text: light-dark(#755800, #ffde21);
+  --footer: light-dark(#fff9d9, #16150f);
+  --footer-line: light-dark(#ece2b0, #37321c);
+  --kolam: light-dark(#232a35, #ffde21);
   --glow: radial-gradient(
     130% 80% at 50% 112%,
-    #ffde21 0,
-    #ffe552 24%,
-    #ffee94 46%,
-    #fff8d4 66%,
-    #ffffff 86%
+    light-dark(#ffde21, #6e5c05) 0,
+    light-dark(#ffe552, #544606) 23%,
+    light-dark(#ffee94, #332b0a) 45%,
+    light-dark(#fff8d4, #1d1b10) 66%,
+    var(--blume-background) 86%
   );
-  --kolam: #232a35;
+
+  /* Tints: `pastel` stays quiet in the dark theme, `deep` is rich there. */
+  --pastel-sand: light-dark(#f6ebdc, #3b3124);
+  --pastel-rose: light-dark(#fde4e1, #44282b);
+  --pastel-peach: light-dark(#ffe8da, #452c1f);
+  --pastel-butter: light-dark(#ffee94, #403711);
+  --pastel-leaf: light-dark(#e2f3e2, #203b28);
+  --pastel-sea: light-dark(#def3ef, #183b3c);
+  --pastel-sky: light-dark(#e1f2fe, #1b364c);
+  --pastel-lilac: light-dark(#ebe7fb, #322c50);
+  --pastel-pink: light-dark(#fde6f3, #45283d);
+  --pastel-grey: light-dark(#ebeef2, #2d3139);
+  --deep-sand: light-dark(#f6ebdc, #3a2410);
+  --deep-rose: light-dark(#fde4e1, #480f17);
+  --deep-peach: light-dark(#ffe8da, #4a1f07);
+  --deep-butter: light-dark(#ffee94, #322a07);
+  --deep-leaf: light-dark(#e2f3e2, #0d3a1b);
+  --deep-sea: light-dark(#def3ef, #063a3a);
+  --deep-sky: light-dark(#e1f2fe, #0a3056);
+  --deep-lilac: light-dark(#ebe7fb, #2b1a5c);
+  --deep-pink: light-dark(#fde6f3, #4a1038);
+  --deep-grey: light-dark(#ebeef2, #262e3d);
+
   --gutter: clamp(20px, 3vw, 40px);
   --page-inset: max(var(--gutter), calc(50vw - 680px + var(--gutter)));
   --header-height: 7.125rem;
-  --pastel-sand: #f6ebdc;
-  --pastel-rose: #fde4e1;
-  --pastel-peach: #ffe8da;
-  --pastel-butter: #ffee94;
-  --pastel-leaf: #e2f3e2;
-  --pastel-sea: #def3ef;
-  --pastel-sky: #e1f2fe;
-  --pastel-lilac: #ebe7fb;
-  --pastel-pink: #fde6f3;
-  --pastel-grey: #ebeef2;
-  --deep-sand: var(--pastel-sand);
-  --deep-rose: var(--pastel-rose);
-  --deep-peach: var(--pastel-peach);
-  --deep-butter: var(--pastel-butter);
-  --deep-leaf: var(--pastel-leaf);
-  --deep-sea: var(--pastel-sea);
-  --deep-sky: var(--pastel-sky);
-  --deep-lilac: var(--pastel-lilac);
-  --deep-pink: var(--pastel-pink);
-  --deep-grey: var(--pastel-grey);
 }
 
 :root[data-theme="dark"] {
@@ -76,45 +82,6 @@
   --blume-muted-foreground: #aab1bd;
   --blume-border: #2d3139;
   --blume-code-background: #2d3139;
-  --code-box: #1f2228;
-  --soft: #1f2228;
-  --card: #1f2228;
-  --band: #181b20;
-  --yellow-soft: #403711;
-  --yellow-text: #ffde21;
-  --button-on-tint: #ffffff24;
-  --code-foreground: #f3f1ea;
-  --footer: #16150f;
-  --footer-line: #37321c;
-  --glow: radial-gradient(
-    130% 80% at 50% 112%,
-    #6e5c05 0,
-    #544606 22%,
-    #332b0a 44%,
-    #1d1b10 66%,
-    #121417 86%
-  );
-  --kolam: #ffde21;
-  --pastel-sand: #3b3124;
-  --pastel-rose: #44282b;
-  --pastel-peach: #452c1f;
-  --pastel-butter: #403711;
-  --pastel-leaf: #203b28;
-  --pastel-sea: #183b3c;
-  --pastel-sky: #1b364c;
-  --pastel-lilac: #322c50;
-  --pastel-pink: #45283d;
-  --pastel-grey: #2d3139;
-  --deep-sand: #3a2410;
-  --deep-rose: #480f17;
-  --deep-peach: #4a1f07;
-  --deep-butter: #322a07;
-  --deep-leaf: #0d3a1b;
-  --deep-sea: #063a3a;
-  --deep-sky: #0a3056;
-  --deep-lilac: #2b1a5c;
-  --deep-pink: #4a1038;
-  --deep-grey: #262e3d;
 }
 
 @media (width < 40rem) {
@@ -123,13 +90,29 @@
   }
 }
 
+/* Every font size on the site. Static, because component styles use them too. */
+@theme static {
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-title-sm: clamp(2rem, 3vw, 2.625rem);
+  --text-title-md: clamp(2.5rem, 4.6vw, 4rem);
+  --text-title-lg: clamp(3rem, 6.2vw, 5.5rem);
+  --text-title-xl: clamp(3.5rem, 8.8vw, 7.75rem);
+}
+
 /* Titles */
+.title-hero,
 .title-page,
-.title-large,
 .title-section,
-.title-small {
+.title-small,
+.prose h1,
+.prose h2 {
   font-family: var(--font-display);
   font-weight: 400;
+  line-height: 0.95;
   letter-spacing: -0.05em;
   text-wrap: balance;
 }
@@ -137,21 +120,27 @@
   font-style: italic;
   margin-inline-start: 0.04em;
 }
-.title-page {
-  font-size: clamp(3.5rem, 7.6vw, 6.875rem);
-  line-height: 0.92;
+.title-hero {
+  font-size: var(--text-title-xl);
+  line-height: 0.88;
 }
-.title-large {
-  font-size: clamp(3.25rem, 7.6vw, 6.875rem);
-  line-height: 1;
+.title-page,
+.prose h1 {
+  font-size: var(--text-title-lg);
 }
 .title-section {
-  font-size: clamp(2.75rem, 5.4vw, 4.75rem);
-  line-height: 0.92;
+  font-size: var(--text-title-md);
 }
-.title-small {
-  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
-  line-height: 1;
+.title-small,
+.prose h2 {
+  font-size: var(--text-title-sm);
+}
+.title-item,
+.prose :is(h3, h4) {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 
 /* Buttons */
@@ -176,7 +165,7 @@
   min-height: 3.75rem;
   padding: 0 1.875rem;
   gap: 0.75rem;
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
 }
 @media (width < 40rem) {
   .pill-wide {
@@ -261,7 +250,7 @@
 [data-blume-header] > nav a {
   padding: 0.5rem 0;
   border-radius: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
   font-weight: 400;
   color: var(--color-foreground);
 }
@@ -322,16 +311,13 @@
 [data-blume-doc-grid] .max-w-content {
   margin-inline: 0;
 }
-[data-blume-nav-tree] {
-  font-size: 1rem;
-}
 [data-blume-nav-tree] a {
   display: flex;
   min-height: 36px;
   align-items: center;
   border-radius: 18px;
   padding: 0 14px;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 [data-blume-nav-tree] a:hover {
   background: none;
@@ -345,7 +331,7 @@
 [data-blume-nav-tree] .blume-nav-heading {
   margin-bottom: 6px;
   padding: 0 14px;
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 600;
   letter-spacing: -0.015em;
 }
@@ -354,53 +340,39 @@
   height: auto;
   max-height: 100dvh;
   padding: 24px 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
 }
 [data-blume-toc] > p {
   font-size: inherit;
 }
 .prose {
   color: var(--color-muted-foreground);
-  font-size: 1.125rem;
-  line-height: 1.6;
-}
-.prose h1,
-.prose h2 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.05em;
-  text-wrap: balance;
+  font-size: var(--text-base);
+  line-height: 1.65;
 }
 .prose h1 {
-  margin: 0 0 1.75rem;
-  font-size: clamp(3.5rem, 7.6vw, 6.875rem);
-  line-height: 0.92;
+  margin: 0 0 1.5rem;
 }
 .prose h2 {
-  margin: 4.5rem 0 0;
-  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
-  line-height: 1;
+  margin: 4rem 0 0;
 }
 .prose h3,
 .prose h4 {
-  margin: 2.75rem 0 0;
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  margin: 2.5rem 0 0;
 }
 .prose h1 + p {
   color: var(--color-foreground);
-  font-size: 1.3125rem;
-  line-height: 1.5;
+  font-size: var(--text-lg);
+  line-height: 1.6;
 }
 .prose table {
-  font-size: 1rem;
+  font-size: var(--text-sm);
 }
 .prose pre.astro-code {
   border: 0;
   background: var(--code-box) !important;
   color: var(--code-foreground) !important;
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
   line-height: 1.75;
 }
 .prose pre.astro-code > code {
@@ -425,7 +397,7 @@ pre.astro-code > [data-blume-copy] {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #3d4552;
+  background: var(--code-button);
   color: #ffffff;
 }
 pre.astro-code[data-title] > [data-blume-copy] {
@@ -433,9 +405,7 @@ pre.astro-code[data-title] > [data-blume-copy] {
   background: none;
 }
 @media (width >= 64rem) {
-  [data-blume-doc-grid]:has(> [data-blume-nav-drawer] + script + main):not(
-      :has(> [data-blume-nav-drawer].lg\:hidden)
-    ) {
+  [data-blume-doc-grid]:has(> [data-blume-nav-drawer]:not(.lg\:hidden)) {
     grid-template-columns: 208px minmax(0, 1fr);
   }
   [data-blume-nav-drawer] {
@@ -470,7 +440,7 @@ pre.astro-code[data-title] > [data-blume-copy] {
     background: var(--yellow-soft);
     padding: 0 20px;
     color: var(--color-foreground);
-    font-size: 1rem;
+    font-size: var(--text-base);
     font-weight: 600;
   }
   [data-blume-nav-toggle]::after {

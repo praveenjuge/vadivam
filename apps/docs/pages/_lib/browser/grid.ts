@@ -5,7 +5,7 @@ import { drawPaths, loadPaths, markStyle, readPaths } from "./paths";
 export type Entry = SearchEntry & {
   tile: HTMLAnchorElement;
   clone?: HTMLAnchorElement;
-  group: HTMLElement;
+  chunk: HTMLElement;
   outline?: string[];
   solid?: string[];
 };
@@ -26,16 +26,16 @@ export const inView = (element: Element) => {
 };
 
 export function createGrid(element: HTMLElement, signal: AbortSignal) {
-  const entriesByGroup = new Map(
+  const entriesByChunk = new Map(
     Array.from(
-      element.querySelectorAll<HTMLElement>(":scope > .icon-group"),
-      (group): [HTMLElement, Entry[]] => [
-        group,
+      element.querySelectorAll<HTMLElement>(":scope > .icon-chunk"),
+      (chunk): [HTMLElement, Entry[]] => [
+        chunk,
         Array.from(
-          group.querySelectorAll<HTMLAnchorElement>(".icon-tiles > a"),
+          chunk.querySelectorAll<HTMLAnchorElement>(":scope > a"),
           (tile) => ({
             tile,
-            group,
+            chunk,
             ...nameFields(nameOf(tile)),
             tags: [],
             categories: [],
@@ -45,14 +45,14 @@ export function createGrid(element: HTMLElement, signal: AbortSignal) {
       ],
     ),
   );
-  const groups = [...entriesByGroup.keys()];
-  const entries = [...entriesByGroup.values()].flat();
+  const chunks = [...entriesByChunk.keys()];
+  const entries = [...entriesByChunk.values()].flat();
   const entryByName = new Map(entries.map((entry) => [entry.name, entry]));
 
   let style: IconStyle = "outline";
-  const loadSolid = async (group: HTMLElement) => {
-    const paths = await loadPaths(group.dataset.solid ?? "");
-    for (const entry of entriesByGroup.get(group) ?? [])
+  const loadSolid = async (chunk: HTMLElement) => {
+    const paths = await loadPaths(chunk.dataset.solid ?? "");
+    for (const entry of entriesByChunk.get(chunk) ?? [])
       entry.solid = paths[entry.name];
   };
 
@@ -66,7 +66,7 @@ export function createGrid(element: HTMLElement, signal: AbortSignal) {
     if ((tile.dataset.style ?? "outline") === painting) return;
     const drawn = paths(entry);
     if (!drawn) {
-      loadSolid(entry.group).then(
+      loadSolid(entry.chunk).then(
         () => paint(tile, entry),
         () => {},
       );
@@ -76,27 +76,27 @@ export function createGrid(element: HTMLElement, signal: AbortSignal) {
     markStyle(tile, painting);
     tile.setAttribute("href", iconPagePath(entry.name, painting));
   };
-  const paintGroup = (group: HTMLElement) => {
-    for (const entry of entriesByGroup.get(group) ?? [])
+  const paintChunk = (chunk: HTMLElement) => {
+    for (const entry of entriesByChunk.get(chunk) ?? [])
       paint(entry.tile, entry);
   };
-  const groupsInView = () => groups.filter(inView);
+  const chunksInView = () => chunks.filter(inView);
 
-  const nearGroups = new Set<HTMLElement>();
+  const nearChunks = new Set<HTMLElement>();
   const observer = new IntersectionObserver(
     (observed) => {
       for (const item of observed) {
-        const group = item.target as HTMLElement;
-        if (!item.isIntersecting) nearGroups.delete(group);
+        const chunk = item.target as HTMLElement;
+        if (!item.isIntersecting) nearChunks.delete(chunk);
         else {
-          nearGroups.add(group);
-          paintGroup(group);
+          nearChunks.add(chunk);
+          paintChunk(chunk);
         }
       }
     },
     { rootMargin: "50% 0px" },
   );
-  for (const group of groups) observer.observe(group);
+  for (const chunk of chunks) observer.observe(chunk);
   signal.addEventListener("abort", () => observer.disconnect());
 
   return {
@@ -108,13 +108,13 @@ export function createGrid(element: HTMLElement, signal: AbortSignal) {
     },
     setStyle(next: IconStyle) {
       style = next;
-      for (const group of new Set([...groupsInView(), ...nearGroups]))
-        paintGroup(group);
+      for (const chunk of new Set([...chunksInView(), ...nearChunks]))
+        paintChunk(chunk);
     },
     paths,
     paint,
     loadSolid,
-    groupsInView,
+    chunksInView,
   };
 }
 

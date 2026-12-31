@@ -25,10 +25,10 @@ const find = <T extends Element>(selector: string) =>
 async function loadSearch(url: string) {
   const index = await loadIndex(url);
   return {
-    groups: index.groups,
+    chunks: index.chunks,
     entries: index.icons.map((row) => ({
       ...indexedFields(row, index),
-      group: row[3],
+      chunk: row[3],
     })),
   };
 }
@@ -183,7 +183,7 @@ export function startLanding(signal: AbortSignal) {
 
   const addDrawing = async (
     name: string,
-    { outline, solid }: SearchIndex["groups"][string],
+    { outline, solid }: SearchIndex["chunks"][number],
     category: string,
   ) => {
     if (drawings.has(name)) return;
@@ -221,11 +221,13 @@ export function startLanding(signal: AbortSignal) {
       updateBrowse();
       return;
     }
-    const { entries, groups } = await ready();
+    const { entries, chunks } = await ready();
     const matches = searchIcons(entries, query);
     const shown = matches.slice(0, maxResults);
     await Promise.all(
-      shown.map(({ name, group }) => addDrawing(name, groups[group]!, group)),
+      shown.map(({ name, chunk, categories }) =>
+        addDrawing(name, chunks[chunk]!, categories[0]!),
+      ),
     );
     if (search.value !== query) return;
     matched = matches.length;

@@ -25,7 +25,7 @@ const hours = [
 
 <section class="in-use" aria-labelledby="inUseTitle">
   <div class="intro">
-    <h2 class="title-large" id="inUseTitle">Start using it<br /><em>in your UI.</em></h2>
+    <h2 class="title-section" id="inUseTitle">Start using it<br /><em>in your UI.</em></h2>
     <div>
       <p>Drop them into menus, players, controls and cards. Every icon comes in outline and solid, so flip the switch to try both.</p>
       <button type="button" role="switch" aria-checked="false" aria-label="Solid icons" data-flip><span class="knob"></span><span data-flip-name>Outline</span></button>
@@ -33,7 +33,7 @@ const hours = [
   </div>
   <div class="examples" aria-hidden="true">
     <div>
-      <p class="example-title px-3 pb-2.5">Settings</p>
+      <p class="title-item px-3 pb-2.5">Settings</p>
       {settings.map((row) => (
         <p class="setting"><Glyph name={row.icon} flips /><span>{row.label}</span>{"value" in row && <small>{row.value}</small>}{"end" in row && <Glyph name={row.end} size={20} flips />}</p>
       ))}
@@ -50,7 +50,7 @@ const hours = [
     </div>
 
     <div class="room">
-      <p class="flex items-center justify-between"><span class="example-title">Living room</span><span class="flex items-center gap-1.5"><Glyph name="thermometer" size={22} flips />21°</span></p>
+      <p class="flex items-center justify-between"><span class="title-item">Living room</span><span class="flex items-center gap-1.5"><Glyph name="thermometer" size={22} flips />21°</span></p>
       <div class="devices">
         {devices.map((device) => (
           <p style={`background:${device.color}`}><Glyph name={device.icon} size={28} flips /><b>{device.name}</b><small>{device.state}</small></p>
@@ -81,7 +81,7 @@ const hours = [
   }
   small {
     color: var(--color-muted-foreground);
-    font-size: 15px;
+    font-size: var(--text-sm);
   }
   .intro {
     display: flex;
@@ -100,7 +100,7 @@ const hours = [
   }
   .intro p {
     margin-bottom: 18px;
-    font-size: 18px;
+    font-size: var(--text-lg);
     text-wrap: pretty;
   }
   [data-flip] {
@@ -110,7 +110,7 @@ const hours = [
     gap: 14px;
     border: 0;
     border-radius: 26px;
-    background: light-dark(#232a35, #1f2228);
+    background: var(--code-box);
     color: var(--code-foreground);
     padding: 0 22px 0 8px;
     font-weight: 500;
@@ -149,11 +149,6 @@ const hours = [
   .examples > div:first-child {
     padding: 22px 14px 14px;
   }
-  .example-title {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
   .setting {
     display: flex;
     align-items: center;
@@ -164,7 +159,7 @@ const hours = [
     flex: 1;
   }
   .setting > small {
-    font-size: 16px;
+    font-size: var(--text-base);
   }
 
   .examples > .player {
@@ -188,7 +183,7 @@ const hours = [
   }
   .song b {
     display: block;
-    font-size: 19px;
+    font-size: var(--text-lg);
     letter-spacing: -0.02em;
   }
   .song small {
@@ -223,7 +218,7 @@ const hours = [
   .devices b {
     display: block;
     margin-top: 16px;
-    font-size: 13px;
+    font-size: var(--text-xs);
   }
   .room-tabs {
     display: flex;
@@ -251,7 +246,7 @@ const hours = [
   .weather b {
     display: block;
     margin-bottom: 6px;
-    font-size: 52px;
+    font-size: var(--text-title-sm);
     line-height: 1;
     letter-spacing: -0.05em;
   }
@@ -260,7 +255,7 @@ const hours = [
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     margin-top: 24px;
-    font-size: 15px;
+    font-size: var(--text-sm);
   }
   .hours > p {
     display: grid;
