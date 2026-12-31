@@ -6,7 +6,7 @@ Pixel-perfect 24px outline, solid, and duotone icons for Jetpack Compose and And
 
 ```kotlin
 dependencies {
-    implementation("com.praveenjuge:vadivam-compose:0.0.98")
+    implementation("com.praveenjuge:vadivam-compose:0.0.99")
 }
 ```
 

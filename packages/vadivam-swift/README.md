@@ -7,7 +7,7 @@ Pixel-perfect 24px outline, solid, and duotone icons for SwiftUI, UIKit, and App
 In Xcode, choose **File > Add Package Dependencies** and enter `https://github.com/praveenjuge/vadivam-swift`. In a `Package.swift`, add the package, and its `Vadivam` product to your target:
 
 ```swift
-.package(url: "https://github.com/praveenjuge/vadivam-swift", from: "0.0.98")
+.package(url: "https://github.com/praveenjuge/vadivam-swift", from: "0.0.99")
 
 .product(name: "Vadivam", package: "vadivam-swift")
 ```

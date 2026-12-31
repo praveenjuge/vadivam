@@ -1,6 +1,6 @@
 {
   "name": "vadivam-angular",
-  "version": "0.0.98",
+  "version": "0.0.99",
   "description": "Pixel-perfect 24px outline, solid, and duotone icon directives for Angular with tree-shakeable imports.",
   "license": "MIT",
   "author": "Praveen Juge",
