@@ -36,10 +36,4 @@ describe("Maven Central monthly budget", () => {
       true,
     );
   });
-
-  test("skips a version that is already published", () => {
-    const decision = decide([release("0.0.90", 19e6)]);
-    expect(decision.publish).toBe(false);
-    expect(decision.deferred).toBeUndefined();
-  });
 });

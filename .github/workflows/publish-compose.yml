@@ -44,7 +44,7 @@ jobs:
         id: budget
         env:
           TAG_NAME: ${{ steps.release.outputs.tag }}
-        run: bun scripts/maven-budget.mjs "$TAG_NAME"
+        run: bun scripts/maven-budget.mjs "$TAG_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build icons
         if: steps.budget.outputs.publish == 'true'

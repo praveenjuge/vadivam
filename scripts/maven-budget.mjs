@@ -1,4 +1,3 @@
-import { appendFile } from "node:fs/promises";
 import { targetsById } from "./packages.mjs";
 
 // Maven Central rejects uploads over these monthly limits, which reset at 00:00
@@ -11,13 +10,8 @@ const repository = `https://repo1.maven.org/maven2/${groupId.replaceAll(".", "/"
 
 const month = (date) => new Date(date).toISOString().slice(0, 7);
 
-/** `releases` lists published versions, newest first. */
+/** `releases` covers at least this month and the latest release, newest first. */
 export function publishDecision({ version, releases, now = new Date() }) {
-  if (releases.some((release) => release.version === version))
-    return {
-      publish: false,
-      reason: `${version} is already on Maven Central.`,
-    };
   const current = releases.filter(
     ({ publishedAt }) => month(publishedAt) === month(now),
   );
@@ -50,23 +44,29 @@ async function publishedRelease(version) {
       }),
     ),
   );
+  const publishedAt = new Date(files[0].headers.get("last-modified") ?? NaN);
+  const sizes = files.map(({ headers }) =>
+    Number(headers.get("content-length") ?? NaN),
+  );
+  if (Number.isNaN(publishedAt.getTime()) || sizes.some(Number.isNaN))
+    throw new Error(`Maven Central sent no date or size for ${version}.`);
   return {
     version,
-    publishedAt: new Date(files[0].headers.get("last-modified")),
-    bytes: files.reduce(
-      (total, { headers }) => total + Number(headers.get("content-length")),
-      0,
-    ),
+    publishedAt,
+    bytes: sizes.reduce((total, size) => total + size, 0),
   };
 }
 
-async function publishedReleases(now) {
+async function publishedVersions() {
   const metadata = await request(`${repository}/maven-metadata.xml`);
-  const versions = [
+  return [
     ...(await metadata.text()).matchAll(/<version>([^<]+)<\/version>/g),
   ].map((match) => match[1]);
+}
+
+async function recentReleases(versions, now) {
   const releases = [];
-  for (const version of versions.reverse()) {
+  for (const version of versions.toReversed()) {
     const release = await publishedRelease(version);
     releases.push(release);
     if (month(release.publishedAt) !== month(now)) break;
@@ -79,12 +79,14 @@ if (import.meta.main) {
   if (!version)
     throw new Error("Usage: bun scripts/maven-budget.mjs <version>");
   const now = new Date();
-  const { publish, deferred, reason } = publishDecision({
-    version,
-    releases: await publishedReleases(now),
-    now,
-  });
-  console.log(deferred ? `::warning::${reason}` : reason);
-  if (process.env.GITHUB_OUTPUT)
-    await appendFile(process.env.GITHUB_OUTPUT, `publish=${publish}\n`);
+  const versions = await publishedVersions();
+  const { publish, deferred, reason } = versions.includes(version)
+    ? { publish: false, reason: `${version} is already on Maven Central.` }
+    : publishDecision({
+        version,
+        releases: await recentReleases(versions, now),
+        now,
+      });
+  console.error(deferred ? `::warning::${reason}` : reason);
+  console.log(`publish=${publish}`);
 }
