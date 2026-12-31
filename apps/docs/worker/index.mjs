@@ -16,6 +16,18 @@ function renamedIconRedirect(url) {
   return Response.redirect(target, 301);
 }
 
+// The Worker answers before the asset layer's `drop-trailing-slash` applies, so
+// without this every page also exists, as a duplicate, at `/path/`.
+function trailingSlashRedirect(request, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const pathname = url.pathname.replace(/\/+$/, "");
+  if (!pathname || pathname === url.pathname) return null;
+  const target = new URL(url);
+  // Collapse leading slashes so `//host/` can't redirect off the site.
+  target.pathname = pathname.replace(/^\/+/, "/");
+  return Response.redirect(target, 301);
+}
+
 // Public, read-only, and uncredentialed, so any origin may call it.
 const corsHeaders = {
   "access-control-allow-origin": "*",
@@ -55,6 +67,10 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === mcpRoute || url.pathname === `${mcpRoute}/`)
       return handleMcp(request);
-    return renamedIconRedirect(url) ?? blume.fetch(request, env, context);
+    return (
+      renamedIconRedirect(url) ??
+      trailingSlashRedirect(request, url) ??
+      blume.fetch(request, env, context)
+    );
   },
 };

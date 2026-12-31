@@ -132,6 +132,20 @@ describe("built docs Worker", () => {
     expect(browser.headers.get("content-type")).toStartWith("text/html");
   });
 
+  test("sends a trailing slash to the one canonical address", async () => {
+    for (const [from, to] of [
+      ["/icons/heart/?ref=old", "/icons/heart?ref=old"],
+      ["/docs//", "/docs"],
+      ["//example.com/", "/example.com"],
+    ]) {
+      const response = await fetch(`${origin}${from}`, { redirect: "manual" });
+      expect(response.status).toBe(301);
+      expect(response.headers.get("location")).toBe(`${origin}${to}`);
+    }
+    const home = await fetch(`${origin}/`, { redirect: "manual" });
+    expect(home.status).toBe(200);
+  });
+
   test("sends a renamed icon's old page to its current one", async () => {
     const response = await fetch(`${origin}/icons/accessibility?ref=old`, {
       redirect: "manual",
