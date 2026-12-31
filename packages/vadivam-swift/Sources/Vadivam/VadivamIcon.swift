@@ -36,7 +36,7 @@ public struct VadivamIcon: View {
     ///   - secondaryColor: Color of a duotone icon's second tone. Defaults to
     ///     the foreground style.
     ///   - secondaryOpacity: Opacity of a duotone icon's second tone. Defaults
-    ///     to 0.25 for a filled tone and 0.4 for softened lines.
+    ///     to 0.15 for a filled tone and 0.3 for softened lines.
     ///   - label: What VoiceOver reads. Leave it out for decorative icons.
     public init(
         _ icon: VadivamIconData,

@@ -279,7 +279,7 @@ export function createVadivamServer() {
           .max(1)
           .optional()
           .describe(
-            "Opacity of the second tone (default 0.25 for a fill, 0.4 for softened lines). Duotone only.",
+            "Opacity of the second tone (default 0.15 for a fill, 0.3 for softened lines). Duotone only.",
           ),
         absoluteStrokeWidth: z
           .boolean()

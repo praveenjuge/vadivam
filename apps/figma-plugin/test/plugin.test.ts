@@ -222,7 +222,7 @@ describe("inserting and replacing icons", () => {
     const icon = await choose(harness, "heart", "duotone");
     expect(icon.name).toBe("heart-duotone");
     const [tone, ...lines] = icon.children;
-    expect(tone).toMatchObject({ name: "Second tone", opacity: 0.25 });
+    expect(tone).toMatchObject({ name: "Second tone", opacity: 0.15 });
     expect(tone.strokes).toEqual([]);
     for (const line of lines)
       expect(line).toMatchObject({ opacity: 1, fills: [] });
@@ -232,13 +232,13 @@ describe("inserting and replacing icons", () => {
     await choose(harness, "moon");
     page(harness).selection = [icon];
     await choose(harness, "star", "duotone");
-    expect(icon.children[0]).toMatchObject({ fills: red, opacity: 0.25 });
+    expect(icon.children[0]).toMatchObject({ fills: red, opacity: 0.15 });
     expect(icon.children[0].strokes).toEqual([]);
 
     // The usual strength of a softened line, but picked by hand for a filled one.
-    icon.children[0].opacity = 0.4;
+    icon.children[0].opacity = 0.3;
     await choose(harness, "moon", "duotone");
-    expect(icon.children[0].opacity).toBe(0.4);
+    expect(icon.children[0].opacity).toBe(0.3);
 
     const gold = [{ type: "SOLID", color: { r: 1, g: 0.8, b: 0 } }];
     Object.assign(icon.children[0], { fills: gold, opacity: 0.9 });

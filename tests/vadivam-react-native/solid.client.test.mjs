@@ -45,7 +45,7 @@ test("a duotone icon paints its second tone apart from its lines", async () => {
   const [tone, ...lines] = container.querySelectorAll("path");
   expect(tone.getAttribute("fill")).toBe("gold");
   expect(tone.getAttribute("stroke")).toBe("none");
-  expect(tone.getAttribute("opacity")).toBe("0.25");
+  expect(tone.getAttribute("opacity")).toBe("0.15");
   for (const line of lines) {
     expect(line.getAttribute("stroke")).toBe("navy");
     expect(line.getAttribute("opacity")).toBeNull();

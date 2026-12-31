@@ -277,7 +277,7 @@ describe("<vadivam-icon>", () => {
       return [tone?.getAttribute("fill"), tone?.getAttribute("opacity")];
     };
     const svg = await rendered(element, (next) =>
-      expect(second(next)).toEqual(["navy", "0.25"]),
+      expect(second(next)).toEqual(["navy", "0.15"]),
     );
     expect(svg.getAttribute("stroke")).toBe("navy");
     element.setAttribute("secondary-color", "gold");

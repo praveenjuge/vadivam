@@ -194,8 +194,8 @@ class VadivamIcon extends StatelessWidget {
   /// Color of a duotone icon's second tone. Defaults to [color].
   final Color? secondaryColor;
 
-  /// Opacity of a duotone icon's second tone, from 0 to 1. Defaults to 0.25 for
-  /// a filled tone and 0.4 for softened lines.
+  /// Opacity of a duotone icon's second tone, from 0 to 1. Defaults to 0.15 for
+  /// a filled tone and 0.3 for softened lines.
   final double? secondaryOpacity;
 
   /// Accessible description announced by screen readers.

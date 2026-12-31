@@ -95,11 +95,11 @@ public fun vadivamDuotoneIcon(
         builder.path(
             name = SECOND_TONE,
             fill = SolidColor(Color.Black),
-            fillAlpha = 0.25f,
+            fillAlpha = 0.15f,
             pathBuilder = toneFill,
         )
     }
-    if (toneLines != null) builder.lines(0.4f, SECOND_TONE, toneLines)
+    if (toneLines != null) builder.lines(0.3f, SECOND_TONE, toneLines)
     return builder.lines(pathBuilder = pathBuilder).build()
 }
 

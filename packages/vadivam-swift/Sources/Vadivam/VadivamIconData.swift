@@ -25,7 +25,7 @@ public struct VadivamIconData: Hashable, Sendable {
         public let isFilled: Bool
 
         /// The opacity the tone is drawn for.
-        public var opacity: Double { isFilled ? 0.25 : 0.4 }
+        public var opacity: Double { isFilled ? 0.15 : 0.3 }
 
         /// The tone's geometry in the 24 by 24 view box.
         public var cgPath: CGPath { makePath(commands) }

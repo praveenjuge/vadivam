@@ -83,9 +83,9 @@ export const secondTones = Object.freeze({
   fill: Object.freeze({
     fill: "currentColor",
     stroke: "none",
-    opacity: "0.25",
+    opacity: "0.15",
   }),
-  line: Object.freeze({ opacity: "0.4" }),
+  line: Object.freeze({ opacity: "0.3" }),
 });
 
 export function isSecondTone([, attributes]) {

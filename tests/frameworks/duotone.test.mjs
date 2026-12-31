@@ -85,14 +85,14 @@ describe("duotone icons", () => {
       expect(tone).toMatchObject({
         fill: "currentColor",
         stroke: "none",
-        opacity: "0.25",
+        opacity: "0.15",
       });
       expect(lines.length).toBeGreaterThan(0);
       for (const line of lines) expect(line.opacity).toBeUndefined();
 
       // currentColor would ignore a color that comes in as a prop.
       const [navy] = shapes(await render("House", { color: "navy" }));
-      expect(navy).toMatchObject({ fill: "navy", opacity: "0.25" });
+      expect(navy).toMatchObject({ fill: "navy", opacity: "0.15" });
     });
 
     test(`${name} takes a color and an opacity for the second tone`, async () => {
@@ -139,7 +139,7 @@ describe("duotone icons", () => {
 
   test("a custom icon gets a second tone from its node's opacity", () => {
     const iconNode = [
-      ["path", { d: "M4 4h16v16H4z", fill: "currentColor", opacity: "0.25" }],
+      ["path", { d: "M4 4h16v16H4z", fill: "currentColor", opacity: "0.15" }],
       ["path", { d: "M4 4h16" }],
     ];
     const markup = renderToStaticMarkup(

@@ -84,7 +84,7 @@ class VadivamIconsTest {
             assertEquals(name, 2f, paths.last().strokeLineWidth)
             if (paths.size == 1) continue
             val tone = paths.first()
-            if (tone.fill == null) assertEquals(name, 0.4f, tone.strokeAlpha) else assertEquals(name, 0.25f, tone.fillAlpha)
+            if (tone.fill == null) assertEquals(name, 0.3f, tone.strokeAlpha) else assertEquals(name, 0.15f, tone.fillAlpha)
         }
         assertEquals(1, VadivamDuotoneIcons.DuotoneMinus.root.count())
     }

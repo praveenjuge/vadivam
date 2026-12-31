@@ -428,7 +428,7 @@ describe("solid icon validation", () => {
           { name: "a", iconNode: a },
           { name: "b", iconNode: b },
         ]);
-    const soft = line("M4 4h16", { opacity: "0.4" });
+    const soft = line("M4 4h16", { opacity: "0.3" });
     expect(duotone([soft, line("M4 12h16")])).not.toThrow();
     expect(duotone([soft, line("M4 13h16")])).toThrow(
       "a: its lines differ from the outline icon",

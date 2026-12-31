@@ -31,7 +31,7 @@ final class VadivamTests: XCTestCase {
                 XCTAssertTrue(canvas.contains(tone.boundingBoxOfPath), icon.name)
             }
         }
-        XCTAssertEqual(VadivamIconData.duotone.house.secondTone?.opacity, 0.25)
+        XCTAssertEqual(VadivamIconData.duotone.house.secondTone?.opacity, 0.15)
         XCTAssertNil(VadivamIconData.duotone.minus.secondTone)
         XCTAssertNil(VadivamIconData.house.secondTone)
     }
@@ -107,7 +107,7 @@ final class VadivamTests: XCTestCase {
         let icon = VadivamIconData(
             "box", .duotone, "M4 4L20 4", toneFill: "M4 4L20 4L20 20L4 20Z")
         let pixels = try alpha(.vadivam(icon))
-        XCTAssertEqual(pixels[12][12], 0.25, accuracy: 0.02)
+        XCTAssertEqual(pixels[12][12], 0.15, accuracy: 0.02)
         XCTAssertEqual(pixels[4][12], 1, accuracy: 0.02)
         let strong = try alpha(.vadivam(icon, secondaryOpacity: 0.5))
         XCTAssertEqual(strong[12][12], 0.5, accuracy: 0.02)

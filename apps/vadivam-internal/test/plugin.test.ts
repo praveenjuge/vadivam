@@ -292,7 +292,7 @@ describe("Audit", () => {
   test("lets one layer on a Duotone page be a filled second tone", async () => {
     const harness = await start({ pages: ["Duotone icons"] });
     const tone = () =>
-      harness.create("VECTOR", { fills: stroke, strokes: [], opacity: 0.25 });
+      harness.create("VECTOR", { fills: stroke, strokes: [], opacity: 0.15 });
     iconFrame(harness, "x").insertChild(0, tone());
     const crowded = iconFrame(harness, "check");
     crowded.insertChild(0, tone());

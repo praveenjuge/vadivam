@@ -53,7 +53,7 @@ void main() {
       expect(icon.filled, isFalse, reason: name);
       final tone = icon.tone;
       if (tone == null) continue;
-      expect(tone.opacity, tone.filled ? 0.25 : 0.4, reason: name);
+      expect(tone.opacity, tone.filled ? 0.15 : 0.3, reason: name);
       final bounds = tone.path.getBounds();
       expect(bounds.longestSide, greaterThan(0), reason: name);
     }
@@ -73,7 +73,7 @@ void main() {
         painted(),
         paints
           ..path(
-              color: const Color(0xFF000080).withValues(alpha: 0.25),
+              color: const Color(0xFF000080).withValues(alpha: 0.15),
               style: PaintingStyle.fill)
           ..path(color: const Color(0xFF000080), style: PaintingStyle.stroke));
 
