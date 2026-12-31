@@ -112,7 +112,7 @@ jobs:
             echo "committed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Detect releasable changes since the last release
+      - name: Detect icon and package changes since the last release
         if: github.event_name == 'push'
         id: changes
         run: |
@@ -126,7 +126,7 @@ jobs:
           if bun scripts/release-changes.mjs "$base" HEAD; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "No package-producing inputs changed since $base; skipping release."
+            echo "No icons or package code changed since $base; skipping release."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 

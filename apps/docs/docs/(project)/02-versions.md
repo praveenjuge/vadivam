@@ -13,6 +13,8 @@ search:
 
 Every Vadivam package shares one version number and is released together. That includes the Flutter package on pub.dev, the Compose library on Maven Central, and the Swift package in its own [GitHub repository](https://github.com/praveenjuge/vadivam-swift). When you use more than one, keep them on the same version.
 
+A new version is released only when icons or package code change. Changes to package READMEs ship with the next release.
+
 Vadivam is before 1.0, so any release can change an API. Read the [changelog](/changelog) before upgrading.
 
 A release that moves to a newer Lucide version can add icons and adopt Lucide's renamed icons. See [Categories and naming](/docs/categories).

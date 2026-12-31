@@ -3,17 +3,26 @@ import { $ } from "bun";
 import { styles } from "./icon-styles.mjs";
 import { root } from "./lib/paths.mjs";
 
+const iconDirectories = Object.values(styles).map(
+  (style) => `${style.sourceDirectory}/`,
+);
+const packageGenerators = "scripts/generators/index.mjs";
+// These only change the SVGs, which release by themselves.
+const svgTools = new Set([
+  "scripts/corner-smoothing.mjs",
+  "scripts/path-cleanup.mjs",
+]);
+const unpublishedPackageFile =
+  /\/\.gitignore$|^packages\/[^/]+\/(?:tests?|example|src\/test)\//i;
+
 const transpiler = new Bun.Transpiler({ loader: "js" });
 
-async function buildScripts() {
-  const pending = [
-    "scripts/icons.mjs",
-    ...new Bun.Glob("scripts/generators/*.mjs").scanSync(root),
-  ];
+async function generatorSources() {
   const seen = new Set();
+  const pending = [packageGenerators];
   while (pending.length) {
     const file = pending.pop();
-    if (seen.has(file)) continue;
+    if (seen.has(file) || svgTools.has(file)) continue;
     seen.add(file);
     for (const { path: specifier } of transpiler.scanImports(
       await Bun.file(path.join(root, file)).text(),
@@ -25,28 +34,21 @@ async function buildScripts() {
   return [...seen];
 }
 
-const scripts = await buildScripts();
+const sources = await generatorSources();
 const modules = await Promise.all(
-  scripts
-    .filter((file) => file.endsWith(".mjs"))
-    .map((file) => import(path.join(root, file))),
+  sources.map((file) => import(path.join(root, file))),
 );
 const packageInputs = new Set([
-  ...scripts,
+  ...sources,
   ...modules.flatMap((module) => module.buildInputs ?? []),
 ]);
-const releasableDirectories = [
-  ...Object.values(styles).map((style) => `${style.sourceDirectory}/`),
-  "packages/",
-  "apps/figma-plugin/",
-  "apps/figma-shared/",
-];
 
 export function isReleasablePath(file) {
-  return (
-    packageInputs.has(file) ||
-    releasableDirectories.some((directory) => file.startsWith(directory))
-  );
+  if (file.endsWith(".md")) return false;
+  if (iconDirectories.some((directory) => file.startsWith(directory)))
+    return file.endsWith(".svg");
+  if (file.startsWith("packages/")) return !unpublishedPackageFile.test(file);
+  return packageInputs.has(file);
 }
 
 if (import.meta.main) {
@@ -58,11 +60,11 @@ if (import.meta.main) {
     .split("\n")
     .filter(isReleasablePath);
   if (changed.length === 0) {
-    console.log(`No releasable changes between ${base} and ${head}.`);
+    console.log(`No icon or package changes between ${base} and ${head}.`);
     process.exitCode = 1;
   } else {
     console.log(
-      `Releasable changes between ${base} and ${head}:\n${changed.join("\n")}`,
+      `Icon and package changes between ${base} and ${head}:\n${changed.join("\n")}`,
     );
   }
 }
