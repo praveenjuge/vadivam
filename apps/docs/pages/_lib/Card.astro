@@ -1,0 +1,30 @@
+---
+import { brandLogos } from "./brand-logos";
+import BrandLogo from "./BrandLogo.astro";
+import FigmaLogo from "./FigmaLogo.astro";
+import VIcon from "./VIcon.astro";
+import { cardTints } from "./tints";
+
+interface Props {
+  title: string;
+  href: string;
+}
+
+const { title, href } = Astro.props;
+const id = href.split("/").at(-1)!;
+const logo = id === "react-native" ? "react" : id;
+---
+
+<a
+  class="flex min-w-0 items-center gap-3.5 rounded-3xl bg-(--soft) p-3 text-foreground no-underline! hover:inset-ring-2 hover:inset-ring-accent"
+  data-blume-card
+  href={href}
+>
+  <span class="grid size-14 flex-none place-items-center rounded-2xl" style={`background:var(--pastel-${cardTints[id]})`}>
+    {id === "figma-plugin" ? <FigmaLogo size={30} /> : brandLogos[logo] ? <BrandLogo name={logo} size={30} /> : <VIcon name="file-code" size={30} />}
+  </span>
+  <span class="min-w-0">
+    <span class="block text-base font-semibold tracking-[-0.015em]">{title}</span>
+    <span class="mt-0.5 block text-[0.8125rem] leading-snug text-muted-foreground wrap-anywhere [&_code]:bg-transparent [&_code]:p-0 [&_p]:m-0! [&_code]:text-[length:inherit]"><slot /></span>
+  </span>
+</a>

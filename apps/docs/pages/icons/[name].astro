@@ -10,6 +10,7 @@ import pkg from "../../../../package.json";
 import { iconLastmods } from "../../scripts/icon-lastmods.mjs";
 import ActionMenus from "../_lib/ActionMenus.astro";
 import Customizer from "../_lib/Customizer.astro";
+import SiteFooter from "../_lib/SiteFooter.astro";
 import VIcon from "../_lib/VIcon.astro";
 import { buildSnippetTemplates, iconTemplates, serializeForScript } from "../_lib/snippet-templates";
 import { snippetHtml, type IconRef } from "../_lib/icon-tools";
@@ -70,12 +71,12 @@ const categoryTitles = new Map(categories.map((category) => [category.id, catego
 const pageTitle = `${c} icon — Vadivam`;
 const pageDescription = `${c} is a free, open-source 24px icon from Vadivam, outline and solid. Download the SVG or use it in React and other frameworks.`;
 const chipClass =
-  "rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "rounded-full border border-border px-3 py-1 text-sm text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const tabClass =
-  "flex-none border-0 border-b-2 border-transparent bg-transparent px-0.5 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-selected:border-foreground aria-selected:text-foreground";
+  "flex-none border-0 border-b-2 border-transparent bg-transparent px-0.5 py-3 text-[0.9375rem] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-selected:border-foreground aria-selected:text-foreground";
 const segmentClass =
   "rounded-md border border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-pressed:border-border aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs";
-const sectionClass = "m-0 text-sm font-medium text-foreground";
+const sectionClass = "title-small";
 const ghostButtonClass =
   "grid size-8 flex-none place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const nameChipClass =
@@ -123,7 +124,7 @@ const structuredData = site
         {
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Icons", item: `${site}/` },
+            { "@type": "ListItem", position: 1, name: "Icons", item: `${site}/icons` },
             { "@type": "ListItem", position: 2, name: c, item: iconUrl },
           ],
         },
@@ -152,14 +153,14 @@ const structuredData = site
   structuredDataEnabled={false}
   page={{ title: pageTitle, description: pageDescription, route: `/icons/${icon.name}` }}
 >
-  <main id="iconDetail" class="mx-auto w-full max-w-5xl px-4 pt-4 pb-20 md:px-6">
+  <main id="iconDetail" class="px-(--page-inset) pt-2 pb-28">
     <div class="flex items-center justify-between gap-4 text-sm">
       <nav class="flex min-w-0 items-center gap-1.5 text-muted-foreground" aria-label="Breadcrumb">
-        <a class="no-underline hover:text-foreground" href="/">Icons</a>
+        <a class="no-underline hover:text-foreground" href="/icons">Icons</a>
         {primaryCategory && (
           <>
             <span aria-hidden="true">/</span>
-            <a class="truncate no-underline hover:text-foreground" href={`/?category=${primaryCategory}`}>{categoryTitles.get(primaryCategory) ?? primaryCategory}</a>
+            <a class="truncate no-underline hover:text-foreground" href={`/icons?category=${primaryCategory}`}>{categoryTitles.get(primaryCategory) ?? primaryCategory}</a>
           </>
         )}
       </nav>
@@ -177,8 +178,8 @@ const structuredData = site
       </nav>
     </div>
 
-    <section class="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10" aria-label="Preview and export">
-      <div class="relative grid content-start overflow-hidden rounded-xl text-foreground" id="previewStage" data-background="auto" data-compare="vadivam" style="--split: 50%">
+    <section class="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-11" aria-label="Preview and export">
+      <div class="relative grid content-start overflow-hidden rounded-[2rem] text-foreground" id="previewStage" data-background="auto" data-compare="vadivam" style="--split: 50%">
         <div class="flex items-center justify-between gap-2 p-3">
           {lucide ? (
             <div class="flex gap-0.5 rounded-lg bg-[color-mix(in_oklab,currentColor_6%,transparent)] p-0.5" role="group" aria-label="Preview drawing">
@@ -253,7 +254,7 @@ const structuredData = site
 
       <div class="grid content-start gap-5">
         <header class="grid gap-2">
-          <h1 class="m-0 min-w-0 break-words text-[clamp(1.5rem,3vw,1.875rem)] font-semibold leading-tight tracking-[-0.02em]">{c}</h1>
+          <h1 class="m-0 min-w-0 break-words title-small">{c}</h1>
           <div class="flex flex-wrap items-center gap-1.5">
             <button class={nameChipClass} type="button" data-action="copy-name" title="Copy icon name">{icon.name}<VIcon name="copy" size={12} class="text-muted-foreground" /></button>
             <button class={nameChipClass} type="button" data-action="copy-component" title="Copy component name">{c}<VIcon name="copy" size={12} class="text-muted-foreground" /></button>
@@ -262,7 +263,7 @@ const structuredData = site
             {icon.categories.map((id, index) => (
               <>
                 {index > 0 && <span aria-hidden="true">·</span>}
-                <a class="text-muted-foreground no-underline hover:text-foreground" href={`/?category=${id}`}>{categoryTitles.get(id) ?? id}</a>
+                <a class="text-muted-foreground no-underline hover:text-foreground" href={`/icons?category=${id}`}>{categoryTitles.get(id) ?? id}</a>
               </>
             ))}
           </p>
@@ -275,10 +276,10 @@ const structuredData = site
             ))}
           </div>
           <button
-            class="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-accent bg-accent px-3 py-2 text-sm text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            class="pill pill-yellow w-full"
             type="button"
             data-action="copy-svg"
-          ><VIcon name="code" size={15} /><span>Copy SVG</span></button>
+          ><VIcon name="code" size={20} /><span>Copy SVG</span></button>
           <div class="grid grid-cols-2 gap-2 [&>button]:justify-center">
             <ActionMenus id="pageMenu" />
           </div>
@@ -306,9 +307,9 @@ const structuredData = site
       </div>
     </section>
 
-    <section class="mt-16" aria-labelledby="codeHeading">
+    <section class="mt-20" aria-labelledby="codeHeading">
       <div class="flex items-center justify-between gap-2">
-        <h2 class={sectionClass} id="codeHeading">Use it</h2>
+        <h2 class={sectionClass} id="codeHeading">Use <em>it</em></h2>
         <label class="relative inline-flex items-center text-xs text-muted-foreground">
           <span class="sr-only">Package manager</span>
           <select class="appearance-none rounded-md border border-border bg-transparent py-1 ps-2 pe-6 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" id="packageManager">
@@ -317,8 +318,8 @@ const structuredData = site
           <VIcon name="chevron-down" size={12} class="pointer-events-none absolute end-1.5" />
         </label>
       </div>
-      <div class="mt-3 rounded-xl border border-border" id="frameworkTabs">
-        <div class="flex gap-4 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Framework snippet">
+      <div class="mt-6 overflow-hidden rounded-3xl bg-(--soft)" id="frameworkTabs">
+        <div class="flex gap-4 overflow-x-auto px-5 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Framework snippet">
           {
             snippetTabs.map((tab, index) => (
               <button
@@ -339,15 +340,15 @@ const structuredData = site
         {
           snippetTabs.map((tab, index) => (
             <div class="grid min-w-0" id={`panel-${tab.id}`} role="tabpanel" aria-labelledby={`tab-${tab.id}`} hidden={index !== 0}>
-              <div class="flex min-w-0 items-center gap-2 border-b border-border ps-4 pe-2">
+              <div class="flex min-w-0 items-center gap-2 ps-5 pe-3 pb-1">
                 <span class="flex-none font-mono text-xs text-muted-foreground select-none" aria-hidden="true">$</span>
-                <code class="min-w-0 flex-1 truncate bg-transparent py-2.5 font-mono text-[0.78rem]" data-install={tab.target}>{install(tab.target)}</code>
+                <code class="min-w-0 flex-1 truncate bg-transparent py-2.5 font-mono text-sm" data-install={tab.target}>{install(tab.target)}</code>
                 <button class={iconButtonClass} type="button" data-action="copy-install" data-install-target={tab.target} aria-label={`Copy install command for ${tab.packageName}`}><VIcon name="copy" size={14} /></button>
               </div>
               <div class="snippet-panel relative min-w-0">
                 <div class="prose max-w-none" data-snippet={tab.id} set:html={snippetHtml(templates, tab.id, iconRef, iconDefaults)} />
                 <button
-                  class="absolute end-2 top-2 z-10 grid size-7 place-items-center rounded-md border-0 bg-background p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  class="absolute end-3 top-3 z-10 grid size-11 place-items-center rounded-full border-0 bg-[#3d4552] p-0 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   type="button"
                   data-action="copy-snippet"
                   data-snippet-tab={tab.id}
@@ -356,10 +357,10 @@ const structuredData = site
               </div>
               {tab.id === "svg" && iconStyles.map((style) => (
                 <div class="grid min-w-0" data-style-block={style.id} hidden={style.id !== "outline"}>
-                  <div class="snippet-panel relative min-w-0 border-t border-border">
+                  <div class="snippet-panel relative min-w-0 border-t border-[#ffffff1f]">
                     <CodeBlock lang="ts" code={`import iconUrl from "vadivam/${iconAssetPath(icon.name, style.id)}";`} icons={false} />
                   </div>
-                  <div class="snippet-panel relative min-w-0 border-t border-border">
+                  <div class="snippet-panel relative min-w-0 border-t border-[#ffffff1f]">
                     <CodeBlock lang="html" code={`<img src="${cdnUrl(icon.name, pkg.version, style.id)}" width="${canvasSize}" height="${canvasSize}" alt="" />`} icons={false} />
                   </div>
                 </div>
@@ -371,10 +372,10 @@ const structuredData = site
     </section>
 
     {(related.length > 0 || icon.tags.length > 0) && (
-      <section class="mt-16" aria-labelledby="relatedHeading">
-        <h2 class={sectionClass} id="relatedHeading">Related icons</h2>
+      <section class="mt-20" aria-labelledby="relatedHeading">
+        <h2 class={sectionClass} id="relatedHeading">Related <em>icons</em></h2>
         {related.length > 0 && (
-          <div class="mt-3 grid grid-cols-3 gap-1 sm:grid-cols-6">
+          <div class="mt-6 grid grid-cols-3 gap-1 sm:grid-cols-6">
             {related.map((item) => (
               <a class="related-tile" href={`/icons/${item.name}`}>
                 <span aria-hidden="true" set:html={item.svg} />
@@ -387,7 +388,7 @@ const structuredData = site
           <div class="mt-4 flex flex-wrap items-center gap-1.5">
             <span class="me-1 text-xs text-muted-foreground">Tags</span>
             {icon.tags.map((tag) => (
-              <a class={chipClass} href={`/?q=${encodeURIComponent(tag)}`}>{tag}</a>
+              <a class={chipClass} href={`/icons?q=${encodeURIComponent(tag)}`}>{tag}</a>
             ))}
           </div>
         )}
@@ -397,12 +398,14 @@ const structuredData = site
     <nav class="mt-16 grid gap-x-6 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-4" aria-label="Learn more">
       {guides.map((guide) => (
         <a class="group grid gap-1 py-2 text-foreground no-underline" href={guide.href}>
-          <span class="inline-flex items-center gap-1 text-sm font-medium">{guide.title}<VIcon name="arrow-right" size={12} class="text-muted-foreground transition-transform group-hover:translate-x-0.5" /></span>
-          <span class="text-xs text-muted-foreground">{guide.description}</span>
+          <span class="inline-flex items-center gap-1 font-semibold">{guide.title}<VIcon name="arrow-right" size={12} class="text-muted-foreground transition-transform group-hover:translate-x-0.5" /></span>
+          <span class="text-sm text-muted-foreground">{guide.description}</span>
         </a>
       ))}
     </nav>
   </main>
+
+  <SiteFooter slot="footer" />
 
   {structuredData && <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />}
 
@@ -636,7 +639,7 @@ const structuredData = site
     gap: 0.5rem;
     min-width: 0;
     padding: 0.875rem 0.375rem 0.625rem;
-    border-radius: 0.375rem;
+    border-radius: 1rem;
     color: var(--color-foreground);
     text-decoration: none;
   }

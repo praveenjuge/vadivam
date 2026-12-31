@@ -2,11 +2,49 @@ import { defineConfig } from "blume";
 import { cloudflare } from "blume/analytics";
 import { cloudflare as cloudflareDeployment } from "blume/deploy";
 import { filesystem, githubReleases } from "blume/sources";
-import { siteUrl } from "../../scripts/packages.mjs";
+import { repositoryUrl, siteUrl } from "../../scripts/packages.mjs";
 
-const allo = {
-  name: "Allo",
-  variants: [{ src: "./fonts/Allo-latin.woff2" }],
+// Subset to Latin. OFL, see fonts/OFL.txt.
+const garamond = {
+  name: "EB Garamond",
+  fallback: "serif" as const,
+  variants: [
+    { src: "./fonts/EBGaramond-latin.woff2", weight: "400..800" },
+    {
+      src: "./fonts/EBGaramond-Italic-latin.woff2",
+      weight: "400..800",
+      style: "italic" as const,
+    },
+  ],
+};
+const inter = {
+  name: "Inter",
+  variants: [{ src: "./fonts/Inter-latin.woff2", weight: "100..900" }],
+};
+
+const codeTheme = {
+  name: "vadivam",
+  type: "dark" as const,
+  fg: "#ffffff",
+  bg: "#232a35",
+  settings: [
+    { settings: { foreground: "#ffffff", background: "#232a35" } },
+    {
+      scope: ["comment", "punctuation.definition.comment"],
+      settings: { foreground: "#aab1bd" },
+    },
+    {
+      scope: [
+        "keyword",
+        "storage",
+        "entity.name.tag",
+        "support.type.property-name",
+      ],
+      settings: { foreground: "#ffde21" },
+    },
+    // Operators and arrows are keywords too, and would drown out the words.
+    { scope: ["keyword.operator"], settings: { foreground: "#ffffff" } },
+  ],
 };
 
 export default defineConfig({
@@ -29,32 +67,18 @@ export default defineConfig({
     description:
       "Read every Vadivam release with version-specific icon additions, package updates, documentation improvements, and tooling changes.",
   },
-  redirects: [
-    { from: "/icons", to: "/", status: 301 },
-    { from: "/icon/:name", to: "/icons/:name", status: 301 },
-  ],
+  redirects: [{ from: "/icon/:name", to: "/icons/:name", status: 301 }],
   logo: {
     image: "/logo.svg",
     text: "",
   },
   navigation: {
     tabs: [
-      { label: "Documentation", path: "/docs" },
+      { label: "Icons", path: "/icons" },
+      { label: "Docs", path: "/docs" },
       { label: "Changelog", path: "/changelog", href: "/changelog" },
+      { label: "GitHub", path: "/github", href: repositoryUrl },
     ],
-  },
-  footer: {
-    links: [
-      { label: "npm", href: "https://www.npmjs.com/package/vadivam" },
-      {
-        label: "Figma",
-        href: "https://www.figma.com/community/file/1661416202515574840/vadivam-icons",
-      },
-      { label: "Iconify", href: "https://icon-sets.iconify.design/vadivam/" },
-    ],
-    socials: {
-      x: "https://x.com/praveenjuge",
-    },
   },
   github: {
     owner: "praveenjuge",
@@ -103,13 +127,14 @@ export default defineConfig({
   }),
   poweredBy: false,
   markdown: {
+    code: { icons: false, theme: { light: codeTheme, dark: codeTheme } },
     externalLinks: true,
   },
   theme: {
-    // Allo (https://allo.joshpuckett.me), roundness 50, subset to Latin. OFL, see fonts/OFL.txt.
+    accent: { light: "#232a35", dark: "#f3f1ea" },
     fonts: {
-      display: allo,
-      body: allo,
+      display: garamond,
+      body: inter,
     },
   },
 });

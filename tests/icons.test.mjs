@@ -265,7 +265,7 @@ describe("icon validation", () => {
     );
     expect(updated).toEndWith("|\n\n{/* <!-- vadivam-categories:end --> */}");
     expect(updated).not.toContain("stale table");
-    expect(updated).toContain("| [Medical](/?category=medical) | 1 |");
+    expect(updated).toContain("| [Medical](/icons?category=medical) | 1 |");
     expect(updateCategoryTableMarkers(updated, ["activity", "check"])).toBe(
       updated,
     );

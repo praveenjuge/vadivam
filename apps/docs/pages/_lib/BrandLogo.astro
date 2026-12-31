@@ -1,0 +1,21 @@
+---
+import { brandLogos } from "./brand-logos";
+
+interface Props {
+  name: string;
+  size?: number;
+}
+
+const { name, size = 24 } = Astro.props;
+const logo = brandLogos[name];
+if (!logo) throw new Error(`No brand logo for "${name}"`);
+---
+
+<svg
+  class="block flex-none fill-(--logo) dark:fill-(--logo-dark)"
+  style={`--logo:${logo.color};--logo-dark:${logo.dark ?? logo.color}`}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  aria-hidden="true"
+><path d={logo.path} /></svg>

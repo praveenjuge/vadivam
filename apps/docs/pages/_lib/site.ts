@@ -24,6 +24,9 @@ export const defaultTab = "react";
 
 export const sizePresets = [16, 20, 24, 32, 48];
 
+export const figmaPluginUrl =
+  "https://www.figma.com/community/plugin/1661323620355050204/vadivam-icons";
+
 export const packageManagers = ["npm", "pnpm", "bun", "yarn"];
 
 export function recall(key: string): string | null {
@@ -79,7 +82,7 @@ export const notFound = {
   description: "We couldn't find the page you're looking for.",
   suggestions: "Where to go next",
   links: [
-    { path: "/", label: "Icon catalog" },
+    { path: "/icons", label: "Icon catalog" },
     { path: "/docs", label: "Documentation" },
     { path: "/changelog", label: "Changelog" },
     { path: "/sitemap.xml", label: "Sitemap" },
@@ -88,3 +91,24 @@ export const notFound = {
     { path: "/robots.txt", label: "robots.txt" },
   ],
 };
+
+const labelTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+
+/** Says in the button's own label whether the copy worked, then puts the label back. */
+export async function flashLabel(
+  button: HTMLElement,
+  copy: Promise<unknown>,
+  copied = "Copied",
+) {
+  const label = button.querySelector<HTMLElement>("[data-label]") ?? button;
+  label.dataset.rest ??= label.textContent ?? "";
+  label.textContent = await copy.then(
+    () => copied,
+    () => "Couldn't copy",
+  );
+  clearTimeout(labelTimers.get(label));
+  labelTimers.set(
+    label,
+    setTimeout(() => (label.textContent = label.dataset.rest ?? ""), 2400),
+  );
+}

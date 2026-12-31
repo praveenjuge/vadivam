@@ -1,0 +1,173 @@
+---
+import { iconsByName } from "vadivam/manifest";
+import { cardSnippet, cardTabs } from "./card-snippet";
+import Glyph from "./Glyph.astro";
+import { iconPagePath } from "./site";
+import { iconTint } from "./tints";
+import VIcon from "./VIcon.astro";
+
+interface Props {
+  name: keyof typeof iconsByName;
+}
+
+const { name } = Astro.props;
+---
+
+<div class="icon-card-slot">
+  <aside class="icon-card" id="iconCard" aria-label="Picked icon" style={`--tint:var(--deep-${iconTint(name, "")})`}>
+    <div class="icon-card-tabs" role="group" aria-label="Framework">
+      {cardTabs.map((tab, index) => (
+        <button type="button" data-tab={tab.id} aria-pressed={index === 0 ? "true" : "false"}>{tab.label}</button>
+      ))}
+    </div>
+    <Glyph name={name} size={200} class="icon-card-drawing" />
+    <h2 class="icon-card-name" aria-live="polite"><a href={iconPagePath(name)} data-card-page><span data-card-name>{name}</span><VIcon name="arrow-up-right" size={18} /></a></h2>
+    <pre class="icon-card-code" data-card-code tabindex="0">{cardSnippet(cardTabs[0].id, name, "outline")}</pre>
+    <div class="icon-card-copy">
+      <button type="button" data-copy="code">Copy code</button>
+      <button type="button" data-copy="svg">Copy SVG</button>
+    </div>
+    <button type="button" class="icon-card-close" aria-label="Close"><VIcon name="x" size={20} /></button>
+  </aside>
+</div>
+
+<style is:global>
+  .icon-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    border-radius: 24px;
+    background: var(--tint);
+    padding: 24px;
+    transition: background-color 0.35s ease;
+  }
+  .icon-card button {
+    flex: 1 1 0;
+    min-height: 48px;
+    border: 0;
+    border-radius: 16px;
+    padding: 0 8px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .icon-card-tabs {
+    display: flex;
+    gap: 2px;
+  }
+  .icon-card-tabs button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    border-radius: 999px;
+    padding: 0 14px;
+  }
+  .icon-card-tabs button[aria-pressed="true"],
+  .icon-card-copy button:first-child {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+  .icon-card-drawing {
+    width: 200px;
+    height: 200px;
+    margin: 44px auto;
+  }
+  .icon-card-name {
+    min-width: 0;
+    margin: 0 0 10px;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .icon-card-name a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .icon-card-name a:hover {
+    text-decoration: underline;
+  }
+  .icon-card-code {
+    margin: 0;
+    min-width: 0;
+    min-height: 6.8em;
+    overflow-x: auto;
+    scrollbar-width: none;
+    font: 13px/1.7 var(--font-mono);
+  }
+  .icon-card-copy {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .icon-card-copy button:last-child {
+    background: var(--button-on-tint);
+  }
+  .icon-card .icon-card-close {
+    display: none;
+  }
+  @media (width < 1160px) {
+    .icon-card {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px 16px;
+      border-radius: 28px;
+      padding: 20px;
+    }
+    .icon-card-drawing {
+      width: 72px;
+      height: 72px;
+      margin: 0;
+    }
+    .icon-card-name {
+      margin: 0;
+    }
+    .icon-card-tabs,
+    .icon-card-code,
+    .icon-card-copy {
+      grid-column: 1 / -1;
+    }
+    .icon-card-tabs button {
+      padding: 0 8px;
+    }
+    .icon-card-copy {
+      margin-top: 4px;
+    }
+    .icon-card[data-floating] {
+      position: fixed;
+      inset: auto 12px 12px;
+      z-index: 40;
+      max-width: 480px;
+      margin-inline: auto;
+      box-shadow: 0 12px 48px rgb(0 0 0 / 0.28);
+    }
+    .icon-card[data-floating] .icon-card-code {
+      display: none;
+    }
+    .icon-card[data-floating] .icon-card-name {
+      padding-inline-end: 48px;
+    }
+    .icon-card[data-floating] .icon-card-close {
+      position: absolute;
+      top: 88px;
+      right: 14px;
+      display: grid;
+      width: 44px;
+      min-height: 44px;
+      place-items: center;
+      border-radius: 50%;
+      background: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .icon-card {
+      transition: none;
+    }
+  }
+</style>

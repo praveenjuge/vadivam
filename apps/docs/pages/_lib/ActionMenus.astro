@@ -8,11 +8,11 @@ interface Props {
 
 const { id } = Astro.props;
 const triggerClass =
-  "inline-flex items-center gap-1.5 rounded-md border border-border bg-transparent px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "inline-flex items-center gap-1.5 rounded-full border-0 bg-muted px-3 min-h-11 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const menuClass =
-  "m-0 min-w-44 rounded-md border border-border bg-background p-1 text-foreground shadow-lg [position:fixed] [inset:auto]";
+  "m-0 min-w-44 rounded-2xl border border-border bg-background p-2 text-foreground shadow-lg [position:fixed] [inset:auto]";
 const itemClass =
-  "flex w-full items-center rounded px-2 py-1.5 text-start text-xs transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
+  "flex w-full items-center rounded-lg px-3 py-2 text-start text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
 const downloads = [
   { action: "download-svg", label: "SVG" },
   { action: "download-png-1", label: "PNG 1×" },

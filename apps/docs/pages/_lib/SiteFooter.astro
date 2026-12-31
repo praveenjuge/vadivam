@@ -1,0 +1,77 @@
+---
+import { frameworks, repositoryUrl, siteUrl } from "../../../../scripts/packages.mjs";
+import { mcpRoute } from "../../worker/routes.mjs";
+import VIcon from "./VIcon.astro";
+
+const names = [...frameworks.map(({ label }) => label), "HTML"];
+const list = new Intl.ListFormat("en", { type: "conjunction", style: "long" }).format(names);
+const columns = [
+  { title: "Install", href: "/docs/installation", text: `${list}.`, code: "npm install vadivam-react" },
+  {
+    title: "Switch from Lucide",
+    href: "/docs/migrate-from-lucide",
+    text: "The names stay the same, so one command rewrites your imports and dependencies.",
+    code: "npx vadivam migrate-lucide --write",
+  },
+  {
+    title: "Connect your agent",
+    href: "/docs/mcp",
+    text: "Agents search the set over MCP and get code back, with no API key.",
+    code: `${new URL(siteUrl).host}${mcpRoute}`,
+  },
+];
+const links = [
+  { label: "npm", href: "https://www.npmjs.com/package/vadivam" },
+  { label: "Figma", href: "https://www.figma.com/community/file/1661416202515574840/vadivam-icons" },
+  { label: "Iconify", href: "https://icon-sets.iconify.design/vadivam/" },
+  { label: "X", href: "https://x.com/praveenjuge" },
+  { label: "Design guide", href: "/docs/design-guide" },
+];
+---
+
+<footer class="site-footer" data-blume-footer>
+  <div class="site-footer-star">
+    <div class="min-w-0 flex-[1_1_28.75rem]">
+      <h2 class="title-section">Like the icons? <em>Leave us a star.</em></h2>
+      <p class="mt-4 max-w-[46ch] text-lg text-pretty text-muted-foreground">
+        Vadivam is free and open source. A star on GitHub helps more people find it.
+      </p>
+    </div>
+    <a class="pill pill-yellow pill-large pill-wide" href={repositoryUrl}><VIcon name="star" size={22} solid />Star on GitHub</a>
+  </div>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-12 gap-y-11">
+    {columns.map((column) => (
+      <div class="flex min-w-0 flex-col">
+        <h3 class="text-[1.625rem] leading-tight font-semibold tracking-[-0.03em]">
+          <a class="no-underline hover:underline" href={column.href}>{column.title}</a>
+        </h3>
+        <p class="mt-3.5 mb-5 text-[1.0625rem] text-pretty text-muted-foreground">{column.text}</p>
+        <code class="mt-auto font-mono text-[0.9375rem] text-(--yellow-text) wrap-anywhere">{column.code}</code>
+      </div>
+    ))}
+  </div>
+  <div class="mt-[clamp(3.5rem,6vw,5.5rem)] flex flex-wrap items-center justify-between gap-x-10 gap-y-3">
+    <a class="text-muted-foreground no-underline hover:underline" href={`${repositoryUrl}/blob/main/LICENSE`}>Free and open source, MIT licensed</a>
+    <ul class="flex flex-wrap gap-5">
+      {links.map((link) => <li><a class="underline hover:decoration-2" href={link.href}>{link.label}</a></li>)}
+    </ul>
+  </div>
+</footer>
+
+<style is:global>
+  .site-footer {
+    background: var(--footer);
+    padding: clamp(3.5rem, 6vw, 5.5rem) var(--page-inset) 2rem;
+    line-height: 1.5;
+  }
+  .site-footer-star {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.75rem 4rem;
+    border-bottom: 1px solid var(--footer-line);
+    margin-bottom: clamp(3rem, 5vw, 4.5rem);
+    padding-bottom: clamp(3rem, 5vw, 4.5rem);
+  }
+</style>

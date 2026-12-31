@@ -1,0 +1,92 @@
+---
+import VIcon from "./VIcon.astro";
+
+interface Props {
+  count: string;
+  index: string;
+  examples?: string[];
+  shortcut?: boolean;
+}
+
+const { count, index, examples, shortcut = false } = Astro.props;
+---
+
+<div class="icon-search" role="search">
+  <label>
+    <VIcon name="search" size={22} />
+    <input
+      id="iconSearch"
+      type="search"
+      placeholder={`Search ${count} icons`}
+      aria-label="Search icons"
+      data-examples={examples?.join(" ")}
+      data-index={index}
+      aria-describedby="resultCount"
+      aria-keyshortcuts={shortcut ? "/" : undefined}
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button id="iconSearchClear" type="button" aria-label="Clear search" hidden><VIcon name="x" size={20} /></button>
+  </label>
+  <button class="pill pill-dark" type="button" id="iconStyle">Show solid</button>
+</div>
+
+<style is:global>
+  .icon-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .icon-search > label {
+    display: flex;
+    flex: 1 1 260px;
+    min-width: 0;
+    align-items: center;
+    gap: 14px;
+    border-radius: 999px;
+    background: var(--field, var(--soft));
+    padding-inline: 22px 6px;
+  }
+  .icon-search > label:focus-within {
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  .icon-search input {
+    flex: 1;
+    min-width: 0;
+    height: var(--field-height, 52px);
+    border: 0;
+    outline: 0;
+    background: none;
+    font-size: var(--field-size, 16px);
+    text-overflow: ellipsis;
+  }
+  .icon-search input::placeholder {
+    color: var(--color-muted-foreground);
+    opacity: 1;
+  }
+  .icon-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .icon-search > label > button {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+  .icon-search > label > button:not([hidden]) {
+    display: grid;
+  }
+  .icon-search > .pill {
+    min-width: 9.5rem;
+    min-height: var(--field-height, 52px);
+  }
+  @media (width < 40rem) {
+    .icon-search > .pill {
+      flex: 1 1 100%;
+    }
+  }
+</style>

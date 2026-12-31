@@ -1,0 +1,414 @@
+---
+import { frameworks, targetsById } from "../../../../../scripts/packages.mjs";
+import BrandLogo from "../BrandLogo.astro";
+import FigmaLogo from "../FigmaLogo.astro";
+import Glyph from "../Glyph.astro";
+import VIcon from "../VIcon.astro";
+import { agentPrompt } from "../agent-prompt";
+import { figmaPluginUrl } from "../site";
+
+const found = [
+  ["coffee", "peach"],
+  ["croissant", "sand"],
+  ["cake", "pink"],
+  ["ice-cream-cone", "sky"],
+] as const;
+const ocean = ["kayak", "ship", "shell", "shrimp", "big-wave", "waves-horizontal", "lighthouse", "ship-cargo", "ship-wheel"] as const;
+
+const htmlGuide = { id: "html", label: "HTML", documentation: "/docs/html" };
+const [web, more] = [
+  ["react", "react-native", "vue", "svelte", "solid", "angular", "astro"],
+  ["preact", "qwik", "lit", "html", "flutter", "compose", "swift"],
+].map((ids) => ids.map((id) => (id === "html" ? htmlGuide : targetsById[id])));
+if (web!.length + more!.length !== frameworks.length + 1) throw new Error("A framework is missing from the landing page");
+const lanes = [web!, more!];
+const migrateCommand = "npx vadivam migrate-lucide --write";
+---
+
+<section class="tools" aria-labelledby="toolsTitle">
+  <h2 class="title-section" id="toolsTitle">Fits the way <em>you already work.</em></h2>
+  <div class="tool-cards">
+    <article class="tool-card">
+      <div class="tool-preview agent-preview" aria-hidden="true">
+        <p>Find icons for bakery</p>
+        <div>
+          {found.map(([name, tint]) => <span style={`background:var(--pastel-${tint})`}><Glyph name={name} size={36} flips />{name}</span>)}
+        </div>
+      </div>
+      <h3>Ask your AI agent</h3>
+      <p>Claude Code, Cursor, VS Code and other MCP clients can search the whole set and get the code. No account or API key needed.</p>
+      <div class="tool-actions">
+        <button class="pill pill-yellow" type="button" id="agentPromptCopy"><VIcon name="sparkles" size={20} solid /><span data-label aria-live="polite">Copy prompt for AI agents</span></button>
+        <a href="/docs/mcp">Set up the MCP server</a>
+      </div>
+      <textarea class="agent-prompt" id="agentPromptText" aria-label="Prompt for AI agents" readonly hidden>{agentPrompt}</textarea>
+    </article>
+
+    <article class="tool-card">
+      <div class="tool-preview figma-preview" aria-hidden="true">
+        <div class="figma-panel">
+          <p><VIcon name="search" size={18} />ocean</p>
+          <div>{ocean.map((name) => <span class:list={{ picked: name === "ship" }}><Glyph name={name} size={22} flips /></span>)}</div>
+        </div>
+        <div class="figma-placed"><i /><i /><i /><i /><Glyph name="ship" size={120} flips /><span>24 × 24</span></div>
+      </div>
+      <h3>Design with it in Figma</h3>
+      <p>Search the set and click to place an icon you can edit. Using Lucide already? Select those icons and the plugin swaps them for you.</p>
+      <div class="tool-actions">
+        <a class="pill" href={figmaPluginUrl}><FigmaLogo size={22} />Get the Figma plugin</a>
+      </div>
+    </article>
+
+    <article class="tool-card">
+      <div class="tool-preview framework-preview">
+        {lanes.map((lane) => (
+          <div class="lane">
+            <div class="lane-track">
+              {[0, 1, 2].map((copy) =>
+                lane.map((target) => (
+                  <a href={target.documentation} aria-hidden={copy > 0 ? "true" : undefined} tabindex={copy > 0 ? -1 : undefined}>
+                    <BrandLogo name={target.id === "react-native" ? "react" : target.id} size={26} />{target.label}
+                  </a>
+                )),
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <h3>Use it in your framework</h3>
+      <p>Every one of these has its own package or guide, for web and mobile. In JavaScript apps, only the icons you import end up in your bundle.</p>
+      <div class="tool-actions">
+        <a class="pill" href="/docs/installation">See how to install<VIcon name="arrow-right" size={20} /></a>
+      </div>
+    </article>
+
+    <article class="tool-card">
+      <div class="tool-preview lucide-preview" aria-hidden="true">
+        <div>
+          <p class="command">{migrateCommand}</p>
+          <pre><span>{"import { Bell, Heart, Sun }"}</span><span class="removed">from "lucide-react"</span><span class="added">from "vadivam-react"</span></pre>
+          <div class="after"><span><Glyph name="bell" flips /></span><span><Glyph name="heart" flips /></span><span><Glyph name="sun" flips /></span></div>
+        </div>
+      </div>
+      <h3>Switch from Lucide</h3>
+      <p>Icons keep their Lucide names and props, so one command updates your imports and packages. Angular and static files need a few changes by hand.</p>
+      <div class="tool-actions">
+        <button class="pill pill-yellow" type="button" data-copy-text={migrateCommand} data-copied="Copied. Run it in your project"><VIcon name="copy" size={20} /><span data-label aria-live="polite">Copy the command</span></button>
+        <a href="/docs/migrate-from-lucide">Read the guide</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<style>
+  .tools {
+    background: var(--band);
+    padding: clamp(64px, 7vw, 104px) var(--page-inset);
+  }
+  .tool-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: 20px;
+    margin-top: 44px;
+  }
+  .tool-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border-radius: 32px;
+    background: var(--card);
+    padding: 20px;
+  }
+  .tool-card > h3 {
+    margin: 28px 8px 0;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+  .tool-card > p {
+    margin: 10px 8px 24px;
+    max-width: 48ch;
+    color: var(--color-muted-foreground);
+    font-size: 17px;
+    text-wrap: pretty;
+  }
+  .tool-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin: auto 8px 8px;
+  }
+  .tool-actions > a:not(.pill) {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    text-decoration: underline;
+  }
+  .agent-prompt {
+    height: 160px;
+    margin: 12px 8px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    background: var(--soft);
+    padding: 12px 14px;
+    font: 13px/1.5 var(--font-mono);
+  }
+  .agent-prompt[hidden] {
+    display: none;
+  }
+  .tool-preview {
+    display: flex;
+    min-height: 288px;
+    border-radius: 20px;
+    padding: 20px;
+  }
+
+  .agent-preview {
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    background: light-dark(#f7f8ff, #23263b);
+  }
+  .agent-preview > p {
+    align-self: flex-end;
+    margin: 0;
+    max-width: 34ch;
+    border-radius: 22px 22px 6px;
+    background: var(--yellow);
+    color: var(--ink);
+    padding: 14px 18px;
+    line-height: 1.4;
+  }
+  .agent-preview > div {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .agent-preview span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    border-radius: 18px;
+    padding: 20px 4px 14px;
+    color: var(--color-muted-foreground);
+    font: 12px/1.3 var(--font-mono);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .agent-preview svg {
+    color: var(--color-foreground);
+  }
+
+  .figma-preview {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-around;
+    gap: 20px;
+    background: var(--pastel-sky);
+  }
+  .figma-panel {
+    flex: 0 1 216px;
+    min-width: 0;
+    border-radius: 18px;
+    background: var(--card);
+    padding: 12px;
+  }
+  .figma-panel > p {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    border-radius: 12px;
+    background: var(--color-muted);
+    padding: 9px 12px;
+    font-size: 15px;
+  }
+  .figma-panel > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .figma-panel span {
+    display: grid;
+    height: 44px;
+    place-items: center;
+    border-radius: 12px;
+  }
+  .figma-panel .picked {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+  .figma-placed {
+    position: relative;
+    flex: none;
+    margin-bottom: 28px;
+    outline: 2px solid var(--color-accent);
+  }
+  .figma-placed > i {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--color-accent);
+    background: light-dark(#ffffff, var(--pastel-sky));
+  }
+  .figma-placed > i:nth-of-type(odd) {
+    left: -6px;
+  }
+  .figma-placed > i:nth-of-type(even) {
+    right: -6px;
+  }
+  .figma-placed > i:nth-of-type(-n + 2) {
+    top: -6px;
+  }
+  .figma-placed > i:nth-of-type(n + 3) {
+    bottom: -6px;
+  }
+  .figma-placed > span {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    translate: -50%;
+    border-radius: 6px;
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    padding: 2px 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .framework-preview {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    overflow: hidden;
+    background: light-dark(#ffedd4, #131210);
+    padding-inline: 0;
+  }
+  .lane {
+    overflow-x: auto;
+    padding: 5px 0;
+    scrollbar-width: none;
+  }
+  .lane-track {
+    display: flex;
+    width: max-content;
+  }
+  .lane a {
+    display: inline-flex;
+    flex: none;
+    height: 60px;
+    align-items: center;
+    gap: 10px;
+    margin-inline-end: 12px;
+    border-radius: 30px;
+    background: light-dark(#ffffff, #2d3139);
+    padding: 0 24px 0 20px;
+    font-size: 17px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  @keyframes slide {
+    to {
+      translate: -33.3333%;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lane {
+      overflow: hidden;
+    }
+    .lane-track {
+      animation: slide 32s linear infinite;
+    }
+    .lane:last-child .lane-track {
+      animation-direction: reverse;
+    }
+    .lane:hover .lane-track,
+    .lane:focus-within .lane-track {
+      animation-play-state: paused;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lane-track {
+      padding-inline-start: 20px;
+    }
+    .lane a[aria-hidden] {
+      display: none;
+    }
+  }
+
+  .lucide-preview {
+    background: light-dark(#f0ffec, #1f3822);
+  }
+  .lucide-preview > div {
+    width: 100%;
+    max-width: 400px;
+    margin: auto;
+    border-radius: 20px;
+    background: var(--card);
+    padding: 12px;
+  }
+  .command {
+    margin: 0;
+    border-radius: 12px;
+    background: light-dark(#232a35, #0d0f12);
+    color: var(--code-foreground);
+    padding: 11px 14px;
+    font: 13px/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .lucide-preview pre {
+    margin: 12px 0 0;
+    font: 13px/1.6 var(--font-mono);
+    white-space: pre-wrap;
+  }
+  .lucide-preview pre > span {
+    display: block;
+    border-radius: 8px;
+    padding: 3px 8px;
+  }
+  .lucide-preview pre > span::before {
+    content: " ";
+    display: inline-block;
+    width: 18px;
+    color: var(--color-muted-foreground);
+  }
+  .lucide-preview pre > .removed {
+    background: var(--pastel-rose);
+  }
+  .lucide-preview pre > .removed::before {
+    content: "-";
+  }
+  .lucide-preview pre > .added {
+    background: var(--pastel-leaf);
+  }
+  .lucide-preview pre > .added::before {
+    content: "+";
+  }
+  .after {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .after > span {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 14px;
+    background: var(--color-muted);
+  }
+
+  @media (width < 40rem) {
+    .agent-preview > div {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tool-actions > .pill {
+      flex: 1 1 100%;
+    }
+  }
+</style>

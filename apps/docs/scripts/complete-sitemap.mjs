@@ -1,6 +1,5 @@
 import path from "node:path";
 import { icons } from "vadivam/manifest";
-import { siteUrl } from "../../../scripts/packages.mjs";
 import { iconLastmods } from "./icon-lastmods.mjs";
 import { docsPaths, fromRoot } from "./paths.mjs";
 
@@ -52,35 +51,17 @@ export function completeSitemap(xml, iconNames, iconLastmod = {}) {
   return output;
 }
 
-export function completeLlmsIndex(markdown, site) {
-  if (!markdown.trimStart().startsWith("# ")) {
-    throw new Error("Generated llms.txt does not start with a title");
-  }
-
-  const homepage = `${new URL(site).origin}/`;
-  if (markdown.includes(`](${homepage})`)) return markdown;
-
-  return `${markdown.trimEnd()}\n\n## Icon catalog\n\n- [Browse all Vadivam icons](${homepage}): Search the complete icon catalog, copy SVG markup, and find framework components.\n`;
-}
-
 export async function completeSitemapFiles() {
   const sitemapPath = path.join(fromRoot(docsPaths.client), "sitemap.xml");
-  const llmsPath = path.join(fromRoot(docsPaths.client), "llms.txt");
-  const [xml, llms] = await Promise.all([
-    Bun.file(sitemapPath).text(),
-    Bun.file(llmsPath).text(),
-  ]);
+  const xml = await Bun.file(sitemapPath).text();
   const lastmods = iconLastmods();
   const iconNames = icons.map(({ name }) => name);
-  await Promise.all([
-    Bun.write(
-      sitemapPath,
-      completeSitemap(xml, iconNames, Object.fromEntries(lastmods)),
-    ),
-    Bun.write(llmsPath, completeLlmsIndex(llms, siteUrl)),
-  ]);
+  await Bun.write(
+    sitemapPath,
+    completeSitemap(xml, iconNames, Object.fromEntries(lastmods)),
+  );
   const applied = iconNames.filter((name) => lastmods.has(name)).length;
   console.log(
-    `Completed sitemap.xml with ${icons.length} icon URLs (${applied} carrying lastmod) and added the icon catalog to llms.txt.`,
+    `Completed sitemap.xml with ${icons.length} icon URLs (${applied} carrying lastmod).`,
   );
 }
