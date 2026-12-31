@@ -67,7 +67,7 @@
         "vadivam-mcp": "workspace:*",
       },
       "devDependencies": {
-        "lucide": "1.95.0",
+        "lucide": "1.97.0",
       },
       "optionalDependencies": {
         "@bruits/satteri-darwin-arm64": "0.10.5",
@@ -1968,7 +1968,7 @@
 
     "lru_map": ["lru_map@0.4.1", "", {}, "sha512-I+lBvqMMFfqaV8CJCISjI3wbjmwVu/VyOoU7+qtu9d7ioW5klMgsTTiUOUp+DJvfTTzKXoPbyC6YfgkNcyPSOg=="],
 
-    "lucide": ["lucide@1.95.0", "", {}, "sha512-8vln9Il6HStAjIqZFLMYrnFtMxL3U9QLh4jPqIIYbSVtohFyLnK8vN/x0JiTkWHzvyF4UkDVG5DZMt3zb/omAQ=="],
+    "lucide": ["lucide@1.97.0", "", {}, "sha512-PRgyixRdK1DclnYX1k0eC0o++kQK4gq9bTQpI/oTjWiidN5l14L/euNx1LIlLtlgzCJNZNbUd5waQpCH5Q/8hQ=="],
 
     "lz-string": ["lz-string@1.5.0", "", { "bin": { "lz-string": "bin/bin.js" } }, "sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ=="],
 
