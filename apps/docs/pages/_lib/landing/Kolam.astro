@@ -1,0 +1,78 @@
+---
+import Glyph from "../Glyph.astro";
+import { cell, columns, kolam, rows, shuffled, top } from "./kolam";
+import { shelfIcons } from "./shelves";
+
+const names = shuffled(shelfIcons, 0).slice(0, columns * rows);
+const height = Math.ceil(cell * rows + top * 2);
+---
+
+{/* The same icons are in the rows below, so this copy stays out of the tab order and the accessibility tree. */}
+<div class="kolam" id="kolam" aria-hidden="true">
+  <div class="kolam-board" style={`--columns:${columns};--cell:${cell.toFixed(2)}px;--top:${top}px;height:${height}px`}>
+    <svg width="1280" height={height} viewBox={`0 0 1280 ${height}`} fill="none"><path data-kolam-line d={kolam(0).d} /></svg>
+    <div class="kolam-dots">
+      {names.map((name) => (
+        <a href={`/icons/${name}`} data-name={name} tabindex="-1" data-astro-prefetch="false"><Glyph name={name} size={20} /></a>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .kolam {
+    display: flex;
+    justify-content: center;
+    margin: clamp(44px, calc(16vh - 58px), 96px) calc(-1 * var(--page-inset)) 0;
+    overflow: hidden;
+  }
+  .kolam-board {
+    position: relative;
+    flex: none;
+    width: 1280px;
+  }
+  .kolam-board > svg {
+    position: absolute;
+    inset: 0;
+  }
+  [data-kolam-line] {
+    stroke: var(--kolam);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+  }
+  .kolam-dots {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-auto-rows: var(--cell);
+    place-items: center;
+    padding-top: var(--top);
+  }
+  .kolam-dots > a {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: inherit;
+    transition: scale 0.18s ease-out;
+  }
+  .kolam-dots > a:hover {
+    scale: 1.35;
+  }
+  @media (width < 40rem) {
+    .kolam {
+      margin-top: 48px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-kolam-line] {
+      opacity: 1;
+    }
+    .kolam-dots > a {
+      transition: none;
+    }
+  }
+</style>

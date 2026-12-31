@@ -12,7 +12,7 @@ Vadivam is a free, open-source library of 2215 pixel-perfect 24px SVG icons, eac
 
 ![Vadivam icons](./apps/docs/public/og.png?v=0.0.94)
 
-[Browse all icons](https://vadivam.praveenjuge.com), copy SVG or framework-ready components, or use the [Figma plugin](https://vadivam.praveenjuge.com/docs/figma-plugin) to place editable local components.
+[Browse all icons](https://vadivam.praveenjuge.com/icons), copy SVG or framework-ready components, or use the [Figma plugin](https://vadivam.praveenjuge.com/docs/figma-plugin) to place editable local components.
 
 ## Packages
 

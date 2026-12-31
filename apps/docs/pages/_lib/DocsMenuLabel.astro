@@ -1,0 +1,20 @@
+---
+import type { NavNode } from "blume/core/types.ts";
+import data from "blume:data";
+
+interface Props {
+  route: string;
+}
+
+const { route } = Astro.props;
+const labelOf = (nodes: readonly NavNode[]): string | undefined => {
+  for (const node of nodes) {
+    const label = node.kind === "group" ? labelOf(node.children) : node.route === route && node.label;
+    if (label) return label;
+  }
+};
+// The header's menu button can't see the page, so its label travels as a CSS string.
+const label = JSON.stringify(labelOf(data.navigation.sidebar) ?? "Menu").replaceAll("<", "\\3c ");
+---
+
+<style is:inline set:html={`:root{--docs-menu-label:${label}}`} />

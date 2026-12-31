@@ -242,7 +242,7 @@ function categoryTable(names) {
     const count = names.filter((name) =>
       lucideMetadata.icons[name]?.categories.includes(id),
     ).length;
-    return `| [${title}](/?category=${id}) | ${count} | ${description} |`;
+    return `| [${title}](/icons?category=${id}) | ${count} | ${description} |`;
   });
   return [
     "| Category | Icons | Description |",

@@ -5,7 +5,7 @@ import type { Search } from "./search";
 export function createStyleSwitch(
   grid: Grid,
   search: Search,
-  drawnEntry: () => Entry | undefined,
+  drawnEntry: () => Entry,
 ) {
   const button = document.querySelector<HTMLButtonElement>("#iconStyle")!;
   const listeners = new Set<() => void>();
@@ -19,13 +19,12 @@ export function createStyleSwitch(
         .shown()
         .filter((entry) => entry.clone && inView(entry.clone));
       const needed = new Set([
-        ...grid.chunksInView(),
-        ...resultsInView.map((entry) => entry.chunk),
+        ...grid.groupsInView(),
+        ...resultsInView.map((entry) => entry.group),
       ]);
-      const drawn = drawnEntry();
-      if (drawn) needed.add(drawn.chunk);
+      needed.add(drawnEntry().group);
       try {
-        await Promise.all(Array.from(needed, grid.loadSolidChunk));
+        await Promise.all(Array.from(needed, grid.loadSolid));
       } catch {
         if (requestedStyle === style) requestedStyle = grid.style;
         return;
@@ -33,8 +32,8 @@ export function createStyleSwitch(
       if (requestedStyle !== style) return;
     }
     grid.setStyle(style);
-    for (const entry of search.shown()) search.cloneOf(entry);
-    button.setAttribute("aria-checked", String(style === "solid"));
+    for (const entry of search.shown()) search.tileOf(entry);
+    button.textContent = style === "solid" ? "Show outline" : "Show solid";
     for (const listener of listeners) listener();
     if (updateUrl) setUrlParams({ style: styleParam(style) });
   };
@@ -45,8 +44,8 @@ export function createStyleSwitch(
   button.addEventListener(
     "pointerenter",
     () => {
-      for (const chunk of grid.chunksInView())
-        grid.loadSolidChunk(chunk).catch(() => {});
+      for (const group of grid.groupsInView())
+        grid.loadSolid(group).catch(() => {});
     },
     { once: true },
   );

@@ -1,0 +1,19 @@
+---
+import { iconsByName } from "vadivam/manifest";
+import { svgInner, svgPathData } from "../../../../scripts/icon-styles.mjs";
+
+interface Props {
+  name: string;
+  size?: number;
+  /** Carries the solid drawing, for the page's outline and solid switch. */
+  flips?: boolean;
+  class?: string;
+}
+
+const { name, size = 24, flips = false, class: className } = Astro.props;
+const icon = iconsByName[name as keyof typeof iconsByName];
+if (!icon?.solid) throw new Error(`No icon named "${name}"`);
+const solid = flips ? svgPathData(icon.solid.svg).join("|") : undefined;
+---
+
+<svg class:list={["glyph", className]} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" data-solid={solid} set:html={svgInner(icon.svg)} />

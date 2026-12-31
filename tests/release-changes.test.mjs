@@ -4,7 +4,7 @@ import { isReleasablePath } from "../scripts/release-changes.mjs";
 describe("automatic release change detection", () => {
   test.each([
     "apps/docs/pages/index.astro",
-    "apps/docs/public/frameworks/react.svg",
+    "apps/docs/public/logo.svg",
     "apps/docs/scripts/complete-sitemap.mjs",
     "scripts/solid-draft.mjs",
     "scripts/versions.mjs",

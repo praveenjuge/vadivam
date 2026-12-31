@@ -5,11 +5,13 @@ import { resizeSvg } from "../../../../scripts/icon-styles.mjs";
 interface Props {
   name: keyof typeof iconsByName;
   size?: number;
+  solid?: boolean;
   class?: string;
 }
 
-const { name, size = 16, class: className } = Astro.props;
-const svg = resizeSvg(iconsByName[name].svg, size).replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
+const { name, size = 16, solid = false, class: className } = Astro.props;
+const icon = iconsByName[name];
+const svg = resizeSvg(solid ? icon.solid!.svg : icon.svg, size).replace("<svg ", '<svg aria-hidden="true" focusable="false" ');
 ---
 
 <span class:list={["inline-flex flex-none", className]} set:html={svg} />

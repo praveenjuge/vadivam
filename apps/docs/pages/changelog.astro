@@ -1,0 +1,240 @@
+---
+import { getCollection } from "astro:content";
+import PageLayout from "blume/components/layout/PageLayout.astro";
+import data from "blume:data";
+import { iconsByName } from "vadivam/manifest";
+import { repositoryUrl } from "../../../scripts/packages.mjs";
+import Glyph from "./_lib/Glyph.astro";
+import SiteFooter from "./_lib/SiteFooter.astro";
+import VIcon from "./_lib/VIcon.astro";
+import { summarizeRelease } from "./_lib/release-notes";
+
+export const prerender = true;
+
+const { config } = data;
+const { description } = data.ui.changelog;
+
+const featuredCount = 3;
+const pictureSize = 12;
+const pictureTints = ["peach", "butter", "sky"];
+
+const paths = new Map(
+  data.routes.filter(({ collection }) => collection === "staged").map(({ entryId, path }) => [entryId, path]),
+);
+// The collection exists only when the releases could be fetched.
+const entries = paths.size > 0 ? await getCollection("staged") : [];
+const day = new Intl.DateTimeFormat("en", { month: "long", day: "numeric", timeZone: "UTC" });
+const month = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" });
+const releases = entries
+  .map((entry) => {
+    const published = entry.data.date ?? entry.data.changelog?.date;
+    if (!published) throw new Error(`Release ${entry.data.title} has no date`);
+    const date = new Date(published);
+    const summary = summarizeRelease(entry.body ?? "");
+    return {
+      ...summary,
+      version: entry.data.title,
+      href: paths.get(entry.id),
+      date,
+      // A release can name an icon that a later one renamed.
+      icons: summary.icons.filter((name) => name in iconsByName).slice(0, pictureSize),
+    };
+  })
+  .sort((left, right) => right.date.getTime() - left.date.getTime());
+const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOString().slice(0, 7))).map((list) => ({
+  month: month.format(list![0]!.date),
+  year: list![0]!.date.getUTCFullYear(),
+  releases: list!,
+}));
+---
+
+<PageLayout
+  site={{ title: config.title, description: config.description }}
+  logo={config.logo}
+  banner={config.banner}
+  analytics={config.analytics}
+  navigation={data.navigation}
+  favicon={config.favicon}
+  appleIcon={config.appleIcon}
+  fontCssVars={data.fontCssVars}
+  themeMode={config.theme.mode}
+  searchEnabled={config.search.enabled}
+  siteUrl={config.site}
+  ogEnabled={config.og.enabled}
+  x={config.x}
+  lastModified={data.changelogModified}
+  page={{ title: "What’s new in Vadivam", description, route: "/changelog" }}
+>
+  {data.feeds?.map((feed) => <link slot="head" rel="alternate" type="application/rss+xml" title={feed.title} href={feed.href} />)}
+
+  <main>
+    <header class="glow">
+      <div class="glow-body">
+        <h1 class="title-page">What’s <em>new.</em></h1>
+        <p class="mt-6 max-w-[46ch] text-[1.1875rem] text-pretty">New icons, redrawn icons and package updates, release by release.</p>
+      </div>
+    </header>
+
+    <div class="months">
+      {months.map((group) => (
+        <section class="month">
+          <h2 class="title-small">{group.month} <em>{group.year}</em></h2>
+          <div>
+            {group.releases.map((release) => {
+              const place = releases.indexOf(release);
+              return place < featuredCount ? (
+                <a class="featured" href={release.href}>
+                  <div class="picture" style={`background:var(--pastel-${pictureTints[place]})`} aria-hidden="true">
+                    {release.icons.length > 0 ? (
+                      <div>{release.icons.map((name) => <Glyph name={name} size={28} />)}</div>
+                    ) : (
+                      <Glyph name="package" size={112} />
+                    )}
+                  </div>
+                  <div>
+                    <p><b>{release.version}</b> <time datetime={release.date.toISOString()}>{day.format(release.date)}</time></p>
+                    <h3>{release.title}</h3>
+                    {release.details && <p class="details">{release.details}</p>}
+                  </div>
+                </a>
+              ) : (
+                <a class="release" href={release.href}>
+                  <b>{release.version}</b>
+                  <span>{release.title}</span>
+                  <time datetime={release.date.toISOString()}>{day.format(release.date)}</time>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      <p class="mt-16 flex justify-center">
+        <a class="pill pill-yellow pill-large pill-wide" href={`${repositoryUrl}/releases`}>See releases on GitHub<VIcon name="arrow-up-right" size={22} /></a>
+      </p>
+    </div>
+  </main>
+
+  <SiteFooter slot="footer" />
+</PageLayout>
+
+<style>
+  .months {
+    padding: clamp(56px, 7vw, 96px) var(--page-inset) clamp(80px, 9vw, 136px);
+  }
+  .month {
+    display: grid;
+    grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px 64px;
+  }
+  .month + .month {
+    margin-top: clamp(64px, 7vw, 104px);
+  }
+  .month > h2 {
+    position: sticky;
+    top: 32px;
+  }
+  .featured {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 12px 32px;
+    margin-bottom: 16px;
+    border-radius: 34px;
+    background: var(--soft);
+    padding: 16px;
+    text-decoration: none;
+  }
+  .featured:hover {
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+  .featured h3 {
+    margin: 12px 0 10px;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .featured p {
+    margin: 0;
+  }
+  .featured .details {
+    color: var(--color-muted-foreground);
+    text-wrap: pretty;
+  }
+  .picture {
+    display: grid;
+    min-height: 236px;
+    place-content: center;
+    border-radius: 22px;
+    padding: 24px;
+  }
+  .picture > div {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+    grid-auto-rows: 44px;
+    place-items: center;
+    gap: 6px;
+  }
+  b {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  time {
+    color: var(--color-muted-foreground);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .featured time {
+    margin-inline-start: 10px;
+  }
+  .release {
+    display: grid;
+    min-height: 64px;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 20px;
+    border-bottom: 1px solid var(--color-border);
+    padding: 10px 0;
+    text-decoration: none;
+  }
+  .release:hover {
+    border-color: var(--color-accent);
+  }
+  .release > span {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+  @media (width < 900px) {
+    .month {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .month > h2 {
+      position: static;
+    }
+  }
+  @media (width < 700px) {
+    .featured {
+      grid-template-columns: minmax(0, 1fr);
+      border-radius: 28px;
+      padding: 12px;
+    }
+    .featured > div:last-child {
+      padding: 8px 10px 14px;
+    }
+    .picture {
+      min-height: 200px;
+    }
+    .release {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .release > span {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+  }
+</style>

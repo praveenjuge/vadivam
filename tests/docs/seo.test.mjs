@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 import { $ } from "bun";
-import { icons } from "vadivam/manifest";
+import { categories, icons } from "vadivam/manifest";
 import docsConfig from "../../apps/docs/blume.config.ts";
 import { agentPrompt } from "../../apps/docs/pages/_lib/agent-prompt.ts";
 import {
@@ -10,7 +10,7 @@ import {
   repoRoot as root,
 } from "../../apps/docs/scripts/paths.mjs";
 import { frameworks, siteUrl as site } from "../../scripts/packages.mjs";
-import { gridChunkSize } from "../../scripts/web-data.mjs";
+import { groupIcons } from "../../scripts/web-data.mjs";
 import { tagAttributes } from "../helpers.mjs";
 
 const dist = fromRoot(docsPaths.client);
@@ -48,7 +48,7 @@ function jsonLdNodes(html) {
       /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
     ),
   ].map(({ 1: json }) => JSON.parse(json));
-  return graphs.flatMap(({ "@graph": graph }) => graph ?? [graph]);
+  return graphs.flatMap((data) => data["@graph"] ?? [data]);
 }
 
 describe("website SEO", () => {
@@ -84,54 +84,54 @@ describe("website SEO", () => {
     },
   );
 
-  test("homepage declares JSON-LD before the bulky icon grid", async () => {
-    const html = await readDist("index.html");
+  test.each([
+    ["homepage", ["index.html"], ["WebSite", "WebPage", "SoftwareApplication"]],
+    ["icon catalog", ["icons", "index.html"], ["CollectionPage"]],
+  ])("%s declares JSON-LD before its bulky markup", async (_, file, types) => {
+    const html = await readDist(...file);
     const ldIndex = html.indexOf('type="application/ld+json"');
-    const gridIndex = html.indexOf('id="iconGrid"');
     expect(ldIndex).toBeGreaterThan(-1);
-    expect(gridIndex).toBeGreaterThan(-1);
-    expect(ldIndex).toBeLessThan(gridIndex);
     const ldEnd = html.indexOf("</script>", ldIndex) + "</script>".length;
+    expect(ldEnd).toBeLessThan(html.indexOf('class="icon-tiles"'));
     expect(Buffer.byteLength(html.slice(0, ldEnd), "utf8")).toBeLessThan(
       64 * 1024,
     );
-    expect(jsonLdNodes(html).map((node) => node["@type"])).toEqual([
-      "WebSite",
-      "WebPage",
-      "SoftwareApplication",
-    ]);
+    expect(jsonLdNodes(html).map((node) => node["@type"])).toEqual(types);
   });
 
-  test("homepage stays lean: path-only tiles, lazy tags, and a size budget", async () => {
-    const html = await readDist("index.html");
+  test("icon catalog stays lean: path-only tiles, lazy tags, and a size budget", async () => {
+    const html = await readDist("icons", "index.html");
     expect(html).toContain(
       '<a href="/icons/activity" aria-label="activity" data-astro-prefetch="false"><svg viewBox="0 0 24 24"><path',
     );
-    const chunks = [
+    const groups = groupIcons(icons, categories);
+    const files = [
       ...html.matchAll(
-        /<div class="icon-chunk" data-solid="\/(icon-data\/solid-\d+\.[0-9a-f]{10}\.json)">/g,
+        /data-solid="\/(icon-data\/solid-[a-z-]+\.[0-9a-f]{10}\.json)"/g,
       ),
-    ];
-    expect(chunks).toHaveLength(Math.ceil(icons.length / gridChunkSize));
-    expect(html).toContain(`style="--chunk-size: ${gridChunkSize}"`);
+    ].map(([, file]) => file);
+    expect(files).toHaveLength(groups.length);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
-    const solid = (
-      await Promise.all(
-        chunks.map(async ([, file]) => JSON.parse(await readDist(file))),
-      )
-    ).flat();
-    expect(solid).toEqual(
-      icons.map((icon) => icon.solid.iconNode.map(([, { d }]) => d)),
-    );
+    const paths = (iconNode) => iconNode.map(([, { d }]) => d);
+    const drawings = (members, nodeOf) =>
+      Object.fromEntries(
+        members.map((icon) => [icon.name, paths(nodeOf(icon))]),
+      );
+    for (const [index, { icons: members }] of groups.entries())
+      expect(JSON.parse(await readDist(files[index]))).toEqual(
+        drawings(members, ({ solid }) => solid.iconNode),
+      );
     expect(html).not.toContain("heart rate monitor");
     const indexPath = html.match(
       /data-index="\/(icon-data\/search\.[0-9a-f]{10}\.json)"/,
     )?.[1];
     expect(indexPath).toBeDefined();
     const index = JSON.parse(await readDist(indexPath));
-    expect(index.icons.map(([name]) => name)).toEqual(
-      icons.map((icon) => icon.name),
-    );
+    const tiles = [
+      ...html.matchAll(/<a href="\/icons\/([a-z0-9-]+)" aria-label=/g),
+    ].map(([, name]) => name);
+    expect(tiles.toSorted()).toEqual(icons.map(({ name }) => name).toSorted());
+    expect(index.icons.map(([name]) => name)).toEqual(tiles);
     expect(index.icons.find(([name]) => name === "activity")[1]).toContain(
       "heart rate monitor",
     );
@@ -139,6 +139,41 @@ describe("website SEO", () => {
       index.icons.find(([name]) => name === "arrow-right-to-line")[1],
     ).toContain("->|");
     expect(index.categories.arrows).toBe("Arrows");
+    expect(Object.keys(index.groups)).toEqual(groups.map(({ id }) => id));
+    for (const { id, icons: members } of groups) {
+      const { outline, solid } = index.groups[id];
+      expect(files).toContain(solid.slice(1));
+      expect(JSON.parse(await readDist(outline.slice(1)))).toEqual(
+        drawings(members, ({ iconNode }) => iconNode),
+      );
+    }
+  });
+
+  test("homepage stays within its size budget", async () => {
+    const html = await readDist("index.html");
+    expect(Buffer.byteLength(html, "utf8")).toBeLessThan(400 * 1024);
+  });
+
+  test("homepage forwards links from when the catalog lived there", async () => {
+    const html = await readDist("index.html");
+    const script = html.match(
+      /<script>([^<]*location\.replace\([^<]*)<\/script>/,
+    )?.[1];
+    expect(script).toBeDefined();
+    const visit = (search) => {
+      let target = null;
+      new Function("location", script)({
+        search,
+        replace: (url) => (target = url),
+      });
+      return target;
+    };
+    expect(visit("?q=ship&style=solid")).toBe("/icons?q=ship&style=solid");
+    expect(visit("?utm_source=x&category=medical")).toBe(
+      "/icons?utm_source=x&category=medical",
+    );
+    expect(visit("?icon=sun")).toBe("/icons?icon=sun");
+    expect(visit("?utm_source=x")).toBeNull();
   });
 
   test("homepage icon data is served from the asset layer and cached for good", async () => {
@@ -152,8 +187,8 @@ describe("website SEO", () => {
 
   test("icon pages show Lucide tags and categories with filter links", async () => {
     const html = await readDist("icons", "activity", "index.html");
-    expect(html).toContain('href="/?q=pulse"');
-    expect(html).toContain('href="/?category=medical"');
+    expect(html).toContain('href="/icons?q=pulse"');
+    expect(html).toContain('href="/icons?category=medical"');
     expect(html).toContain("data-customizer");
   });
 
@@ -191,9 +226,9 @@ describe("website SEO", () => {
       /<textarea[^>]*id="agentPromptText"[^>]*readonly[^>]*hidden[^>]*>/,
     );
     expect(html).toContain(`>${agentPrompt.split("\n")[0]}`);
-    expect(html).toContain('href="/icons/activity"');
-    expect(html).toContain('data-tab="react-native"');
-    expect(html).toContain("vadivam-react-native");
+    expect(html).toContain('href="/icons"');
+    for (const { documentation } of frameworks)
+      expect(html).toContain(`href="${documentation}"`);
   });
 
   test("icon pages include a React Native usage snippet", async () => {
@@ -238,10 +273,9 @@ describe("website SEO", () => {
     );
   });
 
-  test("llms index includes the custom icon catalog homepage", async () => {
+  test("llms index includes the custom icon catalog", async () => {
     const llms = await readDist("llms.txt");
-    expect(llms).toContain(`- [Browse all Vadivam icons](${site}/)`);
-    expect(llms.split(`](${site}/)`)).toHaveLength(2);
+    expect(llms.split(`](${site}/icons)`)).toHaveLength(2);
   });
 
   test("dynamic icon pages share a valid social image", async () => {
@@ -260,14 +294,15 @@ describe("website SEO", () => {
       ? feed.rss.channel.item
       : [feed.rss.channel.item];
 
-    expect(html).toContain("<h1>Changelog</h1>");
+    expect(html).toMatch(/<h1[^>]*>What’s <em[^>]*>new\.<\/em><\/h1>/);
     expect(html).toContain('href="/changelog">Changelog</a>');
     expect(linkHrefs(html, "alternate")).toContain("/changelog/rss.xml");
     expect(releases.length).toBeGreaterThan(0);
-    expect(html).toContain(`href="${new URL(releases[0].link).pathname}"`);
+    for (const { link } of releases)
+      expect(html).toContain(`href="${new URL(link).pathname}"`);
   });
 
-  test("sitemap contains exactly the homepage, docs, changelog, and canonical icon routes", async () => {
+  test("sitemap contains exactly the homepage, catalog, docs, changelog, and canonical icon routes", async () => {
     const xml = await readDist("sitemap.xml");
     const parsed = Bun.XML.parse(xml);
     const entries = Array.isArray(parsed.urlset.url)
@@ -285,6 +320,7 @@ describe("website SEO", () => {
     expect(docs).toContain(`${site}/docs/installation`);
     const expected = [
       site + "/",
+      `${site}/icons`,
       ...changelog,
       ...docs,
       ...icons.map(({ name }) => `${site}/icons/${name}`),
