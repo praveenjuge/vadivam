@@ -2259,5 +2259,16 @@
   "user-round-stethoscope": 59601,
   "volcano": 59602,
   "wardrobe": 59603,
-  "warehouse-waves": 59604
+  "warehouse-waves": 59604,
+  "badge-off": 59605,
+  "calendar-day-first": 59606,
+  "calendar-day-last": 59607,
+  "calendar-dot": 59608,
+  "car-plug": 59609,
+  "car-zap": 59610,
+  "tag-cog": 59611,
+  "trash-rotate-ccw": 59612,
+  "user-clock": 59613,
+  "users-plus": 59614,
+  "users-round-plus": 59615
 }
