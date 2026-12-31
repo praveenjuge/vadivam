@@ -25,7 +25,7 @@ VadivamIcon(.solid.house, size: 20)
 - Every icon in an outline and a solid style, with Xcode autocomplete
 - Adjustable size, stroke width, and foreground style, including gradients
 - `Image(vadivam: .house)` for tab items and menus, plus `UIImage` and `NSImage`
-- No dependencies and no asset catalogs, and the linker drops unused icons from release builds
+- No dependencies and no asset catalogs, and apps only contain the icons they use
 - iOS 17, macOS 14, tvOS 17, watchOS 10, and visionOS 1 or newer
 
 <!-- vadivam-packages:start -->

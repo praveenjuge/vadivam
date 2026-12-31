@@ -60,6 +60,10 @@ describe("Swift generator", () => {
       styles.outline,
     );
     expect(source).toContain("public static var `import`: VadivamIconData");
+    // Without this, the linker keeps every icon in every app.
+    const declarations = source.match(/^.*public .*var .*$/gm);
+    for (const declaration of declarations)
+      expect(declaration).toStartWith("    @_alwaysEmitIntoClient public ");
     for (const [name, componentName] of [
       ["solid", "Solid"],
       ["all", "All"],

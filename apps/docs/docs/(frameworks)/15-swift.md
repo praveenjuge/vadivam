@@ -138,6 +138,6 @@ if let icon = VadivamIconData(named: "arrow-right") {
 
 Pass `style: .solid` for the solid twin. `VadivamIconData.all` and `VadivamIconData.solid.all` list every icon.
 
-Release builds leave out icons you don't reference. Looking icons up by name or using `all` keeps every icon in the app, so prefer the static names when the icon is known.
+Apps only contain the icons they reference. Looking icons up by name or using `all` keeps every icon in the app, so prefer the static names when the icon is known.
 
 `VadivamIconData.cgPath` returns the geometry in a 24 by 24 box, for custom drawing.

@@ -34,6 +34,8 @@ public struct VadivamIconData: Hashable, Sendable {
 
     let commands: String
 
+    // Icons are compiled into the code that uses them, which calls this.
+    @usableFromInline
     init(_ name: String, _ style: Style, _ commands: String) {
         self.name = name
         self.style = style
@@ -45,17 +47,11 @@ public struct VadivamIconData: Hashable, Sendable {
     ///
     /// Calling this keeps every icon in the app, so prefer the static
     /// properties when you know the icon.
+    @_alwaysEmitIntoClient
     public init?(named name: String, style: Style = .outline) {
-        let icons = style == .solid ? Self.solidByName : Self.outlineByName
-        guard let icon = icons[name] else { return nil }
+        let icons = style == .solid ? Self.solid.all : Self.all
+        guard let icon = icons.first(where: { $0.name == name }) else { return nil }
         self = icon
-    }
-
-    private static let outlineByName = byName(all)
-    private static let solidByName = byName(solid.all)
-
-    private static func byName(_ icons: [Self]) -> [String: Self] {
-        Dictionary(uniqueKeysWithValues: icons.map { ($0.name, $0) })
     }
 
     /// The icon's geometry in the 24 by 24 view box, for custom drawing. Stroke

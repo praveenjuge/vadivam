@@ -27,7 +27,7 @@ for (const [sdk, triple] of [
   );
 }
 
-// The docs promise that release builds leave out unused icons. The app uses the
+// The docs promise that apps only contain the icons they use. The app uses the
 // snippet people copy, so it also fails when that snippet stops compiling.
 const snippet = componentSnippet("swift", "House", {
   size: 32,
@@ -65,7 +65,7 @@ let package = Package(
   const limit = 1024 * 1024;
   if (size > limit)
     throw new Error(
-      `An app with one icon is ${size} bytes, over ${limit}; unused icons are no longer stripped`,
+      `An app with one icon is ${size} bytes, over ${limit}; it contains icons it doesn't use`,
     );
   console.log(`An app with one icon is ${size} bytes.`);
 } finally {
