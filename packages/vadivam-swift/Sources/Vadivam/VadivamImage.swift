@@ -9,7 +9,7 @@ extension VadivamIconData {
         secondaryOpacity: CGFloat?
     ) {
         let lineWidth = Self.lineWidth(strokeWidth, absolute: absoluteStrokeWidth, size: size)
-        if let tone {
+        if let tone = secondTone {
             draw(
                 tone.cgPath, filled: tone.isFilled, alpha: secondaryOpacity ?? tone.opacity,
                 in: context, size: size, lineWidth: lineWidth)
