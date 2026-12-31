@@ -3,7 +3,7 @@ import { $ } from "bun";
 import { styles } from "../icon-styles.mjs";
 import { iconCategories, sourceDirectory } from "../icon-source.mjs";
 import { docsPublicDirectory } from "../lib/paths.mjs";
-import { iconDataDir, iconDataFiles } from "../web-data.mjs";
+import { iconDataDir, iconDataFiles, loadedStyles } from "../web-data.mjs";
 
 export async function buildWebAssets(iconsByStyle) {
   for (const style of Object.values(styles)) {
@@ -18,17 +18,23 @@ export async function buildWebAssets(iconsByStyle) {
   }
   const dataDirectory = path.join(docsPublicDirectory, iconDataDir);
   await $`rm -rf ${dataDirectory}`;
-  const solidByName = new Map(
-    iconsByStyle.solid.map((icon) => [icon.name, icon]),
-  );
+  const twins = loadedStyles.map((style) => [
+    style,
+    new Map(iconsByStyle[style].map((icon) => [icon.name, icon])),
+  ]);
   const { searchIndex, chunks } = iconDataFiles(
     iconsByStyle.outline.map((icon) => ({
       ...icon,
-      solid: solidByName.get(icon.name),
+      ...Object.fromEntries(
+        twins.map(([style, byName]) => [style, byName.get(icon.name)]),
+      ),
     })),
     iconCategories,
   );
-  for (const file of [searchIndex, ...chunks.map(({ solid }) => solid)]) {
+  for (const file of [
+    searchIndex,
+    ...chunks.flatMap(({ files }) => Object.values(files)),
+  ]) {
     await Bun.write(path.join(docsPublicDirectory, file.path), file.contents);
   }
 }

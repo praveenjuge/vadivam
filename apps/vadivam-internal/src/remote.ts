@@ -1,11 +1,13 @@
 // Everything fetched here is untrusted until it has a canonical icon's exact shape.
 import {
+  attributeString,
   canvasAttributes,
   geometryAttributes,
   iconSvg,
   isIconName,
   packagePath,
   rootTag,
+  secondTones,
   styles,
 } from "../../../scripts/icon-styles.mjs";
 import { repositoryUrl, targetsById } from "../../../scripts/packages.mjs";
@@ -69,19 +71,31 @@ function isGeometryElement(tag: string, attributes: string): boolean {
   return true;
 }
 
+/** Drops the paint that only a duotone icon's first element may have. */
+function withoutSecondTone(markup: string, style: IconStyle): string {
+  if (style !== "duotone") return markup;
+  const end = markup.indexOf("/>");
+  const first = markup.slice(0, end);
+  const paint = Object.values(secondTones)
+    .map((tone) => ` ${attributeString(tone)}`)
+    .find((attributes) => first.endsWith(attributes));
+  return paint ? first.slice(0, -paint.length) + markup.slice(end) : markup;
+}
+
 function isCanonicalSvg(svg: string, style: IconStyle): boolean {
   const open = rootTag(styles[style]);
   const close = "</svg>";
   if (!svg.startsWith(open) || !svg.endsWith(close)) return false;
   let elements = 0;
   let valid = true;
-  const rest = svg
-    .slice(open.length, -close.length)
-    .replace(ELEMENTS, (_, tag: string, attributes: string) => {
-      elements += 1;
-      valid &&= isGeometryElement(tag, attributes);
-      return "";
-    });
+  const rest = withoutSecondTone(
+    svg.slice(open.length, -close.length),
+    style,
+  ).replace(ELEMENTS, (_, tag: string, attributes: string) => {
+    elements += 1;
+    valid &&= isGeometryElement(tag, attributes);
+    return "";
+  });
   return valid && elements > 0 && rest.trim() === "";
 }
 

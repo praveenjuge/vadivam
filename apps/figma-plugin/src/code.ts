@@ -1,11 +1,12 @@
 import icons, { lucideAliases } from "vadivam:catalog";
-import { styles } from "../../../scripts/icon-styles.mjs";
+import { secondTones } from "../../../scripts/icon-styles.mjs";
 import { messageFromError, postToUi } from "../../figma-shared/channel";
 import {
-  catalogSvg,
   createIconComponent,
   describeIconComponent,
+  importIcon,
   isIconStyle,
+  secondToneLayer,
   swapArtwork,
   type CatalogIcon,
   type IconStyle,
@@ -65,12 +66,12 @@ function iconMetadata(name: string, style: IconStyle): string {
   return JSON.stringify({
     schema: PLUGIN_DATA_SCHEMA,
     iconName: name,
-    ...(style === "solid" ? { style } : {}),
+    ...(style === "outline" ? {} : { style }),
   });
 }
 
 function componentName(name: string, style: IconStyle): string {
-  return style === "solid" ? `${name}-solid` : name;
+  return style === "outline" ? name : `${name}-${style}`;
 }
 
 function taggedIconName(node: BaseNode & PluginDataMixin): string | null {
@@ -119,6 +120,7 @@ function uniformPaint(
   key: "strokes" | "fills",
 ): Paint[] | null {
   const strokes = geometryNodes(node)
+    .filter((child) => child.name !== secondToneLayer)
     .map((child) => child[key] as readonly Paint[] | typeof figma.mixed)
     .filter(
       (paints): paints is readonly Paint[] =>
@@ -139,20 +141,55 @@ function applyStrokePaint(
   for (const child of geometryNodes(node)) child.strokes = clonePaints(paints);
 }
 
-function iconPaint(node: ChildrenMixin): Paint[] | null {
-  return uniformPaint(node, "strokes") ?? uniformPaint(node, "fills");
+interface IconPaint {
+  main: Paint[] | null;
+  /** Set only where someone changed the second tone by hand. */
+  secondTone: Paint[] | null;
+  secondOpacity: number | null;
 }
 
-function applyIconPaint(
-  node: ChildrenMixin,
-  paints: readonly Paint[] | null,
-  style: IconStyle,
-): void {
-  if (!paints) return;
+type ToneNode = SceneNode & GeometryMixin & MinimalBlendMixin;
+
+function secondToneNode(node: ChildrenMixin): ToneNode | null {
+  const tone = geometryNodes(node).find(
+    (child) => child.name === secondToneLayer,
+  );
+  return tone && "opacity" in tone ? tone : null;
+}
+
+const paintedKeys = (node: GeometryMixin): Array<"strokes" | "fills"> =>
+  (["strokes", "fills"] as const).filter((key) => {
+    const paints = node[key] as readonly Paint[] | typeof figma.mixed;
+    return paints !== figma.mixed && paints.length > 0;
+  });
+
+const samePaint = (left: unknown, right: unknown): boolean =>
+  JSON.stringify(left) === JSON.stringify(right);
+
+function iconPaint(node: ChildrenMixin): IconPaint {
+  const main = uniformPaint(node, "strokes") ?? uniformPaint(node, "fills");
+  const tone = secondToneNode(node);
+  const key = tone && paintedKeys(tone)[0];
+  const paints = key ? (tone[key] as readonly Paint[]) : null;
+  const isDefault = Object.values(secondTones).some(
+    ({ opacity }) => tone && Math.abs(tone.opacity - Number(opacity)) < 0.01,
+  );
+  return {
+    main,
+    secondTone: paints && !samePaint(paints, main) ? clonePaints(paints) : null,
+    secondOpacity: tone && !isDefault ? tone.opacity : null,
+  };
+}
+
+function applyIconPaint(node: ChildrenMixin, paint: IconPaint): void {
+  const tone = secondToneNode(node);
   for (const child of geometryNodes(node)) {
-    if (styles[style].stroked) child.strokes = clonePaints(paints);
-    else child.fills = clonePaints(paints);
+    const paints =
+      child.id === tone?.id ? (paint.secondTone ?? paint.main) : paint.main;
+    if (!paints) continue;
+    for (const key of paintedKeys(child)) child[key] = clonePaints(paints);
   }
+  if (tone && paint.secondOpacity !== null) tone.opacity = paint.secondOpacity;
 }
 
 function scaleChildren(
@@ -239,7 +276,7 @@ function replaceComponentGlyph(
   style: IconStyle,
 ): void {
   const paint = iconPaint(component);
-  const source = figma.createNodeFromSvg(catalogSvg(icon, style));
+  const source = importIcon(icon, style);
   scaleChildren(
     source.children,
     source.width,
@@ -247,7 +284,7 @@ function replaceComponentGlyph(
     component.width,
     component.height,
   );
-  applyIconPaint(source, paint, style);
+  applyIconPaint(source, paint);
   swapArtwork(component, source);
   tagComponent(component, icon, style);
   figma.currentPage.selection = [component];
@@ -267,7 +304,7 @@ function replaceInstance(
   const component = createComponent(icon, style);
   try {
     resizeIcon(component, instance.width, instance.height);
-    applyIconPaint(component, paint, style);
+    applyIconPaint(component, paint);
     parent.insertChild(Math.max(0, index), component);
     copyLayoutContext(instance, component);
     instance.remove();

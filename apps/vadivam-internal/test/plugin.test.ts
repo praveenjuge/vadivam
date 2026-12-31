@@ -288,6 +288,25 @@ describe("Audit", () => {
     expect(filled.children[0].name).toBe("Vector");
     expect(stroked.children[0].name).toBe("Path");
   });
+
+  test("lets one layer on a Duotone page be a filled second tone", async () => {
+    const harness = await start({ pages: ["Duotone icons"] });
+    const tone = () =>
+      harness.create("VECTOR", { fills: stroke, strokes: [], opacity: 0.25 });
+    iconFrame(harness, "x").insertChild(0, tone());
+    const crowded = iconFrame(harness, "check");
+    crowded.insertChild(0, tone());
+    crowded.insertChild(0, tone());
+    const filled = iconFrame(harness, "bell");
+    Object.assign(filled.children[0], { fills: stroke, strokes: [] });
+
+    const result = await audit(harness);
+    expect(violationsOf(result, "x")).toEqual([]);
+    expect(violationsOf(result, "check")).toEqual([
+      "Only one layer can be the second tone",
+    ]);
+    expect(violationsOf(result, "bell")).toContain("Artwork must have no fill");
+  });
 });
 
 describe("Rename", () => {
@@ -481,7 +500,7 @@ describe("Library", () => {
       documentationLinks: [{ uri: "https://vadivam.praveenjuge.com" }],
       relaunchData: { "sync-library": "Update all icons" },
     });
-    expect(componentSet.children).toHaveLength(iconCount * 2);
+    expect(componentSet.children).toHaveLength(iconCount * 3);
     expect(componentSet.descriptionMarkdown).toStartWith(
       `${iconCount} open-source icons on a 24 px grid`,
     );
@@ -490,6 +509,7 @@ describe("Library", () => {
       names.flatMap((name) => [
         `Icon=${name}, Style=Outline`,
         `Icon=${name}, Style=Solid`,
+        `Icon=${name}, Style=Duotone`,
       ]),
     );
     const [outline, solid] = componentSet.children;
@@ -539,7 +559,7 @@ describe("Library", () => {
         type: "library-synced",
         count: iconCount,
         created: true,
-        added: iconCount * 2,
+        added: iconCount * 3,
         retained: 0,
       },
       {

@@ -3,10 +3,12 @@ import { iconDefaults } from "../../../../scripts/snippets.mjs";
 import { sizePresets } from "./site";
 
 interface Props {
+  /** How strong this icon's second tone is until someone changes it. */
+  toneOpacity?: string;
   class?: string;
 }
 
-const { class: className } = Astro.props;
+const { toneOpacity, class: className } = Astro.props;
 const labelClass = "flex items-center justify-between gap-2 text-xs text-muted-foreground";
 const valueClass = "font-mono text-xs text-foreground tabular-nums";
 const rangeClass = "w-full accent-accent";
@@ -14,7 +16,7 @@ const buttonClass =
   "rounded-md border border-border bg-transparent px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 disabled:hover:bg-transparent aria-pressed:border-accent aria-pressed:text-foreground";
 ---
 
-<div class:list={["grid gap-3", className]} data-customizer>
+<div class:list={["grid gap-3", className]} data-customizer data-tone-opacity={toneOpacity}>
   <div class="grid gap-1.5">
     <div class={labelClass}>
       <span>Size</span>
@@ -48,6 +50,25 @@ const buttonClass =
     />
     <output class:list={[valueClass, "min-w-0 flex-1 truncate"]} data-output="color">{iconDefaults.color}</output>
     <button class={buttonClass} type="button" data-reset-color hidden>{iconDefaults.color}</button>
+  </div>
+
+  <div class="grid gap-1.5" data-second-tone-setting hidden>
+    <div class={labelClass}>
+      <span>Second tone</span>
+      <output class={valueClass} data-output="secondaryOpacity"></output>
+    </div>
+    <input class={rangeClass} type="range" min="0" max="100" step="5" aria-label="Second tone strength" data-setting="secondaryOpacity" />
+    <div class="flex items-center gap-2">
+      <input
+        class="size-7 flex-none cursor-pointer rounded-md border border-border bg-transparent p-0.5"
+        type="color"
+        value="#000000"
+        aria-label="Second tone color"
+        data-setting="secondaryColor"
+      />
+      <output class:list={[valueClass, "min-w-0 flex-1 truncate"]} data-output="secondaryColor">Same as color</output>
+      <button class={buttonClass} type="button" data-reset-second-tone aria-label="Reset the second tone" hidden>Reset</button>
+    </div>
   </div>
 
   <div class="flex items-center justify-between gap-2">

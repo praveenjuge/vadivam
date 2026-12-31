@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { layerText, styles } from "./icon-styles.mjs";
 
 export const iconDataDir = "icon-data";
 
@@ -18,11 +19,19 @@ export function countByCategory(icons) {
   return counts;
 }
 
-const solidPaths = (icons) =>
+/** The styles a page loads on demand, as its tiles come drawn in outline. */
+export const loadedStyles = Object.values(styles)
+  .filter((style) => style.entryDirectory)
+  .map(({ id }) => id);
+
+const styleLayers = (icons, style) =>
   Object.fromEntries(
-    icons.map(({ name, solid }) => {
-      if (!solid) throw new Error(`${name} has no solid twin`);
-      return [name, solid.iconNode.map(([, attributes]) => attributes.d)];
+    icons.map((icon) => {
+      if (!icon[style]) throw new Error(`${icon.name} has no ${style} twin`);
+      return [
+        icon.name,
+        icon[style].iconNode.map(([, attributes]) => layerText(attributes)),
+      ];
     }),
   );
 
@@ -36,7 +45,12 @@ export function iconDataFiles(icons, categories) {
       );
       return {
         icons: members,
-        solid: hashedFile(`solid-${index}`, solidPaths(members)),
+        files: Object.fromEntries(
+          loadedStyles.map((style) => [
+            style,
+            hashedFile(`${style}-${index}`, styleLayers(members, style)),
+          ]),
+        ),
       };
     },
   );

@@ -1,4 +1,4 @@
-import { pathIconSvg, styles } from "../../../../../scripts/icon-styles.mjs";
+import { layeredIconSvg, styles } from "../../../../../scripts/icon-styles.mjs";
 import { fillSnippet, shownTags, type CardTemplates } from "../card-snippet";
 import { copyText } from "../icon-tools";
 import { unpackStyles } from "../packed-styles";
@@ -119,7 +119,7 @@ export function createCard(card: HTMLElement, signal: AbortSignal) {
       }
       const text =
         button.dataset.copy === "svg"
-          ? pathIconSvg(styles[icon.style], icon.paths)
+          ? layeredIconSvg(styles[icon.style], icon.paths)
           : code.textContent!;
       await flashLabel(button, copyText(text));
     } else land();

@@ -2,8 +2,14 @@ import { createCard } from "../browser/card";
 import { isPlainClick, nameOf, tileFrom } from "../browser/grid";
 import { drawPaths, markStyle, readPaths } from "../browser/paths";
 import { copyText } from "../icon-tools";
-import { otherStyle, showStyle } from "../browser/style-switch";
-import { flashLabel, iconPagePath } from "../site";
+import { onStyleChoice, showStyle } from "../browser/style-switch";
+import {
+  defaultStyle,
+  flashLabel,
+  iconPagePath,
+  isIconStyle,
+  type IconStyle,
+} from "../site";
 import { loopKolam } from "./kolam-loop";
 
 const find = <T extends Element>(selector: string) =>
@@ -29,7 +35,9 @@ export function startLanding(signal: AbortSignal) {
       name,
       category: "",
       paths: readPaths(glyph),
-      style: glyph.dataset.style === "solid" ? "solid" : "outline",
+      style: isIconStyle(glyph.dataset.style)
+        ? glyph.dataset.style
+        : defaultStyle,
     });
     for (const [other, tile] of tiles)
       if (other === name) tile.setAttribute("aria-current", "true");
@@ -58,23 +66,19 @@ export function startLanding(signal: AbortSignal) {
       });
   });
 
-  const flip = find<HTMLButtonElement>("#landingStyle");
+  const flip = find<HTMLElement>("#landingStyle");
   const flippable = Array.from(
     document.querySelectorAll<SVGElement>("#landing svg[data-solid]"),
-    (svg) => ({
-      svg,
-      outline: readPaths(svg),
-      solid: svg.dataset.solid!.split("|"),
-    }),
+    (svg) => ({ svg, outline: readPaths(svg) }),
   );
-  flip.addEventListener("click", () => {
-    const style = otherStyle(flip);
-    for (const { svg, ...paths } of flippable) {
-      drawPaths(svg, paths[style]);
+  onStyleChoice(flip, (style: IconStyle) => {
+    for (const { svg, outline } of flippable) {
+      drawPaths(svg, svg.dataset[style]?.split("|") ?? outline);
       markStyle(svg, style);
     }
-    showStyle(flip, style);
   });
+  // A browser can bring back the picked style with the page, but not the drawings.
+  showStyle(flip, defaultStyle);
 
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     "[data-copy-text]",

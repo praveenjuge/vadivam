@@ -3,7 +3,7 @@ import PageLayout from "blume/components/layout/PageLayout.astro";
 import CodeBlock from "blume/components/content/CodeBlock.astro";
 import data from "blume:data";
 import { categories, icons } from "vadivam/manifest";
-import { canvasSize, resizeSvg } from "../../../../scripts/icon-styles.mjs";
+import { canvasSize, layerAttributes, resizeSvg, svgLayers } from "../../../../scripts/icon-styles.mjs";
 import { frameworks } from "../../../../scripts/packages.mjs";
 import { cdnUrl, iconAssetPath, iconDefaults, installCommand } from "../../../../scripts/snippets.mjs";
 import pkg from "../../../../package.json";
@@ -15,7 +15,7 @@ import VIcon from "../_lib/VIcon.astro";
 import { buildSnippetTemplates, iconTemplates, serializeForScript } from "../_lib/snippet-templates";
 import { snippetHtml, type IconRef } from "../_lib/icon-tools";
 import { packStyles } from "../_lib/packed-styles";
-import { packageManagers, sizePresets } from "../_lib/site";
+import { iconStyles, packageManagers, sizePresets, styleLabels, styleSvg, type IconStyle } from "../_lib/site";
 import { relatedIcons } from "../_lib/related-icons";
 import { lucideSvg, lucideVersion } from "../_lib/lucide";
 
@@ -30,16 +30,13 @@ export function getStaticPaths() {
 const { config } = data;
 const { icon, lastModified } = Astro.props;
 const svg = icon.svg;
-const solidSvg = icon.solid?.svg ?? "";
+const svgs = Object.fromEntries(iconStyles.map((style) => [style, styleSvg(icon, style)])) as Record<IconStyle, string>;
 const c = icon.componentName;
 
-const templates = iconTemplates(await buildSnippetTemplates(config.codeThemes), { outline: svg, solid: solidSvg });
+const templates = iconTemplates(await buildSnippetTemplates(config.codeThemes), svgs);
 const iconRef: IconRef = { name: icon.name, componentName: c, svg };
-const solidRef: IconRef = { name: icon.name, componentName: c, svg: solidSvg, style: "solid" };
-const iconStyles = [
-  { id: "outline", label: "Outline" },
-  { id: "solid", label: "Solid" },
-] as const;
+const iconRefs = iconStyles.map((style): IconRef => ({ ...iconRef, svg: svgs[style], style }));
+const toneOpacity = svgLayers(svgs.duotone).map((layer) => layerAttributes(layer).opacity).find(Boolean);
 const snippetTabs = [
   ...frameworks.map(({ id, label, packageName }) => ({ id, label, packageName, target: id })),
   { id: "svg", label: "SVG", packageName: "vadivam", target: "core" },
@@ -69,7 +66,7 @@ const guides = [
 const categoryTitles = new Map(categories.map((category) => [category.id, category.title]));
 
 const pageTitle = `${c} icon — Vadivam`;
-const pageDescription = `${c} is a free, open-source 24px icon from Vadivam, outline and solid. Download the SVG or use it in React and other frameworks.`;
+const pageDescription = `${c} is a free, open-source 24px icon from Vadivam, in outline, solid and duotone. Download the SVG or use it in React and other frameworks.`;
 const chipClass =
   "rounded-full border border-border px-3 py-1 text-sm text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const tabClass =
@@ -111,7 +108,7 @@ const structuredData = site
           about: {
             "@type": "CreativeWork",
             name: `${c} icon`,
-            keywords: [icon.name, c, ...icon.tags, "vadivam", "svg icon", "outline icon", "solid icon", "24px icon"].join(", "),
+            keywords: [icon.name, c, ...icon.tags, "vadivam", "svg icon", "outline icon", "solid icon", "duotone icon", "24px icon"].join(", "),
           },
         },
         {
@@ -270,9 +267,9 @@ const structuredData = site
         </header>
 
         <div class="relative grid gap-2">
-          <div class="grid grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Icon style">
+          <div class="grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Icon style">
             {iconStyles.map((style, index) => (
-              <button class={segmentClass} type="button" data-style-choice={style.id} aria-pressed={index === 0 ? "true" : "false"}>{style.label}</button>
+              <button class={segmentClass} type="button" data-style-choice={style} aria-pressed={index === 0 ? "true" : "false"}>{styleLabels[style]}</button>
             ))}
           </div>
           <button
@@ -297,7 +294,7 @@ const structuredData = site
               <VIcon name="chevron-down" size={14} class="transition-transform group-open:rotate-180" />
             </span>
           </summary>
-          <Customizer class="pb-4" />
+          <Customizer class="pb-4" toneOpacity={toneOpacity} />
         </details>
 
         <p class="m-0 text-xs text-muted-foreground">
@@ -356,12 +353,12 @@ const structuredData = site
                 ><VIcon name="copy" size={14} /></button>
               </div>
               {tab.id === "svg" && iconStyles.map((style) => (
-                <div class="grid min-w-0" data-style-block={style.id} hidden={style.id !== "outline"}>
+                <div class="grid min-w-0" data-style-block={style} hidden={style !== "outline"}>
                   <div class="snippet-panel relative min-w-0 border-t border-[#ffffff1f]">
-                    <CodeBlock lang="ts" code={`import iconUrl from "vadivam/${iconAssetPath(icon.name, style.id)}";`} icons={false} />
+                    <CodeBlock lang="ts" code={`import iconUrl from "vadivam/${iconAssetPath(icon.name, style)}";`} icons={false} />
                   </div>
                   <div class="snippet-panel relative min-w-0 border-t border-[#ffffff1f]">
-                    <CodeBlock lang="html" code={`<img src="${cdnUrl(icon.name, pkg.version, style.id)}" width="${canvasSize}" height="${canvasSize}" alt="" />`} icons={false} />
+                    <CodeBlock lang="html" code={`<img src="${cdnUrl(icon.name, pkg.version, style)}" width="${canvasSize}" height="${canvasSize}" alt="" />`} icons={false} />
                   </div>
                 </div>
               ))}
@@ -410,9 +407,10 @@ const structuredData = site
   {structuredData && <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />}
 
   <script is:inline type="application/json" id="snippetTemplates" set:html={serializeForScript(packStyles(templates))}></script>
-  <script is:inline type="application/json" id="iconData" set:html={serializeForScript({ icon: iconRef, solid: solidRef, lucide, version: pkg.version })}></script>
+  <script is:inline type="application/json" id="iconData" set:html={serializeForScript({ icons: iconRefs, lucide, version: pkg.version })}></script>
 
   <script>
+    import { styles } from "../../../../scripts/icon-styles.mjs";
     import { iconDefaults, installCommand } from "../../../../scripts/snippets.mjs";
     import {
       bindCustomizer,
@@ -422,13 +420,14 @@ const structuredData = site
       readTemplates,
       renderPreviews,
       runAction,
-      showStrokeSettings,
+      showStyleSettings,
       snippetHtml,
       snippetText,
       wireMenus,
       type IconRef,
     } from "../_lib/icon-tools";
     import {
+      defaultStyle,
       defaultTab,
       isIconStyle,
       packageManagers,
@@ -455,12 +454,12 @@ const structuredData = site
       const frameworkTabs = document.querySelector<HTMLElement>("#frameworkTabs")!;
       const setStatus = statusLine(document.querySelector<HTMLElement>("#pageStatus")!);
       const templates = readTemplates("snippetTemplates");
-      const { icon: outline, solid, lucide, version } = JSON.parse(document.getElementById("iconData")?.textContent ?? "{}") as {
-        icon: IconRef;
-        solid: IconRef;
+      const { icons, lucide, version } = JSON.parse(document.getElementById("iconData")?.textContent ?? "{}") as {
+        icons: IconRef[];
         lucide: string | null;
         version: string;
       };
+      const outline = icons[0]!;
       let icon = outline;
       const store = createSettingsStore({ url: true });
 
@@ -541,7 +540,7 @@ const structuredData = site
       const render = (settings = store.get()) => {
         renderPreviews(detail, icon, settings);
         if (lucide) renderPreviews(detail, { ...outline, svg: lucide }, settings, "lucide-preview");
-        const stroke = icon.style === "solid" ? "" : ` · ${settings.strokeWidth}`;
+        const stroke = !styles[icon.style ?? defaultStyle].stroked ? "" : ` · ${settings.strokeWidth}`;
         summary.textContent = `${settings.size}px${stroke}${settings.color === iconDefaults.color ? "" : ` · ${settings.color}`}`;
         customizedDot.hidden = isDefaultSettings(settings);
         for (const panel of detail.querySelectorAll<HTMLElement>("[data-snippet]")) {
@@ -549,12 +548,12 @@ const structuredData = site
         }
       };
       const setStyle = (style: IconStyle, { updateUrl = true } = {}) => {
-        icon = style === "solid" ? solid : outline;
+        icon = icons.find((drawing) => drawing.style === style) ?? outline;
         for (const button of detail.querySelectorAll<HTMLElement>("[data-style-choice]")) {
           button.setAttribute("aria-pressed", String(button.dataset.styleChoice === style));
         }
         for (const block of detail.querySelectorAll<HTMLElement>("[data-style-block]")) block.hidden = block.dataset.styleBlock !== style;
-        showStrokeSettings(detail, style);
+        showStyleSettings(detail, icon);
         render();
         if (updateUrl) setUrlParams({ style: styleParam(style) });
       };

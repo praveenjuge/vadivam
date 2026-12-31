@@ -4,21 +4,22 @@ import data from "blume:data";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { categories, icons } from "vadivam/manifest";
-import { pathIconSvg, styles, svgInner, svgPathData } from "../../../../scripts/icon-styles.mjs";
+import { layeredIconSvg, styles, svgInner, svgLayers } from "../../../../scripts/icon-styles.mjs";
 import { countByCategory, iconDataFiles } from "../../../../scripts/web-data.mjs";
 import { iconLastmods } from "../../scripts/icon-lastmods.mjs";
 import IconCard from "../_lib/IconCard.astro";
 import IconSearch from "../_lib/IconSearch.astro";
 import SiteFooter from "../_lib/SiteFooter.astro";
+import { styleSvg, type IconStyle } from "../_lib/site";
 import VIcon from "../_lib/VIcon.astro";
 
 const { config } = data;
 
 const tilePaths = new Map<string, string>();
 for (const icon of icons) {
-  if (!icon.solid) throw new Error(`${icon.name} has no solid twin`);
-  for (const [style, svg] of [[styles.outline, icon.svg], [styles.solid, icon.solid.svg]] as const) {
-    if (pathIconSvg(style, svgPathData(svg)) !== svg) {
+  for (const style of Object.values(styles)) {
+    const svg = styleSvg(icon, style.id as IconStyle);
+    if (layeredIconSvg(style, svgLayers(svg)) !== svg) {
       throw new Error(`${style.sourceDirectory}/${icon.name}.svg can't be rebuilt from its paths`);
     }
   }
@@ -38,14 +39,14 @@ const categoryOptions = categories
   .toSorted((left, right) => left.title.localeCompare(right.title));
 
 const { searchIndex, chunks } = iconDataFiles(icons, categories);
-for (const file of [searchIndex, ...chunks.map(({ solid }) => solid)]) {
+for (const file of [searchIndex, ...chunks.flatMap(({ files }) => Object.values(files))]) {
   if (!existsSync(path.join(process.cwd(), "public", file.path))) {
     throw new Error(`public/${file.path} is missing. Run \`bun run icons:build\`.`);
   }
 }
 
 const title = `Browse ${iconCount} free icons`;
-const description = `Search ${iconCount} open-source 24px icons by name, tag or category, in outline and solid. Copy the code for React, Vue, Svelte or HTML, or the SVG.`;
+const description = `Search ${iconCount} open-source 24px icons by name, tag or category, in outline, solid and duotone. Copy the code for React, Vue, Svelte or HTML, or the SVG.`;
 const site = config.site?.replace(/\/$/, "");
 const lastModified = [...iconLastmods().values()].sort().at(-1);
 const structuredData = site
@@ -89,7 +90,7 @@ const structuredData = site
       <div class="glow-body">
         <h1 class="title-page">Find the right <em>shape.</em></h1>
         <p class="mt-5 max-w-[52ch] text-lg text-pretty">
-          All {iconCount} icons, each in outline and solid. Pick one to copy it for your framework.
+          All {iconCount} icons, each in outline, solid and duotone. Pick one to copy it for your framework.
         </p>
       </div>
     </header>
@@ -112,8 +113,8 @@ const structuredData = site
         <div id="iconBrowser">
           <div id="iconGrid">
             {
-              chunks.map(({ icons: members, solid }) => (
-                <div class="icon-chunk icon-tiles" data-solid={`/${solid.path}`}>
+              chunks.map(({ icons: members, files }) => (
+                <div class="icon-chunk icon-tiles" {...Object.fromEntries(Object.entries(files).map(([style, file]) => [`data-${style}`, `/${file.path}`]))}>
                   {members.map((icon: (typeof icons)[number]) => (
                     <a href={`/icons/${icon.name}`} aria-label={icon.name} data-astro-prefetch="false"><svg viewBox="0 0 24 24" set:html={tilePaths.get(icon.name)} /></a>
                   ))}
@@ -168,7 +169,7 @@ const structuredData = site
       const showPicked = async () => {
         const entry = picked;
         const { style } = grid;
-        await Promise.all([search.loadIndex(), grid.paths(entry) ?? grid.loadSolid(entry.chunk)]);
+        await Promise.all([search.loadIndex(), grid.paths(entry) ?? grid.load(entry.chunk)]);
         if (entry !== picked || style !== grid.style) return;
         const paths = grid.paths(entry);
         if (paths) card.show({ name: entry.name, category: entry.categories[0] ?? "", tags: entry.tags, paths, style });
@@ -209,7 +210,7 @@ const structuredData = site
       });
       mark(picked, true);
       if (picked.name === linked) showPicked();
-      if (styleFromUrl() === "solid") styleSwitch.setStyle("solid", { updateUrl: false });
+      styleSwitch.setStyle(styleFromUrl(), { updateUrl: false });
     });
   </script>
 </PageLayout>

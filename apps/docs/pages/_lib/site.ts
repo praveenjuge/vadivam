@@ -4,8 +4,27 @@ export type IconStyle = keyof typeof styles;
 
 export const defaultStyle = styleOf().id as IconStyle;
 
+type StyledIcon = { svg: string } & Partial<
+  Record<Exclude<IconStyle, "outline">, { svg: string }>
+>;
+
+export function styleSvg(icon: StyledIcon, style: IconStyle): string {
+  if (style === "outline") return icon.svg;
+  const twin = icon[style];
+  if (!twin) throw new Error(`An icon has no ${style} drawing`);
+  return twin.svg;
+}
+
+export const iconStyles = styleIds as readonly IconStyle[];
+
+export const styleLabels = {
+  outline: "Outline",
+  solid: "Solid",
+  duotone: "Duotone",
+} satisfies Record<IconStyle, string>;
+
 export const isIconStyle = (value: unknown): value is IconStyle =>
-  (styleIds as readonly unknown[]).includes(value);
+  (iconStyles as readonly unknown[]).includes(value);
 
 export const storageKeys = {
   settings: "vadivam:settings",

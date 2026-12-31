@@ -5,14 +5,16 @@ import {
   iconSvg,
   rootAttributes,
   rootTag,
-  styleIds,
+  layerAttributes,
+  elementMarkup,
   styles,
-  svgPathData,
+  svgLayers,
 } from "../../../../scripts/icon-styles.mjs";
 import { camelIconName } from "../../../../scripts/package-names.mjs";
 import { frameworks } from "../../../../scripts/packages.mjs";
 import { componentSource } from "../../../../scripts/snippets.mjs";
-import { defaultStyle, type IconStyle } from "./site";
+import { iconStyles, styleSvg, type IconStyle } from "./site";
+import { svgTemplateId, svgTemplateIds } from "./svg-template";
 
 const componentPlaceholder = "VadivamComponentName";
 const propsPlaceholder = "__PROPS__";
@@ -29,29 +31,35 @@ export interface SnippetTemplates {
   styles: Record<IconStyle, StyleTemplates>;
 }
 
-const iconStyles = styleIds as readonly IconStyle[];
-
 type HighlightThemes = NonNullable<
   Parameters<typeof highlightCode>[2]
 >["themes"];
 
-const pathCount = (svg: string) => svgPathData(svg).length;
-
-type ManifestIcon = (typeof icons)[number];
-
-function styleSvg(icon: ManifestIcon, style: IconStyle): string {
-  if (style === defaultStyle) return icon.svg;
-  return (
-    (icon as unknown as Partial<Record<IconStyle, { svg: string }>>)[style]
-      ?.svg ?? ""
-  );
+/** One drawing for each shape an icon's code can take. */
+function sampleDrawings(style: IconStyle) {
+  const samples = new Map<string, string[]>();
+  for (const icon of icons) {
+    const layers = svgLayers(styleSvg(icon, style));
+    samples.set(svgTemplateId(layers), layers);
+  }
+  return samples.values();
 }
 
-function pathCounts(style: IconStyle) {
-  const svgs = icons.map((icon) => styleSvg(icon, style));
-  return [...new Set(svgs.map(pathCount))]
-    .filter((count) => count > 0)
-    .sort((left, right) => left - right);
+function templatePath(layer: string, index: number, recolored: boolean) {
+  const { opacity, ...attributes } = layerAttributes(layer);
+  if (opacity === undefined)
+    return elementMarkup(["path", { d: `__D${index + 1}__` }]);
+  return elementMarkup([
+    "path",
+    {
+      ...attributes,
+      d: `__D${index + 1}__`,
+      ...(attributes.fill
+        ? { fill: "__TONE__" }
+        : recolored && { stroke: "__TONE__" }),
+      opacity: "__TONE_OPACITY__",
+    },
+  ]);
 }
 
 function templateRootTag(style: IconStyle) {
@@ -86,10 +94,12 @@ export function iconTemplates(
   svgs: Record<IconStyle, string>,
 ): SnippetTemplates {
   const trimmed = (style: IconStyle) => {
-    const count = String(pathCount(svgs[style]));
+    const { svg } = templates.styles[style];
     return {
       ...templates.styles[style],
-      svg: { [count]: templates.styles[style].svg[count] ?? "" },
+      svg: Object.fromEntries(
+        svgTemplateIds(svgLayers(svgs[style])).map((id) => [id, svg[id] ?? ""]),
+      ),
     };
   };
   return {
@@ -130,16 +140,17 @@ async function renderStyleTemplates(
     }
     result.frameworks[framework.id] = { plain, props };
   }
-  for (const count of pathCounts(style)) {
-    const paths = Array.from(
-      { length: count },
-      (_, index) => `<path d="__D${index + 1}__"/>`,
-    ).join("");
-    const svg = iconSvg(styles[style], paths).replace(
-      rootTag(styles[style]),
-      templateRootTag(style),
-    );
-    result.svg[count] = await highlight(svg.trimEnd(), "html");
+  for (const layers of sampleDrawings(style)) {
+    for (const [index, id] of svgTemplateIds(layers).entries()) {
+      const paths = layers.map((layer, position) =>
+        templatePath(layer, position, index > 0),
+      );
+      const svg = iconSvg(styles[style], paths.join("")).replace(
+        rootTag(styles[style]),
+        templateRootTag(style),
+      );
+      result.svg[id] = await highlight(svg.trimEnd(), "html");
+    }
   }
   return result;
 }

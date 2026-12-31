@@ -10,7 +10,7 @@ import { canonicalIcons, publishedSprite } from "./published-sprite.mjs";
 
 const fixtures = Object.fromEntries(
   await Promise.all(
-    (["outline", "solid"] as const).map(async (style) => [
+    (["outline", "solid", "duotone"] as const).map(async (style) => [
       style,
       {
         icons: await canonicalIcons(style),
@@ -39,7 +39,7 @@ function fakeFetch(
   };
 }
 
-describe.each(["outline", "solid"] as const)(
+describe.each(["outline", "solid", "duotone"] as const)(
   "%s icons from GitHub or npm",
   (style) => {
     const { icons, sprite } = fixtures[style];
@@ -63,7 +63,7 @@ describe.each(["outline", "solid"] as const)(
     test("npm resolves latest to one version and reads that version's sprite", async () => {
       const calls: string[] = [];
       const spritePath =
-        style === "solid" ? "dist/solid/sprite.svg" : "dist/sprite.svg";
+        style === "outline" ? "dist/sprite.svg" : `dist/${style}/sprite.svg`;
       const remote = await loadRemoteCatalog(
         "npm",
         fakeFetch(
@@ -92,7 +92,7 @@ describe.each(["outline", "solid"] as const)(
     });
 
     test("GitHub pins main to one commit and downloads only what is asked for", async () => {
-      const folder = style === "solid" ? "icons-solid" : "icons";
+      const folder = style === "outline" ? "icons" : `icons-${style}`;
       const raw = `https://raw.githubusercontent.com/praveenjuge/vadivam/${sha}/${folder}`;
       const calls: string[] = [];
       const remote = await loadRemoteCatalog(

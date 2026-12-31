@@ -217,6 +217,41 @@ describe("inserting and replacing icons", () => {
     for (const child of outline.children) expect(child.fills).toEqual(red);
   });
 
+  test("inserts duotone icons and keeps a second tone changed by hand", async () => {
+    const harness = start();
+    const icon = await choose(harness, "heart", "duotone");
+    expect(icon.name).toBe("heart-duotone");
+    const [tone, ...lines] = icon.children;
+    expect(tone).toMatchObject({ name: "Second tone", opacity: 0.25 });
+    expect(tone.strokes).toEqual([]);
+    for (const line of lines)
+      expect(line).toMatchObject({ opacity: 1, fills: [] });
+
+    for (const line of lines) line.strokes = red;
+    tone.fills = red;
+    await choose(harness, "moon");
+    page(harness).selection = [icon];
+    await choose(harness, "star", "duotone");
+    expect(icon.children[0]).toMatchObject({ fills: red, opacity: 0.25 });
+    expect(icon.children[0].strokes).toEqual([]);
+
+    const gold = [{ type: "SOLID", color: { r: 1, g: 0.8, b: 0 } }];
+    Object.assign(icon.children[0], { fills: gold, opacity: 0.9 });
+    // This one softens a line instead of filling a shape.
+    await choose(harness, "plus", "duotone");
+    expect(icon.children[0]).toMatchObject({
+      name: "Second tone",
+      strokes: gold,
+      fills: [],
+      opacity: 0.9,
+    });
+    expect(icon.children[1].strokes).toEqual(red);
+
+    await choose(harness, "plus");
+    for (const child of icon.children)
+      expect(child).toMatchObject({ strokes: red, opacity: 1 });
+  });
+
   test("rejects unknown icons and styles without touching the document", async () => {
     const harness = start();
     await harness.send({
@@ -388,17 +423,17 @@ describe("swapping Lucide icons", () => {
 });
 
 describe("package", () => {
-  test("inserts every icon in the repository in both styles", async () => {
+  test("inserts every icon in the repository in every style", async () => {
     const harness = start();
     const names = [
       ...new Bun.Glob("*.svg").scanSync(`${pluginRoot}/../../icons`),
     ].map((file) => path.basename(file, ".svg"));
     for (const name of names) {
-      for (const style of ["outline", "solid"])
+      for (const style of ["outline", "solid", "duotone"])
         await choose(harness, name, style);
     }
     expect(harness.notifications.filter((notice) => notice.error)).toEqual([]);
-    expect(components(harness)).toHaveLength(names.length * 2);
+    expect(components(harness)).toHaveLength(names.length * 3);
   });
 
   test("keeps the registered plugin ID the README documents", async () => {

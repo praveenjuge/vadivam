@@ -1,4 +1,7 @@
 ---
+import Glyph from "./Glyph.astro";
+import { defaultStyle, iconStyles, styleLabels } from "./site";
+
 interface Props {
   id: string;
 }
@@ -6,47 +9,67 @@ interface Props {
 const { id } = Astro.props;
 ---
 
-<button class="style-switch" type="button" role="switch" aria-checked="false" aria-label="Solid icons" id={id}><span class="knob"></span><span data-switch-label>Outline</span></button>
+<fieldset class="style-switch" id={id}>
+  <legend class="sr-only">Icon style</legend>
+  {iconStyles.map((style) => (
+    <label title={styleLabels[style]}>
+      <input class="sr-only" type="radio" name={id} value={style} checked={style === defaultStyle} autocomplete="off" />
+      <Glyph name="heart" size={20} style={style} />
+      <span>{styleLabels[style]}</span>
+    </label>
+  ))}
+</fieldset>
 
 <style is:global>
   .style-switch {
     display: inline-flex;
-    min-height: 52px;
-    align-items: center;
-    gap: 14px;
+    gap: 2px;
     border: 0;
     border-radius: 26px;
     background: var(--code-box);
     color: var(--code-foreground);
-    padding: 0 22px 0 8px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .style-switch > .knob {
-    width: 60px;
-    flex: none;
-    border-radius: 18px;
-    background: light-dark(#5c677a, #4b5362);
+    margin: 0;
     padding: 4px;
   }
-  .style-switch > .knob::before {
-    content: "";
-    display: block;
-    width: 28px;
-    height: 28px;
-    border-radius: 14px;
+  .style-switch > label {
+    position: relative;
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    border-radius: 22px;
+    padding: 0 16px 0 14px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.18s ease-out;
+  }
+  .style-switch > label:hover {
+    background: light-dark(#5c677a, #4b5362);
+  }
+  .style-switch > label:has(:checked) {
     background: var(--yellow);
-    transition: translate 0.18s ease-out;
+    color: var(--ink);
   }
-  .style-switch[aria-checked="true"] > .knob::before {
-    translate: 24px;
+  .style-switch > label:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
-  .style-switch > [data-switch-label] {
-    min-width: 3.4em;
-    text-align: start;
+  @media (width < 40rem) {
+    .icon-search .style-switch > label {
+      padding-inline: 12px;
+    }
+    .icon-search .style-switch > label > span {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    .style-switch > .knob::before {
+    .style-switch > label {
       transition: none;
     }
   }

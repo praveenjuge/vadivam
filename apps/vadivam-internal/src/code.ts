@@ -2,11 +2,13 @@ import iconCatalog from "vadivam:catalog";
 import { canvasSize, pascalCase } from "../../../scripts/icon-styles.mjs";
 import { messageFromError, postToUi } from "../../figma-shared/channel";
 import {
-  catalogSvg,
   createIconComponent,
   describeIconComponent,
   documentationLink,
   iconStyles,
+  importIcon,
+  isIconStyle,
+  secondToneLayer,
   svgExportSettings,
   swapArtwork,
   type CatalogIcon,
@@ -130,7 +132,10 @@ async function saveSettings(next: Partial<PluginSettings>): Promise<void> {
 type IconContainer = FrameNode | ComponentNode | InstanceNode;
 
 function pageStyle(page: PageNode): IconStyle {
-  return /\bsolid\b/i.test(page.name) ? "solid" : "outline";
+  const named = iconStyles.find((style) =>
+    new RegExp(`\\b${style}\\b`, "i").test(page.name),
+  );
+  return named ?? "outline";
 }
 
 declare const loaded: unique symbol;
@@ -267,7 +272,7 @@ function libraryTag(node: ComponentNode): LibraryTag | null {
   if (data?.kind !== "icon" || typeof data.name !== "string") return null;
   return {
     name: data.name,
-    style: data.style === "solid" ? "solid" : "outline",
+    style: isIconStyle(data.style) ? data.style : "outline",
   };
 }
 
@@ -317,7 +322,7 @@ function configureLibrarySet(componentSet: ComponentSetNode): void {
     pluginData({ kind: "library", columns: LIBRARY_COLUMNS }),
   );
   componentSet.setRelaunchData({ [SYNC_COMMAND]: "Update all icons" });
-  componentSet.descriptionMarkdown = `${iconCatalog.length} open-source icons on a 24 px grid, each in an outline and a solid style. Pick an icon with the **Icon** property and a style with **Style**, then change the color as needed.`;
+  componentSet.descriptionMarkdown = `${iconCatalog.length} open-source icons on a 24 px grid, each in an outline, a solid, and a duotone style. Pick an icon with the **Icon** property and a style with **Style**, then change the color as needed.`;
   componentSet.documentationLinks = [documentationLink()];
 }
 
@@ -330,8 +335,10 @@ function createLibraryComponent(
   );
 }
 
-function replaceArtwork(target: FrameNode | ComponentNode, svg: string): void {
-  const source = figma.createNodeFromSvg(svg);
+function replaceArtwork(
+  target: FrameNode | ComponentNode,
+  source: FrameNode,
+): void {
   if (!isIconSized(source)) {
     source.remove();
     throw new Error("SVG must be 24×24");
@@ -405,7 +412,7 @@ function updateIconLibrary(componentSet: ComponentSetNode): {
     for (const style of iconStyles) {
       let component = existing.get(`${icon.name}:${style}`);
       if (component) {
-        replaceArtwork(component, catalogSvg(icon, style));
+        replaceArtwork(component, importIcon(icon, style));
         tagLibraryComponent(component, icon, style);
       } else {
         component = createLibraryComponent(icon, style);
@@ -617,7 +624,7 @@ function addIconFrame(name: string, svg: string): FrameNode {
   );
   const frame = createIconFrame(name, position!);
   try {
-    replaceArtwork(frame, svg);
+    replaceArtwork(frame, figma.createNodeFromSvg(svg));
   } catch (error) {
     frame.remove();
     throw error;
@@ -679,7 +686,7 @@ async function replaceIcons(filesValue: unknown): Promise<void> {
         continue;
       }
       try {
-        replaceArtwork(target, file.svg);
+        replaceArtwork(target, figma.createNodeFromSvg(file.svg));
         replaced.push({ id: target.id, name: target.name });
       } catch (error) {
         skipped.push({ file: file.name, reason: messageFromError(error) });
@@ -819,11 +826,24 @@ function auditIcon(icon: IconContainer, style: IconStyle): IconAuditResult {
       check(node.cornerRadius !== 0, "Artwork corner radius must be 0");
   }
 
+  const secondTones = artwork.filter(
+    (node) => style === "duotone" && "opacity" in node && node.opacity < 1,
+  );
+  check(secondTones.length > 1, "Only one layer can be the second tone");
+
   for (const node of artwork) {
+    // A filled second tone has none of the stroke rules to follow.
+    if (secondTones.includes(node) && hasVisiblePaint(node.fills)) {
+      check(
+        hasVisiblePaint(node.strokes),
+        "Filled second tone must have no stroke",
+      );
+      continue;
+    }
     const painted = hasVisiblePaint(
       style === "solid" ? node.fills : node.strokes,
     );
-    if (painted && node.name !== "Vector") {
+    if (painted && node.name !== "Vector" && node.name !== secondToneLayer) {
       node.name = "Vector";
       renamed += 1;
     }

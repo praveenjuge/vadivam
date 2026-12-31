@@ -1,4 +1,8 @@
-import type { IconStyle } from "../site";
+import {
+  layerAttributes,
+  layerText,
+} from "../../../../../scripts/icon-styles.mjs";
+import { styleParam, type IconStyle } from "../site";
 
 export type PathsByName = Record<string, string[]>;
 
@@ -24,25 +28,30 @@ export function loadPaths(url: string): Promise<PathsByName> {
 }
 
 export const readPaths = (svg: Element) =>
-  Array.from(
-    svg.querySelectorAll("path"),
-    (path) => path.getAttribute("d") ?? "",
+  Array.from(svg.querySelectorAll("path"), (path): string =>
+    layerText({
+      d: path.getAttribute("d") ?? "",
+      fill: path.getAttribute("fill"),
+      opacity: path.getAttribute("opacity"),
+    }),
   );
 
 export function drawPaths(svg: Element, paths: string[]) {
   svg.replaceChildren(
-    ...paths.map((d) => {
+    ...paths.map((layer) => {
       const path = document.createElementNS(
         "http://www.w3.org/2000/svg",
         "path",
       );
-      path.setAttribute("d", d);
+      for (const [name, value] of Object.entries(layerAttributes(layer)))
+        path.setAttribute(name, value);
       return path;
     }),
   );
 }
 
 export function markStyle(element: HTMLElement | SVGElement, style: IconStyle) {
-  if (style === "solid") element.dataset.style = style;
+  const marked = styleParam(style);
+  if (marked) element.dataset.style = marked;
   else delete element.dataset.style;
 }

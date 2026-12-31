@@ -1,21 +1,23 @@
 ---
 import { iconsByName } from "vadivam/manifest";
-import { svgInner, svgPathData } from "../../../../scripts/icon-styles.mjs";
+import { svgInner, svgLayers } from "../../../../scripts/icon-styles.mjs";
+import { defaultStyle, iconStyles, styleParam, styleSvg, type IconStyle } from "./site";
 
 interface Props {
   name: string;
   size?: number;
-  /** Draws the solid icon and carries the outline, for scripts that need both. */
-  solid?: boolean;
-  /** Carries the solid drawing, for the page's outline and solid switch. */
+  /** Any style but outline also carries the outline, for scripts that need it. */
+  style?: IconStyle;
+  /** Carries the other styles' drawings, for the page's style switch. */
   flips?: boolean;
   class?: string;
 }
 
-const { name, size = 24, solid = false, flips = false, class: className } = Astro.props;
+const { name, size = 24, style = defaultStyle, flips = false, class: className } = Astro.props;
 const icon = iconsByName[name as keyof typeof iconsByName];
-if (!icon?.solid) throw new Error(`No icon named "${name}"`);
-const paths = (svg: string) => svgPathData(svg).join("|");
+if (!icon) throw new Error(`No icon named "${name}"`);
+const carried = iconStyles.filter((id) => id !== style && (flips || id === defaultStyle));
+const drawings = Object.fromEntries(carried.map((id) => [`data-${id}`, svgLayers(styleSvg(icon, id)).join("|")]));
 ---
 
-<svg class:list={["glyph", className]} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" data-style={solid ? "solid" : undefined} data-outline={solid ? paths(icon.svg) : undefined} data-solid={flips ? paths(icon.solid.svg) : undefined} set:html={svgInner(solid ? icon.solid.svg : icon.svg)} />
+<svg class:list={["glyph", className]} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" data-style={styleParam(style)} {...drawings} set:html={svgInner(styleSvg(icon, style))} />

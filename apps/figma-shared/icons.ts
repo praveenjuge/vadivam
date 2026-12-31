@@ -25,12 +25,24 @@ export function catalogSvg(icon: CatalogIcon, style: IconStyle): string {
   return iconSvg(styles[style], icon.bodies[style]);
 }
 
+/** The layer to recolor or fade on its own in a duotone icon. */
+export const secondToneLayer = "Second tone";
+
+export function importIcon(icon: CatalogIcon, style: IconStyle): FrameNode {
+  const frame = figma.createNodeFromSvg(catalogSvg(icon, style));
+  // Only the second tone has an opacity, and it is always the first element.
+  const layer = frame.children[0];
+  if (layer && icon.bodies[style].includes(" opacity="))
+    layer.name = secondToneLayer;
+  return frame;
+}
+
 export function createIconComponent(
   icon: CatalogIcon,
   style: IconStyle,
   tag: (component: ComponentNode) => void,
 ): ComponentNode {
-  const frame = figma.createNodeFromSvg(catalogSvg(icon, style));
+  const frame = importIcon(icon, style);
   try {
     const component = figma.createComponentFromNode(frame);
     tag(component);

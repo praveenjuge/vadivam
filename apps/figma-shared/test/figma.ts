@@ -12,7 +12,14 @@ const CONTAINERS = new Set([
   "COMPONENT_SET",
   "INSTANCE",
 ]);
-const SVG_ELEMENTS = /<(?:path|circle|line|polyline|polygon|rect|ellipse)\b/g;
+const SVG_ELEMENTS =
+  /<(?:path|circle|line|polyline|polygon|rect|ellipse)\b[^>]*>/g;
+const attribute = (tag: string, name: string) =>
+  new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+const importedPaint = (value: string | undefined) =>
+  value === undefined || value === "none"
+    ? []
+    : [{ type: "SOLID", color: { r: 0, g: 0, b: 0 } }];
 
 export interface FigmaOptions {
   pages?: string[];
@@ -220,8 +227,17 @@ export function createFigma({
       create("FRAME", { width: 100, height: 100 }, currentPage),
     createNodeFromSvg(svg: string) {
       const size = Number(/<svg\b[^>]*\swidth="(\d+)"/.exec(svg)?.[1] ?? 24);
-      const vectors = Array.from(svg.match(SVG_ELEMENTS) ?? [], () =>
-        create("VECTOR"),
+      const root = /<svg\b[^>]*>/.exec(svg)?.[0] ?? "";
+      const vectors = Array.from(svg.match(SVG_ELEMENTS) ?? [], (tag) =>
+        create("VECTOR", {
+          fills: importedPaint(
+            attribute(tag, "fill") ?? attribute(root, "fill") ?? "black",
+          ),
+          strokes: importedPaint(
+            attribute(tag, "stroke") ?? attribute(root, "stroke"),
+          ),
+          opacity: Number(attribute(tag, "opacity") ?? 1),
+        }),
       );
       return create(
         "FRAME",

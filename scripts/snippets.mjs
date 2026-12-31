@@ -265,14 +265,18 @@ export function customizeSvg(svg, options = {}) {
   const style = optionsStyle(options);
   const toned = style.layered
     ? svg.replace(/<path\b[^>]* opacity="[^>]*>/, (tone) => {
-        const paint = tone.includes(' fill="') ? "fill" : "stroke";
-        return tone
-          .replace(/ fill="[^"]*"/, "")
-          .replace(
-            / opacity="([^"]*)"/,
-            (_match, opacity) =>
-              ` ${paint}="${secondaryColor ?? color}" opacity="${secondaryOpacity ?? opacity}"`,
-          );
+        // Softened lines take the color of the icon's root until they get their own.
+        const colored = tone.includes(' fill="')
+          ? tone.replace(/ fill="[^"]*"/, ` fill="${secondaryColor ?? color}"`)
+          : secondaryColor
+            ? tone.replace(" opacity=", ` stroke="${secondaryColor}" opacity=`)
+            : tone;
+        return secondaryOpacity === undefined
+          ? colored
+          : colored.replace(
+              / opacity="[^"]*"/,
+              ` opacity="${secondaryOpacity}"`,
+            );
       })
     : svg;
   const painted = resizeSvg(toned, size).replace(

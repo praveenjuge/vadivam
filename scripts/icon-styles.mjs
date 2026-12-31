@@ -176,8 +176,37 @@ export function resizeSvg(svg, size) {
     .replace(/ height="[^"]*"/, ` height="${size}"`);
 }
 
-export function pathIconSvg(style, pathData) {
-  return iconSvg(style, pathData.map((d) => `<path d="${d}"/>`).join(""));
+// Pages carry a drawing as one short text for each path: its data, after the
+// second tone's kind when it is the second tone.
+export function layerText({ d, fill, opacity }) {
+  if (opacity === undefined || opacity === null) return d;
+  return `${fill ? "fill" : "line"}:${d}`;
+}
+
+export function layerAttributes(layer) {
+  const [, kind, d] = layer.match(/^(?:(fill|line):)?(.*)$/s);
+  return kind ? { d, ...secondTones[kind] } : { d };
+}
+
+export function svgLayers(svg) {
+  return Array.from(svg.matchAll(/<path\b[^>]*>/g), ([tag]) =>
+    layerText(
+      Object.fromEntries(
+        Array.from(tag.matchAll(/ ([\w-]+)="([^"]*)"/g), (match) =>
+          match.slice(1),
+        ),
+      ),
+    ),
+  );
+}
+
+export function layeredIconSvg(style, layers) {
+  return iconSvg(
+    style,
+    layers
+      .map((layer) => elementMarkup(["path", layerAttributes(layer)]))
+      .join(""),
+  );
 }
 
 export function entryPath(style, file) {

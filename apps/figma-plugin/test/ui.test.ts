@@ -121,6 +121,7 @@ test("asks before redrawing a component with instances and sends the answer", ()
 
 test("switches previews and choices to the solid style", () => {
   const solid = $<HTMLButtonElement>('[data-style="solid"]');
+  expect($<HTMLButtonElement>('[data-style="duotone"]').title).toBe("Duotone");
   solid.click();
   expect(solid.getAttribute("aria-pressed")).toBe("true");
   expect($('[data-style="outline"]').getAttribute("aria-pressed")).toBe(

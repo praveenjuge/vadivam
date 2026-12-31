@@ -1,13 +1,12 @@
 import { nameFields, type SearchEntry } from "../../../../figma-shared/search";
-import { iconPagePath, type IconStyle } from "../site";
+import { defaultStyle, iconPagePath, type IconStyle } from "../site";
 import { drawPaths, loadPaths, markStyle, readPaths } from "./paths";
 
 export type Entry = SearchEntry & {
   tile: HTMLAnchorElement;
   clone?: HTMLAnchorElement;
   chunk: HTMLElement;
-  outline?: string[];
-  solid?: string[];
+  drawings: Partial<Record<IconStyle, string[]>>;
 };
 
 export const nameOf = (tile: Element | null) =>
@@ -40,6 +39,7 @@ export function createGrid(element: HTMLElement, signal: AbortSignal) {
             tags: [],
             categories: [],
             categoryTitles: [],
+            drawings: {},
           }),
         ),
       ],
@@ -49,24 +49,25 @@ export function createGrid(element: HTMLElement, signal: AbortSignal) {
   const entries = [...entriesByChunk.values()].flat();
   const entryByName = new Map(entries.map((entry) => [entry.name, entry]));
 
-  let style: IconStyle = "outline";
-  const loadSolid = async (chunk: HTMLElement) => {
-    const paths = await loadPaths(chunk.dataset.solid ?? "");
+  let style = defaultStyle;
+  const load = async (chunk: HTMLElement, wanted: IconStyle = style) => {
+    if (wanted === defaultStyle) return;
+    const paths = await loadPaths(chunk.dataset[wanted] ?? "");
     for (const entry of entriesByChunk.get(chunk) ?? [])
-      entry.solid = paths[entry.name];
+      entry.drawings[wanted] = paths[entry.name];
   };
 
   const paths = (entry: Entry) => {
-    entry.outline ??= readPaths(entry.tile);
-    return style === "solid" ? entry.solid : entry.outline;
+    entry.drawings[defaultStyle] ??= readPaths(entry.tile);
+    return entry.drawings[style];
   };
 
   const paint = (tile: HTMLAnchorElement, entry: Entry) => {
     const painting = style;
-    if ((tile.dataset.style ?? "outline") === painting) return;
+    if ((tile.dataset.style ?? defaultStyle) === painting) return;
     const drawn = paths(entry);
     if (!drawn) {
-      loadSolid(entry.chunk).then(
+      load(entry.chunk).then(
         () => paint(tile, entry),
         () => {},
       );
@@ -113,7 +114,7 @@ export function createGrid(element: HTMLElement, signal: AbortSignal) {
     },
     paths,
     paint,
-    loadSolid,
+    load,
     chunksInView,
   };
 }

@@ -13,7 +13,7 @@ import SiteFooter from "./_lib/SiteFooter.astro";
 import Tools from "./_lib/landing/Tools.astro";
 import VIcon from "./_lib/VIcon.astro";
 import { shelves } from "./_lib/landing/shelves";
-import { iconPagePath } from "./_lib/site";
+import { iconPagePath, iconStyles } from "./_lib/site";
 
 const { config } = data;
 const iconCount = icons.length.toLocaleString("en-US");
@@ -94,7 +94,7 @@ const structuredData = site
           <h1 class="title-hero">Vadivam means <em>shape.</em></h1>
           <div>
             <p>
-              {iconCount} free, open source icons, each in outline and solid. Pixel-perfect at 24px, and ready for React, Vue, Svelte, Flutter and more.
+              {iconCount} free, open source icons, each in outline, solid and duotone. Pixel-perfect at 24px, and ready for React, Vue, Svelte, Flutter and more.
             </p>
             <div class="hero-actions">
               <a class="pill pill-yellow" href="/icons"><VIcon name="search" size={20} />Find an icon</a>
@@ -114,8 +114,8 @@ const structuredData = site
               <h2>{title}</h2>
               <div class="icon-tiles">
                 {names.map((name, column) => {
-                  const style = (row + column) % 2 ? "solid" : "outline";
-                  return <a href={iconPagePath(name, style)} aria-label={name} title={name} aria-current={name === "sun" ? "true" : undefined} data-astro-prefetch="false"><Glyph name={name} solid={style === "solid"} /></a>;
+                  const style = iconStyles[(row + column + 1) % iconStyles.length]!;
+                  return <a href={iconPagePath(name, style)} aria-label={name} title={name} aria-current={name === "sun" ? "true" : undefined} data-astro-prefetch="false"><Glyph name={name} style={style} /></a>;
                 })}
               </div>
             </div>

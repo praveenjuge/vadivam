@@ -22,7 +22,6 @@ const holeShare = 0.25;
 const slashReach = 3.25;
 const combinationLimit = 11;
 
-const and = (a, b) => a.map((value, i) => value & b[i]);
 const or = (a, b) => a.map((value, i) => value | b[i]);
 const not = (mask) => mask.map((value) => 1 - value);
 const count = (mask) => mask.reduce((sum, value) => sum + value, 0);

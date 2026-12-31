@@ -1,8 +1,10 @@
 import {
+  layerAttributes,
   resizeSvg,
+  secondTones,
   styleIds,
   styles,
-  svgPathData,
+  svgLayers,
 } from "../../../../scripts/icon-styles.mjs";
 import { camelIconName } from "../../../../scripts/package-names.mjs";
 import {
@@ -24,12 +26,16 @@ import {
   type IconStyle,
 } from "./site";
 import type { SnippetTemplates } from "./snippet-templates";
+import { svgTemplateId } from "./svg-template";
 
 export interface IconSettings {
   size: number;
   strokeWidth: number;
   color: string;
   absoluteStrokeWidth: boolean;
+  /** Unset, the second tone follows the color at its own opacity. */
+  secondaryColor?: string;
+  secondaryOpacity?: number;
 }
 
 export interface IconRef {
@@ -51,11 +57,15 @@ const urlKeys = {
   strokeWidth: "stroke",
   color: "color",
   absoluteStrokeWidth: "absolute",
+  secondaryColor: "second",
+  secondaryOpacity: "second-opacity",
 } as const;
 
+const defaults: IconSettings = iconDefaults;
+
 export const isDefaultSettings = (settings: IconSettings) =>
-  (Object.keys(iconDefaults) as (keyof IconSettings)[]).every(
-    (key) => settings[key] === iconDefaults[key],
+  (Object.keys(urlKeys) as (keyof IconSettings)[]).every(
+    (key) => settings[key] === defaults[key],
   );
 
 function readStoredSettings(): Partial<IconSettings> {
@@ -78,6 +88,10 @@ function readUrlSettings(): Partial<IconSettings> {
   if (params.has(urlKeys.absoluteStrokeWidth))
     settings.absoluteStrokeWidth =
       params.get(urlKeys.absoluteStrokeWidth) === "true";
+  if (params.has(urlKeys.secondaryColor))
+    settings.secondaryColor = params.get(urlKeys.secondaryColor) ?? undefined;
+  if (params.has(urlKeys.secondaryOpacity))
+    settings.secondaryOpacity = Number(params.get(urlKeys.secondaryOpacity));
   return settings;
 }
 
@@ -94,7 +108,7 @@ export function createSettingsStore({ url = false } = {}) {
       keyof IconSettings,
       string,
     ][]) {
-      if (settings[key] === iconDefaults[key]) next.searchParams.delete(param);
+      if (settings[key] === defaults[key]) next.searchParams.delete(param);
       else next.searchParams.set(param, String(settings[key]));
     }
     history.replaceState(history.state, "", next);
@@ -110,7 +124,11 @@ export function createSettingsStore({ url = false } = {}) {
       for (const listener of listeners) listener(settings);
     },
     reset() {
-      this.set({ ...iconDefaults });
+      this.set({
+        ...iconDefaults,
+        secondaryColor: undefined,
+        secondaryOpacity: undefined,
+      });
     },
     subscribe(listener: (settings: IconSettings) => void) {
       listeners.add(listener);
@@ -161,15 +179,22 @@ export function snippetHtml(
   if (!templates) return fallback();
   const styleTemplates = templates.styles[styleOfIcon(icon)];
   if (tab === "svg") {
-    const paths = svgPathData(icon.svg);
-    const template = styleTemplates.svg[String(paths.length)];
+    const layers = svgLayers(icon.svg);
+    const { size, color, secondaryColor, secondaryOpacity } =
+      resolveOptions(settings);
+    const template =
+      styleTemplates.svg[svgTemplateId(layers, secondaryColor !== undefined)];
     if (!template) return fallback();
-    const { size, color } = resolveOptions(settings);
+    const paths = layers.map(layerAttributes);
     return paths
       .reduce(
-        (html, d, index) => html.split(`__D${index + 1}__`).join(d),
+        (html, { d }, index) => html.split(`__D${index + 1}__`).join(d),
         template,
       )
+      .split("__TONE__")
+      .join(escapeHtml(secondaryColor ?? color))
+      .split("__TONE_OPACITY__")
+      .join(String(secondaryOpacity ?? paths[0]?.opacity))
       .split("__SIZE__")
       .join(String(size))
       .split("__COLOR__")
@@ -360,6 +385,8 @@ export function bindCustomizer(element: HTMLElement, store: SettingsStore) {
   const stroke = input("strokeWidth");
   const color = input("color");
   const absolute = input("absoluteStrokeWidth");
+  const secondaryColor = input("secondaryColor");
+  const secondaryOpacity = input("secondaryOpacity");
 
   size?.addEventListener("input", () =>
     store.set({ size: Number(size.value) }),
@@ -371,25 +398,54 @@ export function bindCustomizer(element: HTMLElement, store: SettingsStore) {
   absolute?.addEventListener("change", () =>
     store.set({ absoluteStrokeWidth: absolute.checked }),
   );
+  secondaryColor?.addEventListener("input", () =>
+    store.set({ secondaryColor: secondaryColor.value }),
+  );
+  secondaryOpacity?.addEventListener("input", () =>
+    store.set({ secondaryOpacity: Number(secondaryOpacity.value) / 100 }),
+  );
   element.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
     const preset = target.closest<HTMLElement>("[data-size-preset]");
     if (preset) store.set({ size: Number(preset.dataset.sizePreset) });
     if (target.closest("[data-reset-color]"))
       store.set({ color: iconDefaults.color });
+    if (target.closest("[data-reset-second-tone]"))
+      store.set({ secondaryColor: undefined, secondaryOpacity: undefined });
     if (target.closest("[data-reset-all]")) store.reset();
   });
+  const showColor = (picker: HTMLInputElement | null, value: string) => {
+    if (!picker || document.activeElement === picker) return;
+    picker.value = /^#[0-9a-f]{6}$/i.test(value)
+      ? value
+      : toHex(getComputedStyle(element).color);
+  };
 
   return store.subscribe((settings) => {
     if (size && document.activeElement !== size)
       size.value = String(settings.size);
     if (stroke && document.activeElement !== stroke)
       stroke.value = String(settings.strokeWidth);
-    if (color && document.activeElement !== color) {
-      color.value = /^#[0-9a-f]{6}$/i.test(settings.color)
-        ? settings.color
-        : toHex(getComputedStyle(element).color);
-    }
+    showColor(color, settings.color);
+    showColor(secondaryColor, settings.secondaryColor ?? settings.color);
+    const strength = Math.round(
+      (settings.secondaryOpacity ??
+        Number(element.dataset.toneOpacity ?? secondTones.fill.opacity)) * 100,
+    );
+    if (secondaryOpacity && document.activeElement !== secondaryOpacity)
+      secondaryOpacity.value = String(strength);
+    const strengthOutput = output("secondaryOpacity");
+    if (strengthOutput) strengthOutput.textContent = `${strength}%`;
+    const secondOutput = output("secondaryColor");
+    if (secondOutput)
+      secondOutput.textContent = settings.secondaryColor ?? "Same as color";
+    element
+      .querySelector<HTMLElement>("[data-reset-second-tone]")
+      ?.toggleAttribute(
+        "hidden",
+        settings.secondaryColor === undefined &&
+          settings.secondaryOpacity === undefined,
+      );
     if (absolute) absolute.checked = settings.absoluteStrokeWidth;
     const sizeOutput = output("size");
     if (sizeOutput) sizeOutput.textContent = `${settings.size}px`;
@@ -414,10 +470,16 @@ export function bindCustomizer(element: HTMLElement, store: SettingsStore) {
   });
 }
 
-export function showStrokeSettings(
-  root: ParentNode,
-  style: IconStyle = defaultStyle,
-) {
+/** Shows the settings that change this style's drawing. */
+export function showStyleSettings(root: ParentNode, icon: IconRef) {
+  const style = styleOfIcon(icon);
+  const hasSecondTone = svgLayers(icon.svg).some(
+    (layer) => layerAttributes(layer).opacity,
+  );
+  for (const control of root.querySelectorAll<HTMLElement>(
+    "[data-second-tone-setting]",
+  ))
+    control.hidden = !hasSecondTone;
   for (const control of root.querySelectorAll<HTMLElement>(
     "[data-stroke-setting]",
   ))

@@ -1,14 +1,26 @@
-import { setUrlParams, styleParam, type IconStyle } from "../site";
+import {
+  defaultStyle,
+  setUrlParams,
+  styleParam,
+  type IconStyle,
+} from "../site";
 import { inView, type Entry, type Grid } from "./grid";
 import type { Search } from "./search";
 
-export const otherStyle = (button: HTMLElement): IconStyle =>
-  button.getAttribute("aria-checked") === "true" ? "outline" : "solid";
+const choices = (group: HTMLElement) =>
+  Array.from(group.querySelectorAll<HTMLInputElement>("input"));
 
-export function showStyle(button: HTMLElement, style: IconStyle) {
-  button.setAttribute("aria-checked", String(style === "solid"));
-  button.querySelector("[data-switch-label]")!.textContent =
-    style === "solid" ? "Solid" : "Outline";
+export function onStyleChoice(
+  group: HTMLElement,
+  listener: (style: IconStyle) => void,
+) {
+  group.addEventListener("change", (event) =>
+    listener((event.target as HTMLInputElement).value as IconStyle),
+  );
+}
+
+export function showStyle(group: HTMLElement, style: IconStyle) {
+  for (const input of choices(group)) input.checked = input.value === style;
 }
 
 export function createStyleSwitch(
@@ -16,48 +28,48 @@ export function createStyleSwitch(
   search: Search,
   drawnEntry: () => Entry,
 ) {
-  const button = document.querySelector<HTMLButtonElement>("#iconStyle")!;
+  const group = document.querySelector<HTMLElement>("#iconStyle")!;
   const listeners = new Set<() => void>();
-  let requestedStyle: IconStyle = "outline";
+  let requestedStyle = defaultStyle;
 
   const setStyle = async (style: IconStyle, { updateUrl = true } = {}) => {
     requestedStyle = style;
+    showStyle(group, style);
     if (style === grid.style) return;
-    if (style === "solid") {
-      const resultsInView = search
-        .shown()
-        .filter((entry) => entry.clone && inView(entry.clone));
-      const needed = new Set([
-        ...grid.chunksInView(),
-        ...resultsInView.map((entry) => entry.chunk),
-      ]);
-      needed.add(drawnEntry().chunk);
-      try {
-        await Promise.all(Array.from(needed, grid.loadSolid));
-      } catch {
-        if (requestedStyle === style) requestedStyle = grid.style;
-        return;
+    const resultsInView = search
+      .shown()
+      .filter((entry) => entry.clone && inView(entry.clone));
+    const needed = new Set([
+      ...grid.chunksInView(),
+      ...resultsInView.map((entry) => entry.chunk),
+      drawnEntry().chunk,
+    ]);
+    try {
+      await Promise.all(Array.from(needed, (chunk) => grid.load(chunk, style)));
+    } catch {
+      if (requestedStyle === style) {
+        requestedStyle = grid.style;
+        showStyle(group, grid.style);
       }
-      if (requestedStyle !== style) return;
+      return;
     }
+    if (requestedStyle !== style) return;
     grid.setStyle(style);
     for (const entry of search.shown()) search.tileOf(entry);
-    showStyle(button, style);
     for (const listener of listeners) listener();
     if (updateUrl) setUrlParams({ style: styleParam(style) });
   };
 
-  button.addEventListener("click", () =>
-    setStyle(requestedStyle === "solid" ? "outline" : "solid"),
-  );
-  button.addEventListener(
-    "pointerenter",
-    () => {
-      for (const chunk of grid.chunksInView())
-        grid.loadSolid(chunk).catch(() => {});
-    },
-    { once: true },
-  );
+  onStyleChoice(group, setStyle);
+  for (const input of choices(group))
+    input.parentElement!.addEventListener(
+      "pointerenter",
+      () => {
+        for (const chunk of grid.chunksInView())
+          grid.load(chunk, input.value as IconStyle).catch(() => {});
+      },
+      { once: true },
+    );
 
   return {
     setStyle,
