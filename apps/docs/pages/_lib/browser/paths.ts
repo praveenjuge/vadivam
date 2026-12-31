@@ -36,6 +36,24 @@ export const readPaths = (svg: Element) =>
     }),
   );
 
+const isFilledTone = (layer: string) => layer.startsWith("fill:");
+
+/** One style's drawing from a `Glyph`, given the outline it was served with. */
+export function carriedPaths(
+  svg: SVGElement,
+  style: IconStyle,
+  outline: string[],
+): string[] {
+  const carried = svg.dataset[style]?.split("|") ?? outline;
+  return carried.length === 1 && isFilledTone(carried[0]!)
+    ? [...carried, ...outline]
+    : carried;
+}
+
+export const outlinePaths = (glyph: SVGElement) =>
+  glyph.dataset.outline?.split("|") ??
+  readPaths(glyph).filter((layer) => !isFilledTone(layer));
+
 export function drawPaths(svg: Element, paths: string[]) {
   svg.replaceChildren(
     ...paths.map((layer) => {

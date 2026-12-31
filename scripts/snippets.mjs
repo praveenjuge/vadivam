@@ -36,7 +36,7 @@ const optionsStyle = (options) => styleOf(options?.style ?? "outline");
 export function resolveOptions(options = {}) {
   const size = Number(options.size);
   const strokeWidth = Number(options.strokeWidth);
-  const secondaryOpacity = Number(options.secondaryOpacity ?? NaN);
+  const secondaryOpacity = Number.parseFloat(options.secondaryOpacity);
   return {
     size: Number.isFinite(size) && size > 0 ? size : iconDefaults.size,
     strokeWidth:

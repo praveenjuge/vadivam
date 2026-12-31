@@ -164,14 +164,13 @@ describe("icon validation", () => {
   });
 
   test("every canonical icon passes validation in every style", async () => {
-    const [outline, solid] = await Promise.all([
-      readIcons(),
-      readIcons(styles.solid),
-    ]);
-    expect(outline.length).toBeGreaterThan(0);
-    expect(solid.map((icon) => icon.name)).toEqual(
-      outline.map((icon) => icon.name),
+    const [outline, ...twins] = await Promise.all(
+      Object.values(styles).map(async (style) =>
+        (await readIcons(style)).map((icon) => icon.name),
+      ),
     );
+    expect(outline.length).toBeGreaterThan(0);
+    for (const names of twins) expect(names).toEqual(outline);
   });
 
   test("every generated icon node passes the shipped runtime policy unchanged", async () => {

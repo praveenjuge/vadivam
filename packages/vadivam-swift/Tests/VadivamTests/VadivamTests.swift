@@ -27,13 +27,13 @@ final class VadivamTests: XCTestCase {
         let canvas = CGRect(x: 0.5, y: 0.5, width: 23, height: 23)
         for icon in VadivamIconData.duotone.all {
             XCTAssertEqual(icon.style, .duotone)
-            if let tone = icon.secondTonePath {
+            if let tone = icon.secondTone?.cgPath {
                 XCTAssertTrue(canvas.contains(tone.boundingBoxOfPath), icon.name)
             }
         }
-        XCTAssertEqual(VadivamIconData.duotone.house.tone?.opacity, 0.25)
-        XCTAssertNil(VadivamIconData.duotone.minus.secondTonePath)
-        XCTAssertNil(VadivamIconData.house.secondTonePath)
+        XCTAssertEqual(VadivamIconData.duotone.house.secondTone?.opacity, 0.25)
+        XCTAssertNil(VadivamIconData.duotone.minus.secondTone)
+        XCTAssertNil(VadivamIconData.house.secondTone)
     }
 
     func testLooksUpIconsByName() {

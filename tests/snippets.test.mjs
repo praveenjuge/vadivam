@@ -164,6 +164,7 @@ describe("copy formats", () => {
     expect(
       resolveOptions({ secondaryColor: '"><script>', secondaryOpacity: 1.5 }),
     ).toEqual(resolveOptions());
+    expect(resolveOptions({ secondaryOpacity: " " })).toEqual(resolveOptions());
     expect(
       resolveOptions({ size: -1, strokeWidth: "x", color: '"><script>' }),
     ).toEqual({

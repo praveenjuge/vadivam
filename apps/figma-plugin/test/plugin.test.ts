@@ -235,6 +235,11 @@ describe("inserting and replacing icons", () => {
     expect(icon.children[0]).toMatchObject({ fills: red, opacity: 0.25 });
     expect(icon.children[0].strokes).toEqual([]);
 
+    // The usual strength of a softened line, but picked by hand for a filled one.
+    icon.children[0].opacity = 0.4;
+    await choose(harness, "moon", "duotone");
+    expect(icon.children[0].opacity).toBe(0.4);
+
     const gold = [{ type: "SOLID", color: { r: 1, g: 0.8, b: 0 } }];
     Object.assign(icon.children[0], { fills: gold, opacity: 0.9 });
     // This one softens a line instead of filling a shape.

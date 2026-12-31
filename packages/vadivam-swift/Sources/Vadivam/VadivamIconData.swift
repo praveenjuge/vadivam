@@ -18,12 +18,17 @@ public struct VadivamIconData: Hashable, Sendable {
     }
 
     /// The second tone of a duotone icon, drawn under its lines.
-    struct Tone: Hashable, Sendable {
+    public struct SecondTone: Hashable, Sendable {
         let commands: String
-        let isFilled: Bool
 
-        var opacity: Double { isFilled ? 0.25 : 0.4 }
-        var cgPath: CGPath { makePath(commands) }
+        /// Whether to fill the tone. When false, stroke it like the icon's lines.
+        public let isFilled: Bool
+
+        /// The opacity the tone is drawn for.
+        public var opacity: Double { isFilled ? 0.25 : 0.4 }
+
+        /// The tone's geometry in the 24 by 24 view box.
+        public var cgPath: CGPath { makePath(commands) }
     }
 
     /// The solid twin of every icon, as `VadivamIconData.solid`.
@@ -51,7 +56,10 @@ public struct VadivamIconData: Hashable, Sendable {
     public let style: Style
 
     let commands: String
-    let tone: Tone?
+
+    /// The second tone of a duotone icon, to draw under `cgPath`. It's nil in
+    /// the other styles, and for the few duotone icons that are a single stroke.
+    public let secondTone: SecondTone?
 
     // Icons are compiled into the code that uses them, which calls this.
     @usableFromInline
@@ -59,7 +67,7 @@ public struct VadivamIconData: Hashable, Sendable {
         self.name = name
         self.style = style
         self.commands = commands
-        tone = nil
+        secondTone = nil
     }
 
     @usableFromInline
@@ -67,7 +75,7 @@ public struct VadivamIconData: Hashable, Sendable {
         self.name = name
         self.style = style
         self.commands = commands
-        tone = Tone(commands: toneFill, isFilled: true)
+        secondTone = SecondTone(commands: toneFill, isFilled: true)
     }
 
     @usableFromInline
@@ -75,7 +83,7 @@ public struct VadivamIconData: Hashable, Sendable {
         self.name = name
         self.style = style
         self.commands = commands
-        tone = Tone(commands: toneLines, isFilled: false)
+        secondTone = SecondTone(commands: toneLines, isFilled: false)
     }
 
     /// Looks up an icon by its kebab-case name, such as `arrow-right`, or
@@ -98,11 +106,6 @@ public struct VadivamIconData: Hashable, Sendable {
     /// The icon's geometry in the 24 by 24 view box, for custom drawing. Fill it
     /// by the even-odd rule for a solid icon, or stroke it for the others.
     public var cgPath: CGPath { makePath(commands) }
-
-    /// The second tone of a duotone icon in the 24 by 24 view box, to draw under
-    /// `cgPath`. It's nil in the other styles, and for the few duotone icons
-    /// that are a single stroke.
-    public var secondTonePath: CGPath? { tone?.cgPath }
 
     /// The width to stroke an icon with when it's drawn at `size`.
     static func lineWidth(_ strokeWidth: CGFloat, absolute: Bool, size: CGFloat) -> CGFloat {

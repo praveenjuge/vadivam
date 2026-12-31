@@ -1,6 +1,12 @@
 import { createCard } from "../browser/card";
 import { isPlainClick, nameOf, tileFrom } from "../browser/grid";
-import { drawPaths, markStyle, readPaths } from "../browser/paths";
+import {
+  carriedPaths,
+  drawPaths,
+  markStyle,
+  outlinePaths,
+  readPaths,
+} from "../browser/paths";
 import { copyText } from "../icon-tools";
 import { onStyleChoice, showStyle } from "../browser/style-switch";
 import {
@@ -53,7 +59,7 @@ export function startLanding(signal: AbortSignal) {
   const paintDot = (svg: SVGElement, name: string) => {
     const glyph = glyphOf(name);
     svg.closest("a")?.setAttribute("href", iconPagePath(name));
-    drawPaths(svg, glyph.dataset.outline?.split("|") ?? readPaths(glyph));
+    drawPaths(svg, outlinePaths(glyph));
   };
   loopKolam(kolam, [...tiles.keys()], paintDot, signal);
   kolam.addEventListener("click", (event) => {
@@ -68,12 +74,12 @@ export function startLanding(signal: AbortSignal) {
 
   const flip = find<HTMLElement>("#landingStyle");
   const flippable = Array.from(
-    document.querySelectorAll<SVGElement>("#landing svg[data-solid]"),
+    document.querySelectorAll<SVGElement>("#landing svg[data-flips]"),
     (svg) => ({ svg, outline: readPaths(svg) }),
   );
   onStyleChoice(flip, (style: IconStyle) => {
     for (const { svg, outline } of flippable) {
-      drawPaths(svg, svg.dataset[style]?.split("|") ?? outline);
+      drawPaths(svg, carriedPaths(svg, style, outline));
       markStyle(svg, style);
     }
   });

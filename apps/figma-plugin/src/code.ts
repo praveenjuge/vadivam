@@ -171,9 +171,8 @@ function iconPaint(node: ChildrenMixin): IconPaint {
   const tone = secondToneNode(node);
   const key = tone && paintedKeys(tone)[0];
   const paints = key ? (tone[key] as readonly Paint[]) : null;
-  const isDefault = Object.values(secondTones).some(
-    ({ opacity }) => tone && Math.abs(tone.opacity - Number(opacity)) < 0.01,
-  );
+  const { opacity } = secondTones[key === "strokes" ? "line" : "fill"];
+  const isDefault = tone && Math.abs(tone.opacity - Number(opacity)) < 0.01;
   return {
     main,
     secondTone: paints && !samePaint(paints, main) ? clonePaints(paints) : null,

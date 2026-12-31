@@ -153,17 +153,19 @@ describe("website SEO", () => {
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(400 * 1024);
   });
 
-  test("homepage mixes outline and solid icons", async () => {
+  test("homepage mixes the three styles", async () => {
     const html = await readDist("index.html");
     const tiles = [
       ...html.matchAll(
-        /<a href="\/icons\/([a-z0-9-]+)(\?style=solid)?" aria-label=/g,
+        /<a href="\/icons\/([a-z0-9-]+)(?:\?style=(solid|duotone))?" aria-label=/g,
       ),
     ];
     expect(tiles.map(([, name]) => name)).toEqual(shelfIcons);
-    expect(tiles.filter(([, , solid]) => solid)).toHaveLength(
-      shelfIcons.length / 2,
-    );
+    const styleCounts = Object.values(
+      Object.groupBy(tiles, ([, , style]) => style ?? "outline"),
+    ).map((group) => group.length);
+    expect(styleCounts).toHaveLength(3);
+    expect(Math.max(...styleCounts) - Math.min(...styleCounts)).toBeLessThan(2);
   });
 
   test("homepage forwards links from when the catalog lived there", async () => {
@@ -227,9 +229,7 @@ describe("website SEO", () => {
       ["Iconify", "https://icon-sets.iconify.design/vadivam/"],
       ["X", "https://x.com/praveenjuge"],
     ])
-      expect(html).toMatch(
-        new RegExp(`href="${RegExp.escape(href)}" aria-label="${label}"`),
-      );
+      expect(html).toContain(`href="${href}" aria-label="${label}"`);
   });
 
   test("homepage keeps WebSite identity without obsolete SearchAction markup", async () => {

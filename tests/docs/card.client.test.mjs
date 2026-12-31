@@ -3,6 +3,12 @@ import path from "node:path";
 import { expect, spyOn, test } from "bun:test";
 import { iconsByName } from "vadivam/manifest";
 import { createCard } from "../../apps/docs/pages/_lib/browser/card.ts";
+import {
+  carriedPaths,
+  outlinePaths,
+  readPaths,
+} from "../../apps/docs/pages/_lib/browser/paths.ts";
+import { svgLayers } from "../../scripts/icon-styles.mjs";
 import { frameworks } from "../../scripts/packages.mjs";
 import { docsPaths, fromRoot } from "../../apps/docs/scripts/paths.mjs";
 import { eventually } from "../helpers.mjs";
@@ -41,4 +47,31 @@ test("the landing page's card works before anyone picks an icon", async () => {
     expect(copy).toHaveBeenLastCalledWith(iconsByName.sun.svg),
   );
   stop.abort();
+});
+
+test("the landing page redraws every icon in the picked style", async () => {
+  const html = await Bun.file(
+    path.join(fromRoot(docsPaths.client), "index.html"),
+  ).text();
+  document.body.innerHTML = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+  const glyphs = [...document.querySelectorAll("svg[data-flips]")];
+  expect(glyphs.length).toBeGreaterThan(30);
+  const drawings = new Map(
+    Object.entries(iconsByName).flatMap(([, icon]) => [
+      [svgLayers(icon.svg).join("|"), icon],
+    ]),
+  );
+  for (const glyph of glyphs) {
+    const outline = readPaths(glyph);
+    const icon = drawings.get(outline.join("|"));
+    for (const style of ["solid", "duotone", "outline"]) {
+      const drawn = carriedPaths(glyph, style, outline);
+      const expected = style === "outline" ? icon.svg : icon[style].svg;
+      expect(drawn).toEqual(svgLayers(expected));
+    }
+  }
+  for (const tile of document.querySelectorAll(".icon-tiles > a")) {
+    const { svg } = iconsByName[tile.getAttribute("aria-label")];
+    expect(outlinePaths(tile.querySelector("svg"))).toEqual(svgLayers(svg));
+  }
 });

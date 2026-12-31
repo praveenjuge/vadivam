@@ -83,7 +83,7 @@ public struct VadivamIcon: View {
             lineJoin: .round
         )
         return ZStack {
-            if let tone = icon.tone {
+            if let tone = icon.secondTone {
                 let opacity = secondaryOpacity ?? defaultTone.opacity ?? tone.opacity
                 if let color = secondaryColor ?? defaultTone.color {
                     layer(tone.cgPath, filled: tone.isFilled, stroke: stroke)

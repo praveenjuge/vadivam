@@ -97,7 +97,7 @@ async function validatePackage({
 }
 
 const fontFiles = Object.values(styles).flatMap(({ font }) =>
-  ["css", "woff2"].map(
+  (font ? ["css", "woff2"] : []).map(
     (extension) => `dist/font/${font.fontName}.${extension}`,
   ),
 );
