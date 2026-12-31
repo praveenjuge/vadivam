@@ -185,6 +185,19 @@ Solid icons mark an active or selected state next to the outline icon, and also 
 
 `bun run icons:draft-solid` drafts a solid icon from its outline, and you refine the draft in Figma. See [How icons are built](/docs/how-icons-are-built#solid-icons).
 
+## Duotone
+
+Duotone icons draw the outline over a softer second tone, for larger places such as feature lists and empty states. They are made from the outline and solid pair, not drawn by hand.
+
+- **Checked.** Every outline icon has a duotone twin in `icons-duotone/` with the same file name.
+- **Checked.** The lines are the outline's lines, unchanged. Redraw the duotone when you change an outline.
+- **Checked.** The second tone is one `<path>`, the first element in the file, and the only one with an `opacity`.
+- **Fill what is closed.** Where the outline encloses an area, the second tone fills it at 25%. Holes that show what is behind the object stay empty, such as the handle of a mug. Closed loops in letters and symbols, such as `letter-d` and `infinity`, are filled.
+- **Soften one part of a line-only icon.** Where nothing is closed, one part of the lines becomes the second tone at 40%, such as one arm of `plus`. Soften the part that carries less meaning.
+- **Leave a single stroke alone.** An icon that is one stroke, such as `minus`, has one tone.
+
+`bun run icons:draft-duotone` draws the set. See [How icons are built](/docs/how-icons-are-built#duotone-icons).
+
 ## Naming
 
 - **Checked.** Every file name is a current canonical Lucide name from the release pinned as `lucideVersion` in `metadata/lucide.json` (currently 1.97.0). Use `circle-exclamation-point`, not the deprecated alias `alert-circle`.

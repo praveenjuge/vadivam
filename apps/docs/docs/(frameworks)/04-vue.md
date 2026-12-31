@@ -66,6 +66,22 @@ defineProps<{ active: boolean }>();
 
 Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-vue/solid/icons/house` and `vadivam-vue/solid/dynamic` work like their outline counterparts.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `vadivam-vue/duotone`. It draws the outline over a softer second tone:
+
+```vue
+<script setup lang="ts">
+import { House } from "vadivam-vue/duotone";
+</script>
+
+<template>
+  <House color="navy" secondary-color="gold" :secondary-opacity="1" />
+</template>
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke props work as they do for outline icons. `VadivamProvider` takes both props too, and `vadivam-vue/duotone/icons/house` and `vadivam-vue/duotone/dynamic` work like their outline counterparts.
+
 ## Per-icon imports
 
 ```ts

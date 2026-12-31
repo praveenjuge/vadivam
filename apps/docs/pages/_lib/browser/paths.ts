@@ -44,7 +44,7 @@ export function drawPaths(svg: Element, paths: string[]) {
         "path",
       );
       for (const [name, value] of Object.entries(layerAttributes(layer)))
-        path.setAttribute(name, value);
+        path.setAttribute(name, String(value));
       return path;
     }),
   );

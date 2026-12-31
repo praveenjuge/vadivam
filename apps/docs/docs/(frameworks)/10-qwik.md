@@ -50,6 +50,19 @@ export const HomeTab = component$(({ active }: { active: boolean }) => {
 
 Solid icons fill their shapes with `color` and have no stroke props. Per-icon solid imports use `vadivam-qwik/solid/icons/house`.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `vadivam-qwik/duotone`. It draws the outline over a softer second tone:
+
+```tsx
+import { House } from "vadivam-qwik/duotone";
+
+<House size={24} />;
+<House color="navy" secondaryColor="gold" secondaryOpacity={1} />;
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke props work as they do for outline icons. Per-icon duotone imports use `vadivam-qwik/duotone/icons/house`.
+
 ## Per-icon imports
 
 ```ts

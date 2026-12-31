@@ -66,6 +66,7 @@ describe("Swift generator", () => {
       expect(declaration).toStartWith("    @_alwaysEmitIntoClient public ");
     for (const [name, componentName] of [
       ["solid", "Solid"],
+      ["duotone", "Duotone"],
       ["all", "All"],
       ["self", "Self"],
       ["3d", "3d"],

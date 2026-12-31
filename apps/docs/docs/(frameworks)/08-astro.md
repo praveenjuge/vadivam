@@ -47,6 +47,20 @@ const active = Astro.url.pathname === "/";
 
 Solid icons fill their shapes with `color` and have no stroke props. `vadivam-astro/solid/icons/house` and `vadivam-astro/solid/dynamic` work like their outline counterparts.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `vadivam-astro/duotone`. It draws the outline over a softer second tone:
+
+```astro
+---
+import { House } from "vadivam-astro/duotone";
+---
+
+<House color="navy" secondaryColor="gold" secondaryOpacity={1} />
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke props work as they do for outline icons. `vadivam-astro/duotone/icons/house` and `vadivam-astro/duotone/dynamic` work like their outline counterparts.
+
 ## Per-icon imports
 
 ```astro

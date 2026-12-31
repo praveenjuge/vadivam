@@ -12,6 +12,7 @@ import {
   styles,
   validateIconMetadata,
   validateLucidePins,
+  validateDuotone,
   validateStyleTwins,
   validateSvgContent,
 } from "../scripts/icon-source.mjs";
@@ -162,7 +163,7 @@ describe("icon validation", () => {
     );
   });
 
-  test("every canonical icon passes validation in both styles", async () => {
+  test("every canonical icon passes validation in every style", async () => {
     const [outline, solid] = await Promise.all([
       readIcons(),
       readIcons(styles.solid),
@@ -413,6 +414,29 @@ describe("solid icon validation", () => {
     expect(() =>
       validateSvgContent(svg, "cut-outs.svg", styles.solid),
     ).not.toThrow();
+  });
+
+  test("requires a duotone to follow its outline and to have a second tone", () => {
+    const line = (d, extra) => ["path", { d, ...extra }];
+    const outline = [
+      { name: "a", iconNode: [line("M4 4h16"), line("M4 12h16")] },
+      { name: "b", iconNode: [line("M4 4h16")] },
+    ];
+    const duotone =
+      (a, b = [line("M4 4h16")]) =>
+      () =>
+        validateDuotone(outline, [
+          { name: "a", iconNode: a },
+          { name: "b", iconNode: b },
+        ]);
+    const soft = line("M4 4h16", { opacity: "0.4" });
+    expect(duotone([soft, line("M4 12h16")])).not.toThrow();
+    expect(duotone([soft, line("M4 13h16")])).toThrow(
+      "a: its lines differ from the outline icon",
+    );
+    expect(duotone([line("M4 4h16"), line("M4 12h16")])).toThrow(
+      "a: it has no second tone",
+    );
   });
 
   test("requires every icon in every style", () => {

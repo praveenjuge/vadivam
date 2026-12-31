@@ -10,6 +10,7 @@ import {
   repoRoot as root,
 } from "../../apps/docs/scripts/paths.mjs";
 import { frameworks, siteUrl as site } from "../../scripts/packages.mjs";
+import { layeredIconSvg, styles } from "../../scripts/icon-styles.mjs";
 import { iconDataFiles } from "../../scripts/web-data.mjs";
 import { shelfIcons } from "../../apps/docs/pages/_lib/landing/shelves.ts";
 import { tagAttributes } from "../helpers.mjs";
@@ -106,22 +107,27 @@ describe("website SEO", () => {
       '<a href="/icons/activity" aria-label="activity" data-astro-prefetch="false"><svg viewBox="0 0 24 24"><path',
     );
     const { chunks } = iconDataFiles(icons, categories);
-    const files = [
-      ...html.matchAll(
-        /data-solid="\/(icon-data\/solid-\d+\.[0-9a-f]{10}\.json)"/g,
-      ),
-    ].map(([, file]) => file);
-    expect(files).toHaveLength(chunks.length);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
-    for (const [index, { icons: members }] of chunks.entries())
-      expect(JSON.parse(await readDist(files[index]))).toEqual(
-        Object.fromEntries(
-          members.map(({ name, solid }) => [
-            name,
-            solid.iconNode.map(([, { d }]) => d),
-          ]),
+    for (const style of ["solid", "duotone"]) {
+      const files = Array.from(
+        html.matchAll(
+          new RegExp(
+            `data-${style}="/(icon-data/${style}-\\d+\\.[0-9a-f]{10}\\.json)"`,
+            "g",
+          ),
         ),
+        ([, file]) => file,
       );
+      expect(files).toHaveLength(chunks.length);
+      for (const [index, { icons: members }] of chunks.entries()) {
+        const drawings = JSON.parse(await readDist(files[index]));
+        expect(Object.keys(drawings)).toEqual(members.map(({ name }) => name));
+        for (const icon of members)
+          expect(layeredIconSvg(styles[style], drawings[icon.name])).toBe(
+            icon[style].svg,
+          );
+      }
+    }
     expect(html).not.toContain("heart rate monitor");
     const indexPath = html.match(
       /data-index="\/(icon-data\/search\.[0-9a-f]{10}\.json)"/,
@@ -382,10 +388,10 @@ describe("website SEO", () => {
       path.join(root, "apps/docs/wrangler.jsonc"),
     ).text();
     expect(readme).toContain(
-      `library of ${icons.length} pixel-perfect 24px SVG icons, each in an outline and a solid style`,
+      `library of ${icons.length} pixel-perfect 24px SVG icons, each in an outline, a solid, and a duotone style`,
     );
     expect(docsIndex).toContain(
-      `set of ${icons.length} pixel-perfect 24px icons, each in an outline and a [solid](/docs/design-guide#solid) style`,
+      `set of ${icons.length} pixel-perfect 24px icons, each in an outline, a [solid](/docs/design-guide#solid), and a [duotone](/docs/design-guide#duotone) style`,
     );
     expect(wrangler).toContain('"html_handling": "drop-trailing-slash"');
   });

@@ -263,6 +263,31 @@ describe("<vadivam-icon>", () => {
     element.remove();
   });
 
+  test('draws the duotone twin with variant="duotone"', async () => {
+    await import("vadivam/elements");
+    const element = document.createElement("vadivam-icon");
+    element.setAttribute("name", "house");
+    element.setAttribute("color", "navy");
+    document.body.append(element);
+    await rendered(element);
+    // The outline is loaded first, so the two must not share a cached icon.
+    element.setAttribute("variant", "duotone");
+    const second = (svg) => {
+      const tone = svg.querySelector("[opacity]");
+      return [tone?.getAttribute("fill"), tone?.getAttribute("opacity")];
+    };
+    const svg = await rendered(element, (next) =>
+      expect(second(next)).toEqual(["navy", "0.25"]),
+    );
+    expect(svg.getAttribute("stroke")).toBe("navy");
+    element.setAttribute("secondary-color", "gold");
+    element.setAttribute("secondary-opacity", "1");
+    await rendered(element, (next) =>
+      expect(second(next)).toEqual(["gold", "1"]),
+    );
+    element.remove();
+  });
+
   test("ignores unknown names and unsafe attribute values", async () => {
     await import("vadivam/elements");
     const element = document.createElement("vadivam-icon");

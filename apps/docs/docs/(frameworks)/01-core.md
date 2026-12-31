@@ -193,6 +193,25 @@ import "vadivam/font/vadivam-solid.css";
 <i class="vadivam-solid-icon vadivam-icon-house" aria-hidden="true"></i>
 ```
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin, which draws the outline over a softer second tone. `vadivam/duotone` has the same layout as `vadivam/solid`, except that it has no icon font, because a font glyph has one color:
+
+```js
+import houseSvg from "vadivam/duotone/strings/house";
+import { House, createElement } from "vadivam/duotone";
+
+const svg = createElement(House, {
+  stroke: "navy",
+  "secondary-color": "gold",
+  "secondary-opacity": 1,
+});
+```
+
+`createElement` and `createIcons` paint the second tone with `secondary-color` and `secondary-opacity`. Without them it follows `stroke` at its own opacity. In an SVG file or string, the second tone is the first element, and the only one with an `opacity`.
+
+Duotone sprite symbols are named `vadivam-duotone-{name}`. Set the same stroke attributes on the `<svg>` as for an outline icon.
+
 ## Manifest and metadata
 
 Use `vadivam/manifest` to search the catalog:
@@ -210,6 +229,6 @@ const weatherIcons = icons.filter((icon) => icon.categories.includes("weather"))
 console.log(categories.find((category) => category.id === "weather")?.title);
 ```
 
-Each record has `name`, `componentName`, `fileName`, `svgPath`, `tags`, `categories`, `svg`, and `iconNode`, plus `solid` with the solid twin's `svgPath`, `svg`, and `iconNode`. `tags` are search synonyms. `categories` are ids from the exported `categories` list (`id`, `title`, `description`). `styles` is `["outline", "solid"]`.
+Each record has `name`, `componentName`, `fileName`, `svgPath`, `tags`, `categories`, `svg`, and `iconNode`, plus `solid` and `duotone` with each twin's `svgPath`, `svg`, and `iconNode`. `tags` are search synonyms. `categories` are ids from the exported `categories` list (`id`, `title`, `description`). `styles` is `["outline", "solid", "duotone"]`.
 
 The name `icons` means two things. In the root `vadivam` entry, `icons` maps component names to icon nodes, and `manifest` is the metadata array. In `vadivam/manifest`, `icons` is the metadata array.

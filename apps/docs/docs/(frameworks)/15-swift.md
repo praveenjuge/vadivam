@@ -1,6 +1,6 @@
 ---
 title: SwiftUI
-description: Use free, open-source Vadivam icons in SwiftUI, UIKit, and AppKit as vector views and template images, in outline and solid styles.
+description: Use free, open-source Vadivam icons in SwiftUI, UIKit, and AppKit as vector views and template images, in outline, solid, and duotone styles.
 seo:
   title: SwiftUI Icons – 24px Outline Icon Views
 related:
@@ -86,6 +86,21 @@ VadivamIcon(isActive ? .solid.house : .house)
 
 Solid icons have no stroke, so the stroke settings don't change them.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name on `.duotone`. It draws the outline over a softer second tone:
+
+```swift
+VadivamIcon(.duotone.house)
+
+VadivamIcon(.duotone.house, secondaryColor: .yellow, secondaryOpacity: 1)
+    .foregroundStyle(.indigo)
+```
+
+`secondaryColor` defaults to the foreground style. To set the second tone for every icon inside a view, use `.vadivamIconSecondTone(color:opacity:)`. The stroke settings work as they do for outline icons.
+
+Template images have one color, so `Image(vadivam:)`, `UIImage`, and `NSImage` take `secondaryOpacity` only.
+
 ## Tab items and menus
 
 Tab items and menus take an `Image`. `Image(vadivam:)` makes a template image that they tint:
@@ -136,7 +151,7 @@ if let icon = VadivamIconData(named: "arrow-right") {
 }
 ```
 
-Pass `style: .solid` for the solid twin. `VadivamIconData.all` and `VadivamIconData.solid.all` list every icon.
+Pass `style: .solid` or `style: .duotone` for a twin. `VadivamIconData.all`, `VadivamIconData.solid.all`, and `VadivamIconData.duotone.all` list every icon.
 
 Apps only contain the icons they reference. Looking icons up by name or using `all` keeps every icon in the app, so prefer the static names when the icon is known.
 

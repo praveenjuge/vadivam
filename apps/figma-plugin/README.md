@@ -28,4 +28,4 @@ Use `bun run --cwd apps/figma-plugin dev` while editing and `bun run test:unit a
 - Empty files, auto-layout parents, tagged components with instances, and selected instances.
 - Confirm the plugin requests no permissions and reports no network domains.
 
-The plugin stores only its schema version, canonical icon name, and `style` for solid icons as plugin data on components it creates. It collects no personal data and makes no network requests.
+The plugin stores only its schema version, canonical icon name, and `style` for solid and duotone icons as plugin data on components it creates. It collects no personal data and makes no network requests.

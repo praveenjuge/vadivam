@@ -106,6 +106,26 @@ npx shadcn@latest add https://vadivam.praveenjuge.com/r/solid/house.json
 
 Solid icons install under `components/icons/solid/` with their own base component. `color` sets the fill, and there are no stroke props.
 
+## Duotone icons
+
+Every icon's [duotone](/docs/design-guide#duotone) twin is in a third registry:
+
+```json
+{
+  "registries": {
+    "@vadivam-duotone": "https://vadivam.praveenjuge.com/r/duotone/{name}.json"
+  }
+}
+```
+
+```sh
+npx shadcn@latest add @vadivam-duotone/house
+# or by URL
+npx shadcn@latest add https://vadivam.praveenjuge.com/r/duotone/house.json
+```
+
+Duotone icons install under `components/icons/duotone/`. Their base component adds `secondaryColor`, which defaults to `color`, and `secondaryOpacity`, from `0` to `1`.
+
 ## When to use the package instead
 
 Use [`vadivam-react`](/docs/react) when you need many icons, `VadivamProvider` defaults, or [dynamic icons](/docs/dynamic-icons) by runtime name. Registry files only change when you run `shadcn add` again with `--overwrite`.

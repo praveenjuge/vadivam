@@ -20,9 +20,11 @@ VadivamIcon(.arrowRight)
 
 VadivamIcon(.solid.house, size: 20)
     .foregroundStyle(.indigo)
+
+VadivamIcon(.duotone.house, secondaryColor: .yellow, secondaryOpacity: 1)
 ```
 
-- Every icon in an outline and a solid style, with Xcode autocomplete
+- Every icon in an outline, a solid, and a duotone style, with Xcode autocomplete
 - Adjustable size, stroke width, and foreground style, including gradients
 - `Image(vadivam: .house)` for tab items and menus, plus `UIImage` and `NSImage` (not on watchOS, where `VadivamIcon` still works)
 - No dependencies and no asset catalogs, and apps only contain the icons they reference, unless they look icons up by name

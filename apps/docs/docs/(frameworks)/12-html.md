@@ -39,6 +39,7 @@ Each icon is a separate module that loads the first time a page uses it.
 <vadivam-icon name="activity"></vadivam-icon>
 <vadivam-icon name="search" size="20" color="navy" stroke-width="1.5"></vadivam-icon>
 <vadivam-icon name="heart" variant="solid"></vadivam-icon>
+<vadivam-icon name="house" variant="duotone" secondary-color="gold"></vadivam-icon>
 <button>
   <vadivam-icon name="trash" label="Delete"></vadivam-icon>
 </button>
@@ -47,11 +48,13 @@ Each icon is a separate module that loads the first time a page uses it.
 | Attribute               | Default        | Notes                                                        |
 | ----------------------- | -------------- | ------------------------------------------------------------ |
 | `name`                  |                | Kebab-case icon name, such as `arrow-right`.                 |
-| `variant`               | outline        | `solid` draws the icon's [solid](/docs/design-guide#solid) twin. |
+| `variant`               | outline        | `solid` draws the icon's [solid](/docs/design-guide#solid) twin, and `duotone` its [duotone](/docs/design-guide#duotone) twin. |
 | `size`                  | `24`           | A number of pixels or a CSS length, such as `1em`.           |
 | `color`                 | `currentColor` | Stroke color, or fill color for a solid icon. External `url()` paint is ignored. |
-| `stroke-width`          | `2`            | Stroke width in view-box units. Outline icons only.          |
-| `absolute-stroke-width` | off            | Keeps the stroke the same width in pixels at any size. Outline icons only. |
+| `stroke-width`          | `2`            | Stroke width in view-box units. Not for solid icons.          |
+| `absolute-stroke-width` | off            | Keeps the stroke the same width in pixels at any size. Not for solid icons. |
+| `secondary-color`       | the color      | Color of a duotone icon's second tone.                       |
+| `secondary-opacity`     | the icon's own | Opacity of a duotone icon's second tone, from `0` to `1`.    |
 | `label`                 |                | Accessible name. Without it the icon is hidden from screen readers. |
 
 Changing an attribute, including `name`, re-renders the icon, so htmx swaps and Alpine bindings work without extra setup.

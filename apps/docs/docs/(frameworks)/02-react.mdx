@@ -80,6 +80,19 @@ export function HomeTab({ active }: { active: boolean }) {
 
 For solid icons, `color` sets the fill, and `strokeWidth` and `absoluteStrokeWidth` don't apply. `VadivamProvider` sets defaults for both styles. The per-icon path is `vadivam-react/solid/icons/house`, and there is no short `vadivam-react/solid/house`. `vadivam-react/solid/dynamic` and `vadivam-react/solid/dynamicIconImports` work like their outline counterparts.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `vadivam-react/duotone`. It draws the outline over a softer second tone:
+
+```tsx
+import { House } from "vadivam-react/duotone";
+
+<House size={24} />;
+<House color="navy" secondaryColor="gold" secondaryOpacity={1} />;
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke props work as they do for outline icons. `VadivamProvider` takes both props too, and the per-icon path is `vadivam-react/duotone/icons/house`. `vadivam-react/duotone/dynamic` and `vadivam-react/duotone/dynamicIconImports` work like their outline counterparts.
+
 ## Per-icon imports
 
 ```tsx

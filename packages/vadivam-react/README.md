@@ -50,6 +50,12 @@ Every icon also has a solid twin with the same name in `vadivam-react/solid`. So
 import { Activity } from "vadivam-react/solid";
 ```
 
+Its duotone twin in `vadivam-react/duotone` draws the outline over a softer second tone. `secondaryColor` and `secondaryOpacity` change that tone:
+
+```js
+import { Activity } from "vadivam-react/duotone";
+```
+
 <!-- vadivam-packages:start -->
 Package family: [SVG and JavaScript](https://www.npmjs.com/package/vadivam) · [React Native](https://www.npmjs.com/package/vadivam-react-native) · [Vue](https://www.npmjs.com/package/vadivam-vue) · [Svelte](https://www.npmjs.com/package/vadivam-svelte) · [Solid](https://www.npmjs.com/package/vadivam-solid) · [Preact](https://www.npmjs.com/package/vadivam-preact) · [Astro](https://www.npmjs.com/package/vadivam-astro) · [Angular](https://www.npmjs.com/package/vadivam-angular) · [Qwik](https://www.npmjs.com/package/vadivam-qwik) · [Lit](https://www.npmjs.com/package/vadivam-lit) · [Flutter](https://pub.dev/packages/vadivam) · [Compose](https://central.sonatype.com/artifact/com.praveenjuge/vadivam-compose) · [SwiftUI](https://github.com/praveenjuge/vadivam-swift) · [MCP server](https://www.npmjs.com/package/vadivam-mcp)
 <!-- vadivam-packages:end -->

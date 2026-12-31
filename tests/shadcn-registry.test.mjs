@@ -257,6 +257,25 @@ describe("solid shadcn registry", async () => {
     }
   });
 
+  test("every installed duotone component draws both tones", async () => {
+    const load = await installItems(
+      "duotone",
+      icons.map(({ name }) => name),
+    );
+    for (const icon of icons) {
+      const { default: Icon } = await load(icon.name);
+      const markup = renderToStaticMarkup(createElement(Icon));
+      const drawn = tagAttributes(markup, "path");
+      expect(drawn).toEqual(
+        tagAttributes(icon.duotone.svg, "path").map((attributes) =>
+          attributes.opacity && !attributes.fill
+            ? { ...attributes, stroke: "currentColor" }
+            : attributes,
+        ),
+      );
+    }
+  });
+
   test("the solid add command points at a generated item", () => {
     expect(shadcnAddCommand("house", "solid")).toBe(
       `npx shadcn@latest add ${siteUrl}/r/solid/house.json`,

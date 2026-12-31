@@ -50,6 +50,19 @@ html`${(active ? HouseSolid : House)({ size: 20, label: "Home" })}`;
 
 Solid icons fill their shapes with `color` and have no stroke props. `vadivam-lit/solid/icons/house` and `vadivam-lit/solid/dynamic` work like their outline counterparts.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `vadivam-lit/duotone`. It draws the outline over a softer second tone:
+
+```ts
+import { html } from "lit";
+import { House } from "vadivam-lit/duotone";
+
+html`${House({ color: "navy", secondaryColor: "gold", secondaryOpacity: 1 })}`;
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke props work as they do for outline icons. `vadivam-lit/duotone/icons/house` and `vadivam-lit/duotone/dynamic` work like their outline counterparts.
+
 ## Per-icon imports
 
 ```ts

@@ -10,7 +10,7 @@ related:
   - /docs/react
 search:
   boost: 1.5
-  keywords: [size, color, stroke width, aria-label, className, css]
+  keywords: [duotone, second tone, size, color, stroke width, aria-label, className, css]
 ---
 
 Vadivam icons use a `24 24` view box, no fill, a `currentColor` stroke with a width of `2`, and round line caps and joins.
@@ -39,9 +39,9 @@ import { Activity } from "vadivam-react";
 
 Use `className` in React and `class` in Vue, Svelte, Solid, Astro, Preact, and Qwik. The core package's DOM helpers take SVG attribute names such as `stroke-width`.
 
-## Outline and solid
+## Styles
 
-Every icon comes in two styles under the same name: outline, from each package's root, and [solid](/docs/design-guide#solid), from its `/solid` entry. Both cover the same area, so swapping them doesn't move the layout:
+Every icon comes in three styles under the same name: outline, from each package's root, [solid](/docs/design-guide#solid), from its `/solid` entry, and [duotone](/docs/design-guide#duotone), from its `/duotone` entry. All cover the same area, so swapping them doesn't move the layout:
 
 ```tsx
 import { Bell } from "vadivam-react";
@@ -51,6 +51,17 @@ import { Bell as BellSolid } from "vadivam-react/solid";
 ```
 
 For solid icons, `color` sets the fill. They have no stroke, so `strokeWidth` and `absoluteStrokeWidth` don't apply.
+
+Duotone icons draw the outline over a softer second tone. The second tone follows the icon's color until you give it its own `secondaryColor` or `secondaryOpacity`:
+
+```tsx
+import { House } from "vadivam-react/duotone";
+
+<House />;
+<House color="navy" secondaryColor="gold" secondaryOpacity={1} />;
+```
+
+A few icons, such as `minus`, are a single stroke, so their duotone has one tone.
 
 ## Absolute stroke width
 
@@ -86,6 +97,15 @@ Every web and React Native package accepts these props. All except Lit also acce
     absoluteStrokeWidth: {
       type: "boolean",
       description: "Keeps the stroke at strokeWidth pixels when size is a number.",
+    },
+    secondaryColor: {
+      type: "string",
+      default: "color",
+      description: "Sets the color of a duotone icon's second tone.",
+    },
+    secondaryOpacity: {
+      type: "number | string",
+      description: "Sets the opacity of a duotone icon's second tone, from 0 to 1.",
     },
     title: {
       type: "string",

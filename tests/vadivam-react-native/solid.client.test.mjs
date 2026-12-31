@@ -36,3 +36,18 @@ describe("vadivam-react-native/solid", () => {
     );
   });
 });
+
+test("a duotone icon paints its second tone apart from its lines", async () => {
+  const { House } = await import("vadivam-react-native/duotone");
+  const { container } = render(
+    createElement(House, { color: "navy", secondaryColor: "gold" }),
+  );
+  const [tone, ...lines] = container.querySelectorAll("path");
+  expect(tone.getAttribute("fill")).toBe("gold");
+  expect(tone.getAttribute("stroke")).toBe("none");
+  expect(tone.getAttribute("opacity")).toBe("0.25");
+  for (const line of lines) {
+    expect(line.getAttribute("stroke")).toBe("navy");
+    expect(line.getAttribute("opacity")).toBeNull();
+  }
+});

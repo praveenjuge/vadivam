@@ -63,6 +63,21 @@ VadivamIcon(active ? VadivamSolidIcons.house : VadivamIcons.house)
 
 `color` sets the fill. Solid icons have no stroke, so `strokeWidth` and `absoluteStrokeWidth` don't change them. `VadivamSolidIcons.all` looks up a solid icon by name, and `VadivamIconData.filled` tells the two styles apart.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `VadivamDuotoneIcons`. It draws the outline over a softer second tone:
+
+```dart
+VadivamIcon(
+  VadivamDuotoneIcons.house,
+  color: Colors.indigo,
+  secondaryColor: Colors.amber,
+  secondaryOpacity: 1,
+)
+```
+
+`secondaryColor` defaults to `color`, and `secondaryOpacity` goes from `0` to `1`. `VadivamIconTheme` takes both, to set them for a subtree. `VadivamDuotoneIcons.all` looks up a duotone icon by name.
+
 ## Accessibility
 
 Icons are left out of the semantics tree unless you pass `semanticLabel`. Label only icons that carry meaning on their own. See [Accessibility](/docs/accessibility).

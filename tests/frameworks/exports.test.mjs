@@ -1,3 +1,4 @@
+import { styleIds } from "../../scripts/icon-styles.mjs";
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 import { iconNames } from "../../scripts/icon-source.mjs";
@@ -8,6 +9,8 @@ const names = await iconNames();
 const resolve = (specifier) => Bun.resolveSync(specifier, import.meta.dir);
 const exists = (file) => Bun.file(file).exists();
 const packageName = (id) => targetsById[id].packageName;
+const twinStyles = styleIds.filter((id) => id !== "outline");
+
 const aliases = (name) => [
   pascalCase(name),
   `${pascalCase(name)}Icon`,
@@ -62,24 +65,27 @@ describe("generated framework exports", () => {
       expect((await dynamic.default.activity()).default).toBe(api.Activity);
     });
 
-    test(`${name} exposes the same API for solid icons under solid/`, async () => {
-      const outline = await import(name);
-      const solid = await import(`${name}/solid`);
-      const dynamic = await import(`${name}/solid/dynamicIconImports`);
-      expect(solid.Activity).toBeDefined();
-      expect(solid.Activity).not.toBe(outline.Activity);
-      expect(solid.ActivityIcon).toBe(solid.Activity);
-      expect(Object.keys(solid.icons)).toHaveLength(names.length);
-      expect(solid.VadivamProvider).toBe(outline.VadivamProvider);
-      expect(dynamic.iconNames).toEqual(names);
-      expect((await dynamic.default.activity()).default).toBe(solid.Activity);
-    });
+    test.each(twinStyles)(
+      `${name} exposes the same API for %s icons under their own entry`,
+      async (style) => {
+        const outline = await import(name);
+        const twin = await import(`${name}/${style}`);
+        const dynamic = await import(`${name}/${style}/dynamicIconImports`);
+        expect(twin.Activity).toBeDefined();
+        expect(twin.Activity).not.toBe(outline.Activity);
+        expect(twin.ActivityIcon).toBe(twin.Activity);
+        expect(Object.keys(twin.icons)).toHaveLength(names.length);
+        expect(twin.VadivamProvider).toBe(outline.VadivamProvider);
+        expect(dynamic.iconNames).toEqual(names);
+        expect((await dynamic.default.activity()).default).toBe(twin.Activity);
+      },
+    );
   }
 
   for (const id of componentFiles) {
     const name = packageName(id);
 
-    for (const entry of ["", "/solid"]) {
+    for (const entry of ["", ...twinStyles.map((style) => `/${style}`)]) {
       test(`${name}${entry} exports every icon under all three names and as a subpath`, async () => {
         const exported = await exportedNames(`${name}${entry}`);
         const types = await iconTypes(name, `.${entry}/icons/*`);
@@ -117,20 +123,23 @@ describe("generated framework exports", () => {
     }
   });
 
-  test("angular exposes solid directives as a secondary entry point", async () => {
-    await import("@angular/compiler");
-    const outline = await import("vadivam-angular");
-    const solid = await import("vadivam-angular/solid");
-    expect(solid.Activity).toBeDefined();
-    expect(solid.Activity).not.toBe(outline.Activity);
-    expect(solid.ActivityIcon).toBe(solid.Activity);
-    expect(solid.Icon).not.toBe(outline.Icon);
-    expect(solid.provideVadivamConfig).toBe(outline.provideVadivamConfig);
-    expect(Object.keys(solid.icons)).toHaveLength(names.length);
-    expect(solid.iconNames).toEqual(names);
-    for (const icon of names)
-      expect(await exists(resolve(`vadivam-angular/solid/icons/${icon}`))).toBe(
-        true,
-      );
-  });
+  test.each(twinStyles)(
+    "angular exposes %s directives as a secondary entry point",
+    async (style) => {
+      await import("@angular/compiler");
+      const outline = await import("vadivam-angular");
+      const twin = await import(`vadivam-angular/${style}`);
+      expect(twin.Activity).toBeDefined();
+      expect(twin.Activity).not.toBe(outline.Activity);
+      expect(twin.ActivityIcon).toBe(twin.Activity);
+      expect(twin.Icon).not.toBe(outline.Icon);
+      expect(twin.provideVadivamConfig).toBe(outline.provideVadivamConfig);
+      expect(Object.keys(twin.icons)).toHaveLength(names.length);
+      expect(twin.iconNames).toEqual(names);
+      for (const icon of names)
+        expect(
+          await exists(resolve(`vadivam-angular/${style}/icons/${icon}`)),
+        ).toBe(true);
+    },
+  );
 });

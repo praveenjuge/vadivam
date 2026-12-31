@@ -19,6 +19,11 @@ if (!node) throw new Error("The shadcn CLI tests need Node on PATH.");
 const picked = icons.filter(({ name }) =>
   ["activity", "arrow-right"].includes(name),
 );
+const pickedDuotone = picked.map((icon) => ({
+  ...icon,
+  svg: icon.duotone.svg,
+  iconNode: icon.duotone.iconNode,
+}));
 const pickedSolid = picked.map((icon) => ({
   ...icon,
   svg: icon.solid.svg,
@@ -96,7 +101,7 @@ beforeAll(async () => {
   });
   registryUrl = `http://127.0.0.1:${server.port}`;
   await buildShadcnRegistry(
-    { outline: picked, solid: pickedSolid },
+    { outline: picked, solid: pickedSolid, duotone: pickedDuotone },
     path.join(publicDir, "r"),
     { baseUrl: registryUrl },
   );
@@ -163,6 +168,7 @@ beforeAll(async () => {
       registries: {
         "@vadivam": `${registryUrl}/r/{name}.json`,
         "@vadivam-solid": `${registryUrl}/r/solid/{name}.json`,
+        "@vadivam-duotone": `${registryUrl}/r/duotone/{name}.json`,
       },
     }),
   );
@@ -182,6 +188,7 @@ beforeAll(async () => {
   installs.solid = await shadcn(
     "add",
     "@vadivam-solid/activity",
+    "@vadivam-duotone/activity",
     "--yes",
     "--overwrite",
   );
@@ -234,6 +241,7 @@ describe("shadcn CLI install", () => {
       `import { useRef } from "react";
 import { Activity } from "@/components/icons/activity";
 import ArrowRight, { ArrowRightIcon } from "@/components/icons/arrow-right";
+import { Activity as DuotoneActivity } from "@/components/icons/duotone/activity";
 import { Activity as SolidActivity } from "@/components/icons/solid/activity";
 
 export function Page() {
@@ -253,6 +261,9 @@ export const invalid = <Activity size={{}} />;
 
 // @ts-expect-error solid icons have no stroke
 export const solidStroke = <SolidActivity strokeWidth={2} />;
+export const duotone = (
+  <DuotoneActivity strokeWidth={2} secondaryColor="gold" secondaryOpacity={1} />
+);
 `,
     );
     const result = await $`bun ${tsc} -p ${project}`.nothrow().quiet();

@@ -9,7 +9,7 @@ search:
   keywords: [svgo, optimize, corner smoothing, squircle, path cleanup, svg validation, untrusted svg, icons:check, icons:build]
 ---
 
-Every icon is one SVG file in the repository's `icons/` folder, with its [solid](/docs/design-guide#solid) twin in `icons-solid/`. Scripts generate every package from those files.
+Every icon is one SVG file in the repository's `icons/` folder, with its [solid](/docs/design-guide#solid) twin in `icons-solid/` and its [duotone](/docs/design-guide#duotone) twin in `icons-duotone/`. Scripts generate every package from those files.
 
 ## Pipeline
 
@@ -111,13 +111,31 @@ An entry under `icons` picks subpaths by index, except for `mode`, `largestHole`
 | `largestHole` | Fill only the largest hole that a one-stroke shape encloses |
 | `corner` | Copy one region from another icon's solid, such as the folded corner of `file` |
 
+## Duotone icons
+
+Duotone icons come from the saved outline and solid pair, so make them last. This draws every icon that has none yet, or whose outline changed. Add names to redraw only those, or `--force` to redraw every icon that isn't listed as `manual`:
+
+```sh
+bun run icons:draft-duotone
+```
+
+When a draft fills or softens the wrong part, add a hint to `metadata/duotone-hints.json` and draft the icon again:
+
+| Key | Effect |
+| --- | --- |
+| `lines` | Subpaths, by index, to soften in an icon made only of lines |
+| `counters` | Letters and symbols whose closed loops are filled |
+| `solids` | Another icon whose solid shows what to fill |
+| `gaps` | A wider gap to close around a slash or a badge |
+| `manual` | Icons drawn by hand, which `--force` leaves alone |
+
 ## What every SVG must pass
 
 Icon files are treated as untrusted input. `bun run icons:optimize` and `bun run icons:check` reject an SVG that breaks any of these rules:
 
-- **Root.** The root `<svg>` has exactly `xmlns="http://www.w3.org/2000/svg"`, `width="24"`, `height="24"`, `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="2"`, `stroke-linecap="round"`, and `stroke-linejoin="round"`. A solid icon's root has the same first four, then `fill="currentColor"` and `fill-rule="evenodd"`. Any other root attribute, such as `class`, `id`, or `style`, is rejected.
+- **Root.** The root `<svg>` has exactly `xmlns="http://www.w3.org/2000/svg"`, `width="24"`, `height="24"`, `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="2"`, `stroke-linecap="round"`, and `stroke-linejoin="round"`. A solid icon's root has the same first four, then `fill="currentColor"` and `fill-rule="evenodd"`. A duotone icon has the same root as an outline icon. Any other root attribute, such as `class`, `id`, or `style`, is rejected.
 - **Elements.** Only `<path>`, `<circle>`, `<line>`, `<polyline>`, `<polygon>`, `<rect>`, and `<ellipse>` are allowed. A solid icon is exactly one `<path>`.
-- **Attributes.** Each element carries geometry only: `d` on a path; `cx`, `cy`, and `r` on a circle; `x1`, `y1`, `x2`, and `y2` on a line; `points` on a polyline or polygon; `x`, `y`, `width`, and `height` on a rect; and `cx`, `cy`, `rx`, and `ry` on an ellipse. `rx` and `ry` on a rect are rejected because they can't carry corner smoothing. Draw rounded rectangles as paths.
+- **Attributes.** Each element carries geometry only: `d` on a path; `cx`, `cy`, and `r` on a circle; `x1`, `y1`, `x2`, and `y2` on a line; `points` on a polyline or polygon; `x`, `y`, `width`, and `height` on a rect; and `cx`, `cy`, `rx`, and `ry` on an ellipse. `rx` and `ry` on a rect are rejected because they can't carry corner smoothing. Draw rounded rectangles as paths. The first `<path>` of a duotone icon may also have the second tone's paint, which is exactly `fill="currentColor" stroke="none" opacity="0.25"` or `opacity="0.4"`.
 - **Geometry.**
   - An icon has at least one drawable element, every element has geometry, and path data parses.
   - An outline path has at most 8 closed subpaths.
@@ -127,7 +145,8 @@ Icon files are treated as untrusted input. `bun run icons:optimize` and `bun run
   - No outline stroke stops 0.3–2px short of another.
   - No subpath starts after a `z` without a move.
 - **Fills.** Outline source artwork with a `fill` other than `none` is rejected before optimization. So is solid source artwork with a `stroke`.
-- **Files.** File names are canonical Lucide names in lowercase kebab-case, with an entry in `metadata/lucide.json`. Every icon exists in both `icons/` and `icons-solid/`.
+- **Files.** File names are canonical Lucide names in lowercase kebab-case, with an entry in `metadata/lucide.json`. Every icon exists in `icons/`, `icons-solid/`, and `icons-duotone/`.
+- **Duotone lines.** A duotone icon has the same lines as its outline twin.
 - **Lucide pins.** `metadata/lucide-rankings.json` and the `lucide` version in `apps/docs/package.json` match `lucideVersion`. See [Contributing](/docs/contributing) for the commands that update them.
 
 Published SVGs therefore carry no scripts, styles, links, external references, or event handlers. They are safe to inline in HTML, email, or user-facing documents.

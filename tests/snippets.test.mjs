@@ -115,7 +115,55 @@ describe("copy formats", () => {
     expect(customizeSvg(svg, {})).toBe(svg);
   });
 
+  test("customized duotone SVG paints only the second tone apart", () => {
+    const fill = svg.replace(
+      "<path",
+      '<path d="M4 4h9v9H4Z" fill="currentColor" stroke="none" opacity="0.25"/><path',
+    );
+    const line = svg.replace('"/>', '" opacity="0.4"/>');
+    const style = "duotone";
+    for (const drawing of [fill, line])
+      expect(customizeSvg(drawing, { style })).toBe(drawing);
+    expect(customizeSvg(fill, { style, color: "navy" })).toContain(
+      'd="M4 4h9v9H4Z" fill="navy" stroke="none" opacity="0.25"',
+    );
+    const second = { style, secondaryColor: "gold", secondaryOpacity: 0 };
+    expect(customizeSvg(fill, second)).toBe(
+      fill.replace(
+        'fill="currentColor" stroke="none" opacity="0.25"',
+        'fill="gold" stroke="none" opacity="0"',
+      ),
+    );
+    expect(customizeSvg(line, second)).toBe(
+      line.replace('opacity="0.4"', 'stroke="gold" opacity="0"'),
+    );
+    expect(customizeSvg(svg, { ...second, style: "outline" })).toBe(svg);
+  });
+
+  test("second-tone settings reach duotone snippets only", () => {
+    const options = { secondaryColor: "#ffd700", secondaryOpacity: 0.5 };
+    const snippets = {
+      react: '<House secondaryColor="#ffd700" secondaryOpacity={0.5} />',
+      vue: '<House secondary-color="#ffd700" :secondary-opacity="0.5" />',
+      flutter:
+        "VadivamIcon(VadivamDuotoneIcons.house, secondaryColor: Color(0xFFFFD700), secondaryOpacity: 0.5)",
+      swift:
+        "VadivamIcon(.duotone.house, secondaryColor: Color(red: 1, green: 0.843, blue: 0), secondaryOpacity: 0.5)",
+    };
+    for (const [id, expected] of Object.entries(snippets))
+      expect(
+        componentSnippet(id, "House", { ...options, style: "duotone" }),
+      ).toContain(expected);
+    for (const { id } of frameworks) {
+      const plain = componentSnippet(id, "House", {});
+      expect(componentSnippet(id, "House", options)).toBe(plain);
+    }
+  });
+
   test("rejects unsafe or invalid settings", () => {
+    expect(
+      resolveOptions({ secondaryColor: '"><script>', secondaryOpacity: 1.5 }),
+    ).toEqual(resolveOptions());
     expect(
       resolveOptions({ size: -1, strokeWidth: "x", color: '"><script>' }),
     ).toEqual({
@@ -177,6 +225,9 @@ describe("copy formats", () => {
     );
     expect(() => renderCopyFormat("iconify", icon, { style: "solid" })).toThrow(
       /outline icons only/,
+    );
+    expect(() => renderCopyFormat("font", icon, { style: "duotone" })).toThrow(
+      /font/,
     );
     expect(() => renderCopyFormat("png", icon)).toThrow(/Unknown format/);
     expect(copyFormatsById.sprite.install).toBe("core");

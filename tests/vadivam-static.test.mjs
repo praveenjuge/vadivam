@@ -260,19 +260,21 @@ describe("WOFF2 font", () => {
   });
 });
 
-describe("solid static assets", () => {
-  test("exports every solid SVG as a string and a sprite symbol", async () => {
-    const symbols = await spriteSymbols(styles.solid);
+describe.each(["solid", "duotone"])("%s static assets", (style) => {
+  test("exports every SVG as a string and a sprite symbol", async () => {
+    const symbols = await spriteSymbols(styles[style]);
     expect(symbols.size).toBe(manifest.length);
     for (const icon of manifest) {
-      const module = await import(`vadivam/solid/strings/${icon.name}`);
-      expect(module.default).toBe(icon.solid.svg);
+      const module = await import(`vadivam/${style}/strings/${icon.name}`);
+      expect(module.default).toBe(icon[style].svg);
       expect(
-        symbols.get(`${styles.solid.spriteIdPrefix}${icon.name}`)?.["@viewBox"],
+        symbols.get(`${styles[style].spriteIdPrefix}${icon.name}`)?.[
+          "@viewBox"
+        ],
       ).toBe(canvasAttributes.viewBox);
       expect(
-        await Bun.file(path.join(packageDist, icon.solid.svgPath)).text(),
-      ).toBe(icon.solid.svg);
+        await Bun.file(path.join(packageDist, icon[style].svgPath)).text(),
+      ).toBe(icon[style].svg);
     }
   });
 });

@@ -1,11 +1,11 @@
 ---
 name: vadivam-icons
-description: "Use Vadivam, an open-source set of pixel-perfect 24px outline and solid icons, as SVG assets, SVG strings, a sprite, an icon font, or components for web frameworks, React Native, Flutter, Jetpack Compose, and SwiftUI. Use when a task picks an icon by meaning (search by name, tag, or category), installs or imports a vadivam package (vadivam, vadivam-react, vadivam-react-native, vadivam-vue, vadivam-svelte, vadivam-solid, vadivam-angular, vadivam-astro, vadivam-preact, vadivam-qwik, vadivam-lit, the vadivam Flutter package, com.praveenjuge:vadivam-compose, the vadivam-swift Swift package), sets up the vadivam-mcp MCP server, adds an icon through the shadcn registry, sizes, colors, or labels Vadivam icons, renders an icon from a runtime name with DynamicIcon or iconNames, sets shared defaults with VadivamProvider or provideVadivamConfig, or contributes icons to Vadivam."
+description: "Use Vadivam, an open-source set of pixel-perfect 24px outline, solid, and duotone icons, as SVG assets, SVG strings, a sprite, an icon font, or components for web frameworks, React Native, Flutter, Jetpack Compose, and SwiftUI. Use when a task picks an icon by meaning (search by name, tag, or category), installs or imports a vadivam package (vadivam, vadivam-react, vadivam-react-native, vadivam-vue, vadivam-svelte, vadivam-solid, vadivam-angular, vadivam-astro, vadivam-preact, vadivam-qwik, vadivam-lit, the vadivam Flutter package, com.praveenjuge:vadivam-compose, the vadivam-swift Swift package), sets up the vadivam-mcp MCP server, adds an icon through the shadcn registry, sizes, colors, or labels Vadivam icons, renders an icon from a runtime name with DynamicIcon or iconNames, sets shared defaults with VadivamProvider or provideVadivamConfig, or contributes icons to Vadivam."
 ---
 
 # Vadivam Icons
 
-Vadivam is an open-source set of pixel-perfect 24px icons, each in an outline and a solid style. Every npm icon package is ESM-only and has tree-shakeable named and per-icon exports.
+Vadivam is an open-source set of pixel-perfect 24px icons, each in an outline, a solid, and a duotone style. Every npm icon package is ESM-only and has tree-shakeable named and per-icon exports.
 
 ## Setup
 
@@ -46,6 +46,7 @@ Peer ranges: React 18 or newer; React Native 0.71+ with React 18–19 and `react
 - **Visual defaults**: a `24 24` view box, no fill, `currentColor`, a stroke width of `2`, and round caps and joins. See [Usage](https://vadivam.praveenjuge.com/docs/usage.md).
 - **Shared props** (web and React Native): `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`, plus native SVG attributes. Lit takes `label` instead of `title`, and no native attributes. Label icons with `semanticLabel` in Flutter, `contentDescription` in Compose, and `label` in SwiftUI.
 - **Solid style**: every icon has a filled twin with the same name in the package's `/solid` entry, such as `import { Bell } from "vadivam-react/solid"`. It takes no stroke props. Flutter and Compose use `VadivamSolidIcons`, and SwiftUI uses `VadivamIcon(.solid.bell)`.
+- **Duotone style**: every icon also has a twin in the `/duotone` entry that draws the outline over a softer second tone, such as `import { Bell } from "vadivam-react/duotone"`. The second tone follows `color`; change it with `secondaryColor` and `secondaryOpacity` (0 to 1). Flutter and Compose use `VadivamDuotoneIcons`, and SwiftUI uses `VadivamIcon(.duotone.bell)`. There is no duotone icon font.
 - **Core icon nodes**: named exports of `vadivam` are icon-node arrays, not DOM elements or SVG strings.
 
 ## Common tasks
@@ -146,7 +147,7 @@ Projects that use the shadcn CLI can add one icon as a local component file:
 npx shadcn@latest add https://vadivam.praveenjuge.com/r/activity.json
 ```
 
-Replace `activity` with any icon name, and use `/r/solid/activity.json` for the solid twin. Prefer `vadivam-react` for many icons.
+Replace `activity` with any icon name, and use `/r/solid/activity.json` or `/r/duotone/activity.json` for its twins. Prefer `vadivam-react` for many icons.
 
 ### Label or hide an icon
 

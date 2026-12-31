@@ -11,6 +11,7 @@ import {
   usageFor,
   version,
 } from "vadivam-mcp";
+import { iconsByName } from "vadivam/manifest";
 import { version as packageVersion } from "../../packages/vadivam-mcp/package.json";
 import {
   iconCategories,
@@ -336,6 +337,19 @@ describe("get_icon solid style", () => {
   });
 });
 
+test("get_icon draws the duotone twin with its own second tone", () => {
+  const house = findIcon("house");
+  expect(renderIcon(house, "svg", { style: "duotone" })).toBe(
+    iconsByName.house.duotone.svg.trim(),
+  );
+  expect(
+    renderIcon(house, "react", { style: "duotone", secondaryColor: "gold" }),
+  ).toBe(
+    'import { House } from "vadivam-react/duotone";\n\n<House secondaryColor="gold" />',
+  );
+  expect(() => renderIcon(house, "font", { style: "duotone" })).toThrow(/font/);
+});
+
 describe("get_usage", () => {
   test("links each package to its docs page", () => {
     for (const { id, packageName, documentation } of npmPackages.filter(
@@ -347,6 +361,7 @@ describe("get_usage", () => {
       expect(usage.install).toStartWith(`npm install ${packageName}`);
       expect(usage.example).toContain(packageName);
       expect(usage.solid).toContain(`${packageName}/solid`);
+      expect(usage.duotone).toContain(`${packageName}/duotone`);
     }
     expect(usageFor("react-native").install).toContain("react-native-svg");
     expect(usageFor("flutter").install).toBe("flutter pub add vadivam");

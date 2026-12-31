@@ -60,6 +60,20 @@ Every icon has a [solid](/docs/design-guide#solid) twin with the same name in `v
 
 Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-svelte/solid/icons/house` and `vadivam-svelte/solid/dynamic` work like their outline counterparts.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `vadivam-svelte/duotone`. It draws the outline over a softer second tone:
+
+```svelte
+<script lang="ts">
+  import { House } from "vadivam-svelte/duotone";
+</script>
+
+<House color="navy" secondaryColor="gold" secondaryOpacity={1} />
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke props work as they do for outline icons. `VadivamProvider` takes both props too, and `vadivam-svelte/duotone/icons/house` and `vadivam-svelte/duotone/dynamic` work like their outline counterparts.
+
 ## Per-icon imports
 
 ```ts

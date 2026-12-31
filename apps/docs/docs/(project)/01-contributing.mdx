@@ -9,7 +9,7 @@ search:
   keywords: [figma, pull request, icons:optimize, icons:check, bun, playwright]
 ---
 
-Vadivam is a Bun monorepo. The packages and website assets are generated from the SVGs in `icons/` and `icons-solid/`. Never edit generated output by hand. Fix the source SVG and build again.
+Vadivam is a Bun monorepo. The packages and website assets are generated from the SVGs in `icons/`, `icons-solid/`, and `icons-duotone/`. Never edit generated output by hand. Fix the source SVG and build again.
 
 ## Requirements
 
@@ -30,13 +30,14 @@ Stop the dev server before you run the full test suite, which uses the same port
 
 ## Add or update an icon
 
-Draw the outline in `icons/` and its [solid](/docs/design-guide#solid) twin in `icons-solid/`, both named after the icon's current Lucide name. Follow the [design guide](/docs/design-guide) and [How icons are built](/docs/how-icons-are-built), then run:
+Draw the outline in `icons/` and its [solid](/docs/design-guide#solid) twin in `icons-solid/`, both named after the icon's current Lucide name. The [duotone](/docs/design-guide#duotone) twin is made from that pair. After you change a saved pair, redraw its duotone with `bun run icons:draft-duotone <name>`. Follow the [design guide](/docs/design-guide) and [How icons are built](/docs/how-icons-are-built), then run:
 
 ```sh
 bun run icons:metadata -- /path/to/lucide-checkout  # new icons: tags and categories
 bun run icons:font-codepoints                       # new icons: font codepoints
 bun run icons:draft-solid                           # draft any missing solid icons
 bun run icons:optimize                              # clean paths and smooth corners in place
+bun run icons:draft-duotone                         # draw any missing duotone icons
 bun run icons:check                                 # validate without writing
 bun run icons:build                                 # regenerate packages and site assets
 bun run icons:og                                    # update the social image

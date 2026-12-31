@@ -110,6 +110,24 @@ export class HomeTab {
 
 Solid icons fill their shapes with `color` and ignore `strokeWidth` and `absoluteStrokeWidth`. `provideVadivamConfig` sets defaults for both styles. The generic and dynamic directives are `svg[vadivamSolidIcon]` and `svg[vadivamSolidDynamicIcon]`.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin in the `vadivam-angular/duotone` entry point. It draws the outline over a softer second tone, and its selectors carry `Duotone`:
+
+```ts
+import { Component } from "@angular/core";
+import { House } from "vadivam-angular/duotone";
+
+@Component({
+  selector: "app-home-card",
+  imports: [House],
+  template: `<svg vadivamDuotoneHouse color="navy" secondaryColor="gold" secondaryOpacity="1"></svg>`,
+})
+export class HomeCard {}
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke inputs work as they do for outline icons, and `provideVadivamConfig` takes both second-tone settings. The generic and dynamic directives are `svg[vadivamDuotoneIcon]` and `svg[vadivamDuotoneDynamicIcon]`.
+
 ## Runtime names
 
 ```ts

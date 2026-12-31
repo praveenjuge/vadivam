@@ -62,6 +62,19 @@ export function HomeTab({ active }: { active: boolean }) {
 
 Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-preact/solid/icons/house` and `vadivam-preact/solid/dynamic` work like their outline counterparts.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name in `vadivam-preact/duotone`. It draws the outline over a softer second tone:
+
+```tsx
+import { House } from "vadivam-preact/duotone";
+
+<House size={24} />;
+<House color="navy" secondaryColor="gold" secondaryOpacity={1} />;
+```
+
+`secondaryColor` defaults to the icon's color, and `secondaryOpacity` goes from `0` to `1`. The stroke props work as they do for outline icons. `VadivamProvider` takes both props too, and `vadivam-preact/duotone/icons/house` and `vadivam-preact/duotone/dynamic` work like their outline counterparts.
+
 ## Per-icon imports
 
 ```ts

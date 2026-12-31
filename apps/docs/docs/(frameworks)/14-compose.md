@@ -71,9 +71,36 @@ Icon(VadivamSolidIcons.House, contentDescription = null)
 
 Solid icons have no stroke, so `withStrokeWidth` leaves them unchanged. `byName` and `names` from `com.praveenjuge.vadivam.icons.solid` work on `VadivamSolidIcons` too. To import an outline and a solid icon with the same name in one file, alias one of them, such as `import com.praveenjuge.vadivam.icons.solid.House as SolidHouse`.
 
+## Duotone icons
+
+Every icon also has a [duotone](/docs/design-guide#duotone) twin with the same name on `VadivamDuotoneIcons`, imported from `com.praveenjuge.vadivam.icons.duotone`. It draws the outline over a softer second tone, and `Icon` tints both parts:
+
+```kotlin
+import com.praveenjuge.vadivam.VadivamDuotoneIcons
+import com.praveenjuge.vadivam.icons.duotone.House
+import com.praveenjuge.vadivam.withSecondTone
+
+Icon(VadivamDuotoneIcons.House, contentDescription = null)
+```
+
+`withSecondTone` changes the second tone. `Icon` paints every part of a vector in one color, so give it `Color.Unspecified` when the two parts have different colors:
+
+```kotlin
+val house = remember {
+    VadivamDuotoneIcons.House.withSecondTone(
+        color = Color(0xFFFFC107),
+        opacity = 1f,
+        mainColor = Color(0xFF3F51B5),
+    )
+}
+Icon(house, contentDescription = null, tint = Color.Unspecified)
+```
+
+`withStrokeWidth`, `byName`, and `names` work as they do for outline icons.
+
 ## Android Views
 
-Every icon is also a vector drawable named `vadivam_` plus the icon name with underscores. Its solid twin is `vadivam_solid_` plus the name. Both are tinted with `colorControlNormal`:
+Every icon is also a vector drawable named `vadivam_` plus the icon name with underscores. Its twins are `vadivam_solid_` and `vadivam_duotone_` plus the name. All are tinted with `colorControlNormal`:
 
 ```xml
 <ImageView

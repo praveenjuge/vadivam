@@ -4,7 +4,7 @@
 
 ## Where things are
 
-- `icons/` and `icons-solid/` hold the SVG source from Figma. Everything in `dist`, `apps/docs/public/r`, and the generated sections of the docs comes from `bun run icons:build`. Never edit it by hand.
+- `icons/` and `icons-solid/` hold the SVG source from Figma, and `icons-duotone/` the drawings that `bun run icons:draft-duotone` makes from them. Everything in `dist`, `apps/docs/public/r`, and the generated sections of the docs comes from `bun run icons:build`. Never edit it by hand.
 - `scripts/icons.mjs` is the icon CLI. `validateSvgContent` in `scripts/icon-source.mjs` decides what an SVG may contain. `scripts/icon-styles.mjs` is the contract every consumer shares, and must stay browser-safe.
 - `scripts/packages.mjs` lists every published package, with one generator each in `scripts/generators/`. The Flutter, Compose, and Swift packages aren't npm workspaces, and releases copy the Swift package to `praveenjuge/vadivam-swift`.
 - `apps/docs/scripts/build.mjs` builds the docs site and writes the root `wrangler.jsonc`. `apps/docs/worker` serves `/mcp`, which `bun run dev` doesn't.

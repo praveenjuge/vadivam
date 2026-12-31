@@ -22,9 +22,10 @@ Open the [plugin page](https://www.figma.com/community/plugin/166132362035505020
 - Search by icon name, tag, or category title. The category menu narrows the grid.
 - Click an icon, or press <kbd>Enter</kbd> for the first result, to place it in the middle of the viewport.
 - Each icon arrives as a 24×24 local component with a 2px centerline stroke, so you can resize it, recolor it, and change its stroke weight.
-- The switch next to the search field shows the [solid](/docs/design-guide#solid) icons. A solid icon arrives as a filled shape with a `-solid` suffix, such as `search-solid`.
+- The switch next to the search field shows the [solid](/docs/design-guide#solid) or [duotone](/docs/design-guide#duotone) icons. A solid icon arrives as a filled shape with a `-solid` suffix, such as `search-solid`.
+- A duotone icon arrives with a `-duotone` suffix. Its softer part is a layer named **Second tone**, so you can give it its own color and opacity.
 
-To change an icon you placed earlier, select it and pick another icon, in either style. The size and color stay the same. Select the component to redraw it and every instance of it, after you confirm. Select one instance to change only that one.
+To change an icon you placed earlier, select it and pick another icon, in any style. The size and color stay the same, and so does a second tone you changed. Select the component to redraw it and every instance of it, after you confirm. Select one instance to change only that one.
 
 ## Swap Lucide icons
 
@@ -40,4 +41,4 @@ To move the code as well, see [Migrate from Lucide](/docs/migrate-from-lucide).
 
 ## Privacy
 
-The plugin works offline, makes no network requests, requests no permissions, and collects no personal data. On components it creates, it stores a schema version, the icon's name, and its style when solid, so you can replace the icon later.
+The plugin works offline, makes no network requests, requests no permissions, and collects no personal data. On components it creates, it stores a schema version, the icon's name, and its style when it isn't outline, so you can replace the icon later.
