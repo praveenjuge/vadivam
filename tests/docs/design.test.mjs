@@ -76,7 +76,8 @@ test("page scripts only look for elements the pages have", async () => {
   const markup = source.replace(query, "");
   const wanted = Array.from(
     source.matchAll(query),
-    ([, , selector]) => selector.match(/[#.][\w-]+|(?<=\[)data-[\w-]+/g) ?? [],
+    ([, , selector]) =>
+      selector.match(/[#.][\w-]+|(?<=\[)[\w-]+(?![\w$-])(?:="[^"$]+")?/g) ?? [],
   ).flat();
   expect(wanted.length).toBeGreaterThan(40);
   const missing = wanted.filter((token) => {
@@ -87,6 +88,7 @@ test("page scripts only look for elements the pages have", async () => {
       return !new RegExp(
         `(class|class:list)=["'{][^>]*\\b${name}(?![\\w-])`,
       ).test(markup);
+    if (token.includes("=")) return !markup.includes(token);
     return !new RegExp(`[\\s"']${name}(?=[=\\s>"'/])`).test(markup);
   });
   expect(missing).toEqual([]);
@@ -98,10 +100,12 @@ test("every icon is in one catalog group, its rarest category", () => {
   expect(names.toSorted()).toEqual(icons.map(({ name }) => name).toSorted());
   const counts = new Map(groups.map(({ id, count }) => [id, count]));
   for (const { id, icons: members } of groups)
-    for (const icon of members)
+    for (const icon of members) {
+      expect(icon.categories).toContain(id);
       expect(counts.get(id)).toBe(
         Math.min(...icon.categories.map((other) => counts.get(other))),
       );
+    }
 });
 
 describe("changelog summaries", () => {
@@ -134,6 +138,11 @@ describe("changelog summaries", () => {
     expect(summarizeRelease("- **Updated:** `a`, `b`").title).toBe(
       "2 icons updated",
     );
+    expect(summarizeRelease("- **Removed:** `a`")).toEqual({
+      title: "1 icon removed",
+      details: "1 icon removed: a.",
+      icons: ["a"],
+    });
     expect(summarizeRelease("No icon source changes in this release.")).toEqual(
       { title: "Package and docs updates", details: "", icons: [] },
     );

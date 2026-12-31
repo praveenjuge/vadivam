@@ -113,11 +113,13 @@ describe("website SEO", () => {
     expect(files).toHaveLength(groups.length);
     expect(Buffer.byteLength(html, "utf8")).toBeLessThan(1024 * 1024);
     const paths = (iconNode) => iconNode.map(([, { d }]) => d);
+    const drawings = (members, nodeOf) =>
+      Object.fromEntries(
+        members.map((icon) => [icon.name, paths(nodeOf(icon))]),
+      );
     for (const [index, { icons: members }] of groups.entries())
       expect(JSON.parse(await readDist(files[index]))).toEqual(
-        Object.fromEntries(
-          members.map(({ name, solid }) => [name, paths(solid.iconNode)]),
-        ),
+        drawings(members, ({ solid }) => solid.iconNode),
       );
     expect(html).not.toContain("heart rate monitor");
     const indexPath = html.match(
@@ -137,10 +139,13 @@ describe("website SEO", () => {
       index.icons.find(([name]) => name === "arrow-right-to-line")[1],
     ).toContain("->|");
     expect(index.categories.arrows).toBe("Arrows");
-    for (const [, , , group] of index.icons) {
-      const { outline, solid } = index.groups[group];
+    expect(Object.keys(index.groups)).toEqual(groups.map(({ id }) => id));
+    for (const { id, icons: members } of groups) {
+      const { outline, solid } = index.groups[id];
       expect(files).toContain(solid.slice(1));
-      expect(await Bun.file(path.join(dist, outline)).exists()).toBe(true);
+      expect(JSON.parse(await readDist(outline.slice(1)))).toEqual(
+        drawings(members, ({ iconNode }) => iconNode),
+      );
     }
   });
 

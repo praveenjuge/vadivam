@@ -150,7 +150,8 @@ export function startLanding(signal: AbortSignal) {
       scrollTo(section, "start");
   });
 
-  find("#findIcon").addEventListener("click", (event) => {
+  find<HTMLElement>("#findIcon").addEventListener("click", (event) => {
+    if (!isPlainClick(event)) return;
     event.preventDefault();
     search.focus({ preventScroll: true });
     scrollTo(search, "center");

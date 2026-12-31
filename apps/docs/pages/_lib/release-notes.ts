@@ -33,12 +33,14 @@ export function summarizeRelease(notes: string): ReleaseSummary {
   };
   const added = iconsUnder("Added");
   const updated = iconsUnder("Updated");
+  const removed = iconsUnder("Removed");
   const counts = [
     added.length > 0 && `${plural(added.length)} added`,
     updated.length > 0 && `${plural(updated.length)} updated`,
+    removed.length > 0 && `${plural(removed.length)} removed`,
   ].filter((part) => part !== false);
 
-  const icons = [...added, ...updated];
+  const icons = [...added, ...updated, ...removed];
   const names =
     icons.length > listed
       ? `${icons.slice(0, listed).join(", ")} and ${icons.length - listed} more`
