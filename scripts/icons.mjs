@@ -19,7 +19,7 @@ import {
   validateSvgContent,
 } from "./icon-source.mjs";
 import { root, shadcnRegistryDirectory } from "./lib/paths.mjs";
-import { npmPackages, registryUrl, targets } from "./packages.mjs";
+import { npmPackages, registryUrl, targets, targetsById } from "./packages.mjs";
 import { cleanPaths } from "./path-cleanup.mjs";
 import { evenOddPathData, loadPathKit } from "./skia-path.mjs";
 import {
@@ -374,7 +374,7 @@ async function build() {
     });
   }
   await Promise.all(
-    npmPackages.map(({ directory }) =>
+    [...npmPackages, targetsById.swift].map(({ directory }) =>
       Bun.write(
         path.join(root, directory, "LICENSE"),
         Bun.file(path.join(root, "LICENSE")),

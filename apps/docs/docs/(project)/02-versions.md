@@ -11,7 +11,7 @@ search:
 
 ## One version for every package
 
-Every Vadivam package shares one version number and is released together. That includes the Flutter package on pub.dev and the Compose library on Maven Central. When you use more than one, keep them on the same version.
+Every Vadivam package shares one version number and is released together. That includes the Flutter package on pub.dev, the Compose library on Maven Central, and the Swift package in its own [GitHub repository](https://github.com/praveenjuge/vadivam-swift). When you use more than one, keep them on the same version.
 
 Vadivam is before 1.0, so any release can change an API. Read the [changelog](/changelog) before upgrading.
 
@@ -26,6 +26,7 @@ A release is published only from a commit that passed the full test suite:
 - React client rendering, React server rendering with no DOM, and Lit server rendering with Lit SSR.
 - The Flutter package through `flutter analyze`, widget tests that draw every icon, and a pub.dev dry run.
 - The Compose library through an Android release build and unit tests that build every icon's `ImageVector`.
+- The Swift package through unit tests on macOS that draw every icon, and builds for iOS, tvOS, watchOS, and visionOS. A release build of a small app checks that unused icons are left out.
 - The [shadcn/ui registry](/docs/shadcn), installed with the real `shadcn` CLI into a fresh project.
 - The [MCP server](/docs/mcp) tools, over both stdio and HTTP.
 

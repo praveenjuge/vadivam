@@ -15,7 +15,7 @@ Dynamic names are kebab-case values such as `arrow-right`. Framework packages ty
 
 ## Component API
 
-Qwik, Flutter, and Compose look icons up in a registry. The other packages load one module per icon.
+Qwik, Flutter, Compose, and SwiftUI look icons up in a registry. The other packages load one module per icon.
 
 <Tabs syncKey="framework">
   <Tab title="React">
@@ -151,6 +151,15 @@ if (icon != null) VadivamIcon(icon, size: 20);
 
 ```kotlin
 VadivamIcons.byName("activity")?.let { Icon(it, contentDescription = null) }
+```
+
+  </Tab>
+  <Tab title="SwiftUI">
+
+```swift
+if let icon = VadivamIconData(named: "activity") {
+    VadivamIcon(icon, size: 20)
+}
 ```
 
   </Tab>

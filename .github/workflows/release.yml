@@ -163,3 +163,30 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
     secrets: inherit
+
+  publish-swift:
+    needs: publish
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Build icons
+        run: bun install --frozen-lockfile && bun run icons:build
+
+      - name: Test Swift package
+        timeout-minutes: 20
+        run: bun run test:swift
+
+      - name: Publish to praveenjuge/vadivam-swift
+        env:
+          SWIFT_REPO_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: bun scripts/publish-swift.mjs "$TAG_NAME"

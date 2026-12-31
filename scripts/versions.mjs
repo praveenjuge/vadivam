@@ -2,7 +2,7 @@ import path from "node:path";
 import { root } from "./lib/paths.mjs";
 import {
   mcpServerManifest,
-  nativePackages,
+  versionedNativePackages,
   releaseManifests,
   targets,
 } from "./packages.mjs";
@@ -38,6 +38,10 @@ const readmeVersions = [
   {
     pattern: /vadivam-compose:(\d+\.\d+\.\d+)/g,
     text: (version) => `vadivam-compose:${version}`,
+  },
+  {
+    pattern: /vadivam-swift", from: "(\d+\.\d+\.\d+)"/g,
+    text: (version) => `vadivam-swift", from: "${version}"`,
   },
 ];
 
@@ -94,7 +98,7 @@ const versionLineOf = ({ versionFile, versionPattern, versionLine }) => ({
 
 const versionedFiles = [
   ...releaseManifests.map((file) => [file, manifest]),
-  ...nativePackages.map((target) => [
+  ...versionedNativePackages.map((target) => [
     target.versionFile,
     versionLineOf(target),
   ]),

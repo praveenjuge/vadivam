@@ -20,7 +20,7 @@ export const agentPrompt = `Set up Vadivam icons in this project (${siteUrl}).
 
 Vadivam is an open-source set of pixel-perfect 24px icons, each in an outline and a solid style. Icon names and component APIs match Lucide. Read ${siteUrl}/skill.md first and follow it.
 
-1. Check the project manifest (package.json, pubspec.yaml, or build.gradle) and install only the package that matches this project:
+1. Check the project manifest (package.json, pubspec.yaml, build.gradle, or Package.swift) and install only the package that matches this project:
 ${packageLines.join("\n")}
    - Anything else, including plain HTML and htmx: vadivam (SVG files, SVG strings, a sprite, an icon font, JavaScript helpers, and the \`<vadivam-icon>\` element from vadivam/elements)
 2. If the project uses Lucide, preview the switch with \`npx vadivam migrate-lucide\`, then apply it with \`npx vadivam migrate-lucide --write\`.

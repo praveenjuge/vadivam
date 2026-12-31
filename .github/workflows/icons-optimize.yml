@@ -245,10 +245,37 @@ jobs:
         timeout-minutes: 10
         run: bun scripts/integration.mjs ${{ matrix.apps }}
 
+  test-swift:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Build icons
+        run: bun install --frozen-lockfile && bun run icons:build
+
+      - name: Test Swift package
+        timeout-minutes: 20
+        run: bun run test:swift
+
+      # Pull requests from forks and Dependabot don't get the token.
+      - name: Check that a release can publish the Swift package
+        env:
+          SWIFT_REPO_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+        run: bun scripts/publish-swift.mjs --check
+
   # Branch rules require this job by name.
   pr-checks:
     if: always() && github.event_name == 'pull_request'
-    needs: [optimize-and-release, integration-shards, integration-matrix]
+    needs:
+      [optimize-and-release, integration-shards, integration-matrix, test-swift]
     runs-on: ubuntu-latest
     steps:
       - name: Require every pull request job to pass

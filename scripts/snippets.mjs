@@ -12,12 +12,12 @@ import {
 import {
   angularSelectorPrefix,
   composePackage,
-  dartIconName,
+  camelIconName,
   iconsOwner,
   shadcnItemPath,
   styleEntry,
 } from "./package-names.mjs";
-import { frameworks, siteUrl, targetsById } from "./packages.mjs";
+import { frameworks, registryUrl, siteUrl, targetsById } from "./packages.mjs";
 
 export const iconDefaults = Object.freeze({
   size: canvasSize,
@@ -65,6 +65,8 @@ export function installCommand(targetId, { manager = "npm", version } = {}) {
   if (target.registry === "pub") return `flutter pub add ${target.packageName}`;
   if (target.registry === "maven")
     return `implementation("${target.packageName}:${version ?? "<version>"}")`;
+  if (target.registry === "swift")
+    return `.package(url: "${registryUrl(target)}", from: "${version ?? "<version>"}")`;
   return `${manager} ${manager === "npm" ? "install" : "add"} ${[target.packageName, ...(target.peers ?? [])].join(" ")}`;
 }
 
@@ -134,6 +136,21 @@ export function propsSource(frameworkId, options) {
       source += `,\n    tint = Color(${argbHex(named.color)})`;
     return source;
   }
+  if (frameworkId === "swift") {
+    const { color, ...named } = Object.fromEntries(props);
+    const args = Object.entries(named).map(
+      ([name, value]) => `, ${name}: ${value}`,
+    );
+    const channels = argbHex(color ?? "")
+      ?.slice(4)
+      .match(/../g)
+      .map((hex) => Number((parseInt(hex, 16) / 255).toFixed(3)));
+    if (!args.length && !channels) return "";
+    const style = channels
+      ? `\n    .foregroundStyle(Color(red: ${channels[0]}, green: ${channels[1]}, blue: ${channels[2]}))`
+      : "";
+    return `${args.join("")})${style}`;
+  }
   if (frameworkId === "lit") {
     return props.length
       ? `{ ${props.map(([name, value]) => `${name}: ${typeof value === "string" ? JSON.stringify(value) : value}`).join(", ")} }`
@@ -186,9 +203,14 @@ export function componentSource(
     case "lit":
       return `import { html } from "lit";\nimport { ${componentName} } from "${from}";\n\nhtml\`\${${componentName}(${props.trim()})}\`;`;
     case "flutter":
-      return `import 'package:vadivam/vadivam.dart';\n\nVadivamIcon(${iconsOwner(style)}.${dartIconName(componentName)}${props.trimStart()})`;
+      return `import 'package:vadivam/vadivam.dart';\n\nVadivamIcon(${iconsOwner(style)}.${camelIconName(componentName)}${props.trimStart()})`;
     case "compose":
       return `import com.praveenjuge.vadivam.*\nimport ${composePackage(style)}.${componentName}\n\nIcon(\n    imageVector = ${iconsOwner(style)}.${componentName}${props.trimStart()},\n)`;
+    case "swift": {
+      const scope = style.stroked ? "" : `.${style.entryDirectory}`;
+      // propsSource closes the call, because the color is a modifier after it.
+      return `import Vadivam\n\nVadivamIcon(${scope}.${camelIconName(componentName)}${props.trimStart() || ")"}`;
+    }
     default:
       return `import { ${componentName} } from "${from}";\n\n<${componentName}${props} />`;
   }

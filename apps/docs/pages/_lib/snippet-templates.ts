@@ -9,7 +9,7 @@ import {
   styles,
   svgPathData,
 } from "../../../../scripts/icon-styles.mjs";
-import { dartIconName } from "../../../../scripts/package-names.mjs";
+import { camelIconName } from "../../../../scripts/package-names.mjs";
 import { frameworks } from "../../../../scripts/packages.mjs";
 import { componentSource } from "../../../../scripts/snippets.mjs";
 import { defaultStyle, type IconStyle } from "./site";
@@ -24,7 +24,7 @@ interface StyleTemplates {
 
 export interface SnippetTemplates {
   component: string;
-  dartComponent: string;
+  camelComponent: string;
   props: string;
   styles: Record<IconStyle, StyleTemplates>;
 }
@@ -105,7 +105,7 @@ async function renderStyleTemplates(
   style: IconStyle,
 ): Promise<StyleTemplates> {
   const result: StyleTemplates = { frameworks: {}, svg: {} };
-  const dartPlaceholder = dartIconName(componentPlaceholder);
+  const camelPlaceholder = camelIconName(componentPlaceholder);
   for (const framework of frameworks) {
     const plain = await highlight(
       componentSource(framework.id, componentPlaceholder, "", style),
@@ -120,8 +120,9 @@ async function renderStyleTemplates(
       ),
       framework.lang,
     );
-    const name =
-      framework.id === "flutter" ? dartPlaceholder : componentPlaceholder;
+    const name = ["flutter", "swift"].includes(framework.id)
+      ? camelPlaceholder
+      : componentPlaceholder;
     if (!plain.includes(name) || !props.includes(propsPlaceholder)) {
       throw new Error(
         `${framework.id} snippet placeholders were split by the highlighter`,
@@ -156,7 +157,7 @@ async function renderSnippetTemplates(
   );
   return {
     component: componentPlaceholder,
-    dartComponent: dartIconName(componentPlaceholder),
+    camelComponent: camelIconName(componentPlaceholder),
     props: propsPlaceholder,
     styles: Object.fromEntries(entries) as Record<IconStyle, StyleTemplates>,
   };

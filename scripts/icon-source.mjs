@@ -245,7 +245,7 @@ export function validateSvgContent(
     unmoved === 0,
     `${file}: ${unmoved} path(s) start a subpath after "z" without a move; WebKit draws it from the wrong point, so add "m0 0" after the "z"`,
   );
-  // Flutter and Compose join every shape into one even-odd path.
+  // Flutter, Compose, and Swift join every shape into one even-odd path.
   assert(
     style.stroked || (shapes.length === 1 && shapes[0][0] === "path"),
     `${file}: a solid icon must be a single <path>; unite overlapping shapes into one path`,

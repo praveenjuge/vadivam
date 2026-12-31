@@ -38,7 +38,7 @@ Most framework components also support a `title` prop, which inserts an SVG `<ti
 <Activity title="Service is active" />
 ```
 
-Lit icons and the [`<vadivam-icon>` element](/docs/html) take a `label` instead. In Flutter, pass `semanticLabel`; in Jetpack Compose, pass `contentDescription`.
+Lit icons and the [`<vadivam-icon>` element](/docs/html) take a `label` instead. In Flutter, pass `semanticLabel`; in Jetpack Compose, pass `contentDescription`; in SwiftUI, pass `label`.
 
 For React Native, use native accessibility props such as `accessibilityLabel`:
 
