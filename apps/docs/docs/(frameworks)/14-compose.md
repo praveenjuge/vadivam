@@ -21,7 +21,7 @@ dependencies {
 }
 ```
 
-Use the version from the [latest release](https://github.com/praveenjuge/vadivam/releases/latest).
+Use the latest version on [Maven Central](https://central.sonatype.com/artifact/com.praveenjuge/vadivam-compose). It can trail the GitHub release, because Maven Central limits how much a project publishes each month.
 
 ## Basic usage
 
