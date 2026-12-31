@@ -69,6 +69,7 @@ export function startLanding(signal: AbortSignal) {
     if (!drawing) return;
     const painting = style;
     svg.dataset.icon = name;
+    svg.closest("a")?.setAttribute("href", iconPagePath(name, painting));
     const paths =
       painting === "solid" ? await drawing.solid() : drawing.outline;
     if (svg.dataset.icon !== name || painting !== style) return;
@@ -196,7 +197,6 @@ export function startLanding(signal: AbortSignal) {
   };
   const tileFor = (name: string) => {
     const tile = document.createElement("a");
-    tile.href = iconPagePath(name, style);
     tile.setAttribute("aria-label", name);
     tile.title = name;
     tile.dataset.astroPrefetch = "false";

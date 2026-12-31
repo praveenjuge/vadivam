@@ -24,19 +24,20 @@ describe("landing page", () => {
 
   test("the kolam has enough icons for every dot", () => {
     expect(shelfIcons.length).toBeGreaterThanOrEqual(columns * rows);
-    expect(shuffled(shelfIcons, 3).toSorted()).toEqual(shelfIcons.toSorted());
+    const placed = shuffled(shelfIcons, 3);
+    expect(placed).not.toEqual(shelfIcons);
+    expect(placed.toSorted()).toEqual(shelfIcons.toSorted());
   });
 
   test("every kolam closes and is shared evenly between the hands", () => {
     for (let turn = 0; turn < 40; turn++) {
       const { strokes, curvesPerHand } = kolam(turn);
       expect(Number.isInteger(curvesPerHand)).toBe(true);
-      const ends = strokes.map(({ curves }) => curves.at(-1)[3]);
-      const starts = strokes.map(({ curves }) => curves[0][0]);
-      for (const [index, [x, y]] of ends.entries()) {
-        const next = starts[(index + 1) % starts.length];
-        expect(x).toBeCloseTo(next[0], 3);
-        expect(y).toBeCloseTo(next[1], 3);
+      const curves = strokes.flatMap((stroke) => stroke.curves);
+      for (const [index, { 3: end }] of curves.entries()) {
+        const [start] = curves[(index + 1) % curves.length];
+        expect(end[0]).toBeCloseTo(start[0], 3);
+        expect(end[1]).toBeCloseTo(start[1], 3);
       }
     }
   });
