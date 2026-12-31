@@ -6,6 +6,7 @@ import {
   VadivamActivity,
   VadivamProvider,
 } from "vadivam-react";
+import { House } from "vadivam-react/duotone";
 import { DynamicIcon, iconNames } from "vadivam-react/dynamic";
 import PersonWheelchairMobility, {
   __iconNode,
@@ -23,6 +24,7 @@ export default function App() {
         <Airplay size="2em" strokeWidth={1.5} />
         <PersonWheelchairMobility absoluteStrokeWidth size={48} />
         <Icon iconNode={__iconNode} />
+        <House secondaryColor="gold" secondaryOpacity={1} />
         <AArrowDown size={20} />
         <DynamicIcon
           name="activity"

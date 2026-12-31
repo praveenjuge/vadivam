@@ -3,6 +3,7 @@ import { $ } from "bun";
 import { parsePath, serializePath } from "../icon-geometry.mjs";
 import {
   canvasSize,
+  isSecondTone,
   paintAttribute,
   rootAttributes,
   styles,
@@ -120,10 +121,37 @@ export function defaultAttributesSource(style, { camel = false } = {}) {
   return `{ ${objectEntries(entries, { camel })} }`;
 }
 
-export function strokePropTypes(style) {
-  return style.stroked
-    ? " strokeWidth?: string | number; absoluteStrokeWidth?: boolean;"
-    : "";
+const secondToneTypes =
+  "secondaryColor?: string; secondaryOpacity?: string | number;";
+
+export function secondTonePropTypes(style) {
+  return style.layered ? ` ${secondToneTypes}` : "";
+}
+
+export function stylePropTypes(style) {
+  return `${style.stroked ? " strokeWidth?: string | number; absoluteStrokeWidth?: boolean;" : ""}${secondTonePropTypes(style)}`;
+}
+
+/** Context and provider types: one provider serves the icons of every style. */
+export const contextPropTypes = `{ ${secondToneTypes} }`;
+
+/** Doc comments name every style but outline. */
+export function styleLabel(style) {
+  return style.entryDirectory ? `${style.id} ` : "";
+}
+
+/**
+ * Paints the second tone of an icon node. It follows the icon's own color
+ * unless it gets one, because its currentColor would miss a color prop.
+ */
+export function withSecondToneSource({
+  typeScript = false,
+  paint = "sanitizePaint",
+} = {}) {
+  const [nodes, value, result] = typeScript
+    ? [": IconNode", ": unknown", ": IconNode"]
+    : ["", "", ""];
+  return `function withSecondTone(iconNode${nodes}, color${value}, opacity${value})${result} { return color == null && opacity == null ? iconNode : iconNode.map(([tag, attrs, ...children]) => [tag, attrs.opacity === undefined ? attrs : { ...attrs, ...(color == null ? {} : { [attrs.fill === undefined ? "stroke" : "fill"]: ${paint ? `${paint}(color)` : "color"} }), ...(opacity == null ? {} : { opacity${typeScript ? ": opacity as string | number" : ""} }) }, ...children]${typeScript ? " as unknown as IconNode[number]" : ""}); }`;
 }
 
 export function mergeClassesSource({ typeScript = false } = {}) {
@@ -279,4 +307,19 @@ export function iconSubpaths(icon) {
 
 export function iconPathData(icon) {
   return serializePath(iconSubpaths(icon));
+}
+
+/** An icon's lines or shapes, and the second tone drawn under them, if any. */
+export function iconLayers(icon) {
+  const tone = icon.iconNode.find(isSecondTone);
+  if (!tone) return { main: icon };
+  const [, { fill, opacity }] = tone;
+  return {
+    main: { ...icon, iconNode: icon.iconNode.filter((node) => node !== tone) },
+    tone: {
+      icon: { ...icon, iconNode: [tone] },
+      filled: fill !== undefined,
+      opacity: Number(opacity),
+    },
+  };
 }

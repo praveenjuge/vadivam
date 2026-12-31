@@ -1,6 +1,6 @@
 # vadivam-react
 
-Tree-shakeable 24px outline and solid SVG icons for React.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for React.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [React docs](https://vadivam.praveenjuge.com/docs/react) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-react) · [GitHub](https://github.com/praveenjuge/vadivam)
 

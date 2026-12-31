@@ -30,7 +30,7 @@ export type IconFormat =
   | "iconify"
   | "shadcn";
 
-export type IconStyle = "outline" | "solid";
+export type IconStyle = "outline" | "solid" | "duotone";
 
 export type UsageFramework =
   | "core"
@@ -56,6 +56,8 @@ export interface VadivamMcpIcon {
   svg: string;
   /** The solid twin's SVG. */
   solidSvg?: string;
+  /** The duotone twin's SVG. */
+  duotoneSvg?: string;
 }
 
 export interface VadivamMcpCategory {
@@ -92,6 +94,10 @@ export interface RenderOptions {
   strokeWidth?: number;
   color?: string;
   absoluteStrokeWidth?: boolean;
+  /** Color of the second tone. Duotone only. Defaults to `color`. */
+  secondaryColor?: string;
+  /** Opacity of the second tone, from 0 to 1. Duotone only. */
+  secondaryOpacity?: number;
 }
 
 export interface Usage {
@@ -102,6 +108,8 @@ export interface Usage {
   example: string;
   /** The same example with the solid icon. */
   solid: string;
+  /** The same example with the duotone icon. */
+  duotone: string;
   dynamic: string;
   docs: string;
 }

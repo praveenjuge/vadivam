@@ -1,6 +1,6 @@
 # vadivam-vue
 
-Tree-shakeable 24px outline and solid SVG icons for Vue.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for Vue.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Vue docs](https://vadivam.praveenjuge.com/docs/vue) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-vue) · [GitHub](https://github.com/praveenjuge/vadivam)
 

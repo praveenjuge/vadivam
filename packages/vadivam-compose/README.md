@@ -1,6 +1,6 @@
 # Vadivam for Jetpack Compose
 
-Pixel-perfect 24px outline and solid icons for Jetpack Compose and Android Views.
+Pixel-perfect 24px outline, solid, and duotone icons for Jetpack Compose and Android Views.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Compose docs](https://vadivam.praveenjuge.com/docs/compose) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-compose) · [GitHub](https://github.com/praveenjuge/vadivam)
 

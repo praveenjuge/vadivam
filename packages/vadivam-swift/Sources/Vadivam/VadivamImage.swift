@@ -5,20 +5,34 @@ import SwiftUI
 extension VadivamIconData {
     /// Draws the icon in black into a context whose y-axis points down.
     fileprivate func draw(
-        in context: CGContext, size: CGFloat, strokeWidth: CGFloat, absoluteStrokeWidth: Bool
+        in context: CGContext, size: CGFloat, strokeWidth: CGFloat, absoluteStrokeWidth: Bool,
+        secondaryOpacity: CGFloat?
+    ) {
+        let lineWidth = Self.lineWidth(strokeWidth, absolute: absoluteStrokeWidth, size: size)
+        if let tone {
+            draw(
+                tone.cgPath, filled: tone.isFilled, alpha: secondaryOpacity ?? tone.opacity,
+                in: context, size: size, lineWidth: lineWidth)
+        }
+        draw(
+            cgPath, filled: style == .solid, alpha: 1, in: context, size: size,
+            lineWidth: lineWidth)
+    }
+
+    private func draw(
+        _ path: CGPath, filled: Bool, alpha: CGFloat, in context: CGContext, size: CGFloat,
+        lineWidth: CGFloat
     ) {
         let scale = size / Self.viewBox
         var transform = CGAffineTransform(scaleX: scale, y: scale)
-        guard let path = cgPath.copy(using: &transform) else { return }
+        guard let path = path.copy(using: &transform) else { return }
         context.addPath(path)
-        switch style {
-        case .solid:
-            context.setFillColor(gray: 0, alpha: 1)
+        if filled {
+            context.setFillColor(gray: 0, alpha: alpha)
             context.fillPath(using: .evenOdd)
-        case .outline:
-            context.setStrokeColor(gray: 0, alpha: 1)
-            context.setLineWidth(
-                Self.lineWidth(strokeWidth, absolute: absoluteStrokeWidth, size: size))
+        } else {
+            context.setStrokeColor(gray: 0, alpha: alpha)
+            context.setLineWidth(lineWidth)
             context.setLineCap(.round)
             context.setLineJoin(.round)
             context.strokePath()
@@ -35,12 +49,13 @@ extension UIImage {
         _ icon: VadivamIconData,
         size: CGFloat = 24,
         strokeWidth: CGFloat = 2,
-        absoluteStrokeWidth: Bool = false
+        absoluteStrokeWidth: Bool = false,
+        secondaryOpacity: CGFloat? = nil
     ) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image {
             icon.draw(
                 in: $0.cgContext, size: size, strokeWidth: strokeWidth,
-                absoluteStrokeWidth: absoluteStrokeWidth)
+                absoluteStrokeWidth: absoluteStrokeWidth, secondaryOpacity: secondaryOpacity)
         }
         .withRenderingMode(.alwaysTemplate)
     }
@@ -55,13 +70,14 @@ extension NSImage {
         _ icon: VadivamIconData,
         size: CGFloat = 24,
         strokeWidth: CGFloat = 2,
-        absoluteStrokeWidth: Bool = false
+        absoluteStrokeWidth: Bool = false,
+        secondaryOpacity: CGFloat? = nil
     ) -> NSImage {
         let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             icon.draw(
                 in: context, size: size, strokeWidth: strokeWidth,
-                absoluteStrokeWidth: absoluteStrokeWidth)
+                absoluteStrokeWidth: absoluteStrokeWidth, secondaryOpacity: secondaryOpacity)
             return true
         }
         image.isTemplate = true
@@ -77,18 +93,19 @@ extension Image {
         vadivam icon: VadivamIconData,
         size: CGFloat = 24,
         strokeWidth: CGFloat = 2,
-        absoluteStrokeWidth: Bool = false
+        absoluteStrokeWidth: Bool = false,
+        secondaryOpacity: CGFloat? = nil
     ) {
         #if canImport(UIKit)
         self.init(
             uiImage: .vadivam(
                 icon, size: size, strokeWidth: strokeWidth,
-                absoluteStrokeWidth: absoluteStrokeWidth))
+                absoluteStrokeWidth: absoluteStrokeWidth, secondaryOpacity: secondaryOpacity))
         #else
         self.init(
             nsImage: .vadivam(
                 icon, size: size, strokeWidth: strokeWidth,
-                absoluteStrokeWidth: absoluteStrokeWidth))
+                absoluteStrokeWidth: absoluteStrokeWidth, secondaryOpacity: secondaryOpacity))
         #endif
     }
 }

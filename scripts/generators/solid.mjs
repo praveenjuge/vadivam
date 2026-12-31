@@ -3,6 +3,7 @@ import { transformAsync } from "@babel/core";
 import solidPreset from "babel-preset-solid";
 import {
   buildStyles,
+  contextPropTypes,
   defaultAttributesSource,
   dynamicDeclarations,
   dynamicEntries,
@@ -23,10 +24,11 @@ import {
   paintBindings,
   prepareDist,
   scaledStrokeWidthSource,
-  strokePropTypes,
+  stylePropTypes,
   svgElementTypeSource,
   write,
   writeExports,
+  withSecondToneSource,
   writeRuntimePolicy,
 } from "./shared.mjs";
 
@@ -108,12 +110,12 @@ export async function build({ iconsByStyle, directory }) {
     dist,
     "context.js",
     () =>
-      `import { createContext, splitProps, useContext } from "solid-js";\nexport const VadivamContext = createContext({});\nexport function VadivamProvider(props) { const [value, rest] = splitProps(props, ["size", "color", "strokeWidth", "absoluteStrokeWidth", "class"]); return <VadivamContext.Provider value={value}>{rest.children}</VadivamContext.Provider>; }\nexport function useVadivamContext() { return useContext(VadivamContext); }\n`,
+      `import { createContext, splitProps, useContext } from "solid-js";\nexport const VadivamContext = createContext({});\nexport function VadivamProvider(props) { const [value, rest] = splitProps(props, ["size", "color", "strokeWidth", "absoluteStrokeWidth", "secondaryColor", "secondaryOpacity", "class"]); return <VadivamContext.Provider value={value}>{rest.children}</VadivamContext.Provider>; }\nexport function useVadivamContext() { return useContext(VadivamContext); }\n`,
   );
   await write(
     dist,
     "context.d.ts",
-    `import type { JSX } from "solid-js";\nimport type { VadivamProps } from "./types.js";\nexport interface VadivamProviderProps extends Pick<VadivamProps, "size" | "color" | "strokeWidth" | "absoluteStrokeWidth" | "class"> { children: JSX.Element; }\nexport declare function VadivamProvider(props: VadivamProviderProps): JSX.Element;\nexport declare function useVadivamContext(): Partial<VadivamProps>;\n`,
+    `import type { JSX } from "solid-js";\nimport type { VadivamProps } from "./types.js";\ninterface SecondToneProps ${contextPropTypes}\nexport interface VadivamProviderProps extends Pick<VadivamProps, "size" | "color" | "strokeWidth" | "absoluteStrokeWidth" | "class">, SecondToneProps { children: JSX.Element; }\nexport declare function VadivamProvider(props: VadivamProviderProps): JSX.Element;\nexport declare function useVadivamContext(): Partial<VadivamProps> & SecondToneProps;\n`,
   );
   await buildStyles(dist, iconsByStyle, buildSolidEntry);
 }
@@ -132,13 +134,14 @@ async function buildSolidEntry(dist, icons, style) {
     mergeClassesSource,
     isLabelledSource,
     ...(style.stroked ? [scaledStrokeWidthSource] : []),
+    ...(style.layered ? [withSecondToneSource] : []),
   ]
     .map((source) => `${source()}\n`)
     .join("");
   await write(
     dist,
     "types.d.ts",
-    `import type { Component, JSX } from "solid-js";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? "JSX.SvgSVGAttributes<SVGSVGElement>" : 'Omit<JSX.SvgSVGAttributes<SVGSVGElement>, "stroke-width">'} { name?: string; size?: string | number; color?: string;${strokePropTypes(style)} title?: string; iconNode?: IconNode; }\nexport type VadivamIcon = Component<VadivamProps>;\nexport type IconName = ${iconNameType(icons)};\n`,
+    `import type { Component, JSX } from "solid-js";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? "JSX.SvgSVGAttributes<SVGSVGElement>" : 'Omit<JSX.SvgSVGAttributes<SVGSVGElement>, "stroke-width">'} { name?: string; size?: string | number; color?: string;${stylePropTypes(style)} title?: string; iconNode?: IconNode; }\nexport type VadivamIcon = Component<VadivamProps>;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
   await write(
     dist,
@@ -154,7 +157,7 @@ async function buildSolidEntry(dist, icons, style) {
     dist,
     "IconBase.js",
     (paths) =>
-      `import { createMemo, For, splitProps } from "solid-js";\nimport { Dynamic } from "solid-js/web";\nimport defaultAttributes from "./defaultAttributes.js";\nimport { sanitizePaint, sanitizeRootAttributes } from "${paths.runtimePolicy}";\nimport { useVadivamContext } from "${paths.context}";\n${helpers}// Renders nodes as given: built-in icons pass nodes checked when the package is\n// built, and Icon passes caller nodes after sanitizing them. The root\n// attributes are sanitized in a memo, so props that start out undefined still apply.\nexport function IconBase(props) { const [local, rest] = splitProps(props, ["color", "size", "strokeWidth", "absoluteStrokeWidth", "children", "iconNode", "name", "title", "class"]); const context = useVadivamContext(); const resolvedSize = () => local.size ?? context.size ?? ${defaultSize}; const safeRest = createMemo(() => sanitizeRootAttributes(rest, true)); return <svg {...defaultAttributes} width={resolvedSize()} height={resolvedSize()} ${paint} class={mergeClasses("vadivam", local.name && "vadivam-" + local.name, context.class, local.class)} aria-hidden={isLabelled(local.title, Object.keys(safeRest())) ? undefined : "true"} role={local.title ? "img" : safeRest().role} {...safeRest()}>{local.title ? <title>{local.title}</title> : null}<For each={local.iconNode ?? []}>{([tag, attrs]) => <Dynamic component={tag} {...attrs} />}</For>{local.children}</svg>; }\n`,
+      `import { createMemo, For, splitProps } from "solid-js";\nimport { Dynamic } from "solid-js/web";\nimport defaultAttributes from "./defaultAttributes.js";\nimport { sanitizePaint, sanitizeRootAttributes } from "${paths.runtimePolicy}";\nimport { useVadivamContext } from "${paths.context}";\n${helpers}// Renders nodes as given: built-in icons pass nodes checked when the package is\n// built, and Icon passes caller nodes after sanitizing them. The root\n// attributes are sanitized in a memo, so props that start out undefined still apply.\nexport function IconBase(props) { const [local, rest] = splitProps(props, ["color", "size", "strokeWidth", "absoluteStrokeWidth", ${style.layered ? `"secondaryColor", "secondaryOpacity", ` : ""}"children", "iconNode", "name", "title", "class"]); const context = useVadivamContext(); const resolvedSize = () => local.size ?? context.size ?? ${defaultSize}; const safeRest = createMemo(() => sanitizeRootAttributes(rest, true)); return <svg {...defaultAttributes} width={resolvedSize()} height={resolvedSize()} ${paint} class={mergeClasses("vadivam", local.name && "vadivam-" + local.name, context.class, local.class)} aria-hidden={isLabelled(local.title, Object.keys(safeRest())) ? undefined : "true"} role={local.title ? "img" : safeRest().role} {...safeRest()}>{local.title ? <title>{local.title}</title> : null}<For each={${style.layered ? "withSecondTone(local.iconNode ?? [], local.secondaryColor ?? context.secondaryColor ?? local.color ?? context.color, local.secondaryOpacity ?? context.secondaryOpacity)" : "local.iconNode ?? []"}}>{([tag, attrs]) => <Dynamic component={tag} {...attrs} />}</For>{local.children}</svg>; }\n`,
     style,
   );
   await writeJsx(

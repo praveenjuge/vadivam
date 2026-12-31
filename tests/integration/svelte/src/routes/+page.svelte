@@ -6,6 +6,7 @@
     createVadivamIcon,
   } from "vadivam-svelte";
   import AArrowDown from "vadivam-svelte/a-arrow-down";
+  import { House } from "vadivam-svelte/duotone";
   import DynamicIcon from "vadivam-svelte/dynamic";
   const factory = createVadivamIcon("factory", [
     ["line", { x1: "2", y1: "12", x2: "22", y2: "12" }],
@@ -36,6 +37,7 @@
   />
   <AArrowDown id="direct" />
   <DynamicIcon id="dynamic" name="airplay" />
+  <House id="duotone" secondaryColor="gold" secondaryOpacity={1} />
   <Icon id="factory" {...factory} />
   <Icon id="security" {...security} {...unsafeRootProps} />
 </VadivamProvider>

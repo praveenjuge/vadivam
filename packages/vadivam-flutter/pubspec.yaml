@@ -1,5 +1,5 @@
 name: vadivam
-description: Pixel-perfect 24px outline and solid icons for Flutter, drawn as vectors with adjustable size, color, and stroke width.
+description: Pixel-perfect 24px outline, solid, and duotone icons for Flutter, drawn as vectors with adjustable size, color, and stroke width.
 version: 0.0.97
 homepage: https://vadivam.praveenjuge.com
 repository: https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-flutter

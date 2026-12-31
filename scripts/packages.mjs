@@ -16,10 +16,10 @@ const published = [
         'No DynamicIcon in vadivam; validate names with iconNames from "vadivam/manifest", or render <vadivam-icon name="…"> from "vadivam/elements".',
     },
     description:
-      "Pixel-perfect 24px outline and solid SVG icons with tree-shakeable ESM imports and metadata.",
+      "Pixel-perfect 24px outline, solid, and duotone SVG icons with tree-shakeable ESM imports and metadata.",
     keywords: ["javascript"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for JavaScript",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for JavaScript",
   }),
   npm({
     id: "react",
@@ -31,10 +31,10 @@ const published = [
     directory: "packages/vadivam-react",
     dynamicIcon: { export: "named" },
     description:
-      "Pixel-perfect 24px outline and solid icon components for React with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon components for React with tree-shakeable imports.",
     keywords: ["react", "react-icons"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for React",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for React",
   }),
   npm({
     id: "react-native",
@@ -47,10 +47,10 @@ const published = [
     directory: "packages/vadivam-react-native",
     dynamicIcon: { export: "named" },
     description:
-      "Pixel-perfect 24px outline and solid icons for React Native and Expo, powered by react-native-svg.",
+      "Pixel-perfect 24px outline, solid, and duotone icons for React Native and Expo, powered by react-native-svg.",
     keywords: ["react-native", "react-native-svg", "expo"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid icons for React Native and Expo",
+      "Tree-shakeable 24px outline, solid, and duotone icons for React Native and Expo",
   }),
   npm({
     id: "vue",
@@ -65,10 +65,10 @@ const published = [
     directory: "packages/vadivam-vue",
     dynamicIcon: { export: "named" },
     description:
-      "Pixel-perfect 24px outline and solid icon components for Vue with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon components for Vue with tree-shakeable imports.",
     keywords: ["vue", "vue-icons"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for Vue",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for Vue",
   }),
   npm({
     id: "svelte",
@@ -80,10 +80,10 @@ const published = [
     directory: "packages/vadivam-svelte",
     dynamicIcon: { export: "default" },
     description:
-      "Pixel-perfect 24px outline and solid icon components for Svelte with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon components for Svelte with tree-shakeable imports.",
     keywords: ["svelte", "svelte-icons"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for Svelte",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for Svelte",
   }),
   npm({
     id: "solid",
@@ -95,10 +95,10 @@ const published = [
     directory: "packages/vadivam-solid",
     dynamicIcon: { export: "named" },
     description:
-      "Pixel-perfect 24px outline and solid icon components for Solid with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon components for Solid with tree-shakeable imports.",
     keywords: ["solid", "solidjs", "solid-icons"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for Solid",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for Solid",
   }),
   npm({
     id: "preact",
@@ -110,10 +110,10 @@ const published = [
     directory: "packages/vadivam-preact",
     dynamicIcon: { export: "named" },
     description:
-      "Pixel-perfect 24px outline and solid icon components for Preact with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon components for Preact with tree-shakeable imports.",
     keywords: ["preact", "preact-icons"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for Preact",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for Preact",
   }),
   npm({
     id: "astro",
@@ -125,10 +125,10 @@ const published = [
     directory: "packages/vadivam-astro",
     dynamicIcon: { export: "default" },
     description:
-      "Pixel-perfect 24px outline and solid icon components for Astro with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon components for Astro with tree-shakeable imports.",
     keywords: ["astro", "astro-icons", "astro-components"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for Astro",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for Astro",
   }),
   npm({
     id: "angular",
@@ -145,10 +145,10 @@ const published = [
     directory: "packages/vadivam-angular",
     dynamicIcon: { export: "named", directive: "vadivamDynamicIcon" },
     description:
-      "Pixel-perfect 24px outline and solid icon directives for Angular with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon directives for Angular with tree-shakeable imports.",
     keywords: ["angular", "angular-icons"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icon directives for Angular",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icon directives for Angular",
   }),
   npm({
     id: "qwik",
@@ -162,10 +162,10 @@ const published = [
         'No DynamicIcon in vadivam-qwik; look icons up in the `icons` registry from "vadivam-qwik" after validating the name.',
     },
     description:
-      "Pixel-perfect 24px outline and solid icon components for Qwik with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon components for Qwik with tree-shakeable imports.",
     keywords: ["qwik", "qwik-icons"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for Qwik",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for Qwik",
   }),
   npm({
     id: "lit",
@@ -176,10 +176,10 @@ const published = [
     directory: "packages/vadivam-lit",
     dynamicIcon: { export: "named" },
     description:
-      "Pixel-perfect 24px outline and solid icon templates for Lit with tree-shakeable imports.",
+      "Pixel-perfect 24px outline, solid, and duotone icon templates for Lit with tree-shakeable imports.",
     keywords: ["lit", "lit-html", "web-components"],
     readmeSearchPhrase:
-      "Tree-shakeable 24px outline and solid SVG icons for Lit",
+      "Tree-shakeable 24px outline, solid, and duotone SVG icons for Lit",
   }),
   {
     id: "flutter",
@@ -234,10 +234,10 @@ const published = [
     packageName: "vadivam-mcp",
     directory: "packages/vadivam-mcp",
     description:
-      "MCP server for AI agents to search Vadivam's 24px outline and solid icons and get SVG or framework code.",
+      "MCP server for AI agents to search Vadivam's 24px outline, solid, and duotone icons and get SVG or framework code.",
     keywords: ["mcp", "mcp-server", "model-context-protocol", "ai-agents"],
     readmeSearchPhrase:
-      "An MCP server for searching 24px outline and solid icons",
+      "An MCP server for searching 24px outline, solid, and duotone icons",
   }),
 ];
 

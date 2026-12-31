@@ -1,5 +1,6 @@
 import { component$, render, useSignal } from "@qwik.dev/core";
 import { Activity, createVadivamIcon, icons } from "vadivam-qwik";
+import { House } from "vadivam-qwik/duotone";
 import AArrowDown from "vadivam-qwik/a-arrow-down";
 
 const FactoryIcon = createVadivamIcon("factory", [
@@ -38,6 +39,12 @@ const App = component$(() => {
       />
       <AArrowDown id="direct" />
       <Dynamic id="dynamic" />
+      <House
+        id="duotone"
+        color="navy"
+        secondaryColor="gold"
+        secondaryOpacity={1}
+      />
       <FactoryIcon id="factory" />
       <SecurityIcon id="security" {...unsafeRootProps} />
     </>

@@ -1,6 +1,6 @@
 # vadivam-angular
 
-Tree-shakeable 24px outline and solid SVG icon directives for Angular.
+Tree-shakeable 24px outline, solid, and duotone SVG icon directives for Angular.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Angular docs](https://vadivam.praveenjuge.com/docs/angular) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-angular) · [GitHub](https://github.com/praveenjuge/vadivam)
 

@@ -1,7 +1,7 @@
 {
   "name": "vadivam-angular",
   "version": "0.0.97",
-  "description": "Pixel-perfect 24px outline and solid icon directives for Angular with tree-shakeable imports.",
+  "description": "Pixel-perfect 24px outline, solid, and duotone icon directives for Angular with tree-shakeable imports.",
   "license": "MIT",
   "author": "Praveen Juge",
   "repository": {
@@ -78,6 +78,26 @@
       "types": "./dist/solid/icons/*.d.ts",
       "import": "./dist/solid/icons/*.js",
       "default": "./dist/solid/icons/*.js"
+    },
+    "./duotone": {
+      "types": "./dist/types/vadivam-angular-duotone.d.ts",
+      "import": "./dist/fesm2022/vadivam-angular-duotone.mjs",
+      "default": "./dist/fesm2022/vadivam-angular-duotone.mjs"
+    },
+    "./duotone/dynamic": {
+      "types": "./dist/types/vadivam-angular-duotone.d.ts",
+      "import": "./dist/fesm2022/vadivam-angular-duotone.mjs",
+      "default": "./dist/fesm2022/vadivam-angular-duotone.mjs"
+    },
+    "./duotone/dynamicIconImports": {
+      "types": "./dist/types/vadivam-angular-duotone.d.ts",
+      "import": "./dist/fesm2022/vadivam-angular-duotone.mjs",
+      "default": "./dist/fesm2022/vadivam-angular-duotone.mjs"
+    },
+    "./duotone/icons/*": {
+      "types": "./dist/duotone/icons/*.d.ts",
+      "import": "./dist/duotone/icons/*.js",
+      "default": "./dist/duotone/icons/*.js"
     },
     "./package.json": "./package.json"
   },

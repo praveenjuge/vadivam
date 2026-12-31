@@ -1,6 +1,6 @@
 # Vadivam for Flutter
 
-Pixel-perfect 24px outline and solid icons for Flutter, drawn as vectors.
+Pixel-perfect 24px outline, solid, and duotone icons for Flutter, drawn as vectors.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Flutter docs](https://vadivam.praveenjuge.com/docs/flutter) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-flutter) · [GitHub](https://github.com/praveenjuge/vadivam)
 

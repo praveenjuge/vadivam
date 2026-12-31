@@ -26,24 +26,31 @@ export const iconDefaults = Object.freeze({
   absoluteStrokeWidth: false,
 });
 
+const cssColor = (value) =>
+  typeof value === "string" && /^[#\w(),.%\s-]{1,64}$/.test(value.trim())
+    ? value.trim()
+    : undefined;
+
 const optionsStyle = (options) => styleOf(options?.style ?? "outline");
 
 export function resolveOptions(options = {}) {
   const size = Number(options.size);
   const strokeWidth = Number(options.strokeWidth);
-  const color =
-    typeof options.color === "string" &&
-    /^[#\w(),.%\s-]{1,64}$/.test(options.color.trim())
-      ? options.color.trim()
-      : iconDefaults.color;
+  const secondaryOpacity = Number(options.secondaryOpacity ?? NaN);
   return {
     size: Number.isFinite(size) && size > 0 ? size : iconDefaults.size,
     strokeWidth:
       Number.isFinite(strokeWidth) && strokeWidth > 0
         ? strokeWidth
         : iconDefaults.strokeWidth,
-    color,
+    color: cssColor(options.color) ?? iconDefaults.color,
     absoluteStrokeWidth: options.absoluteStrokeWidth === true,
+    // Without these, the second tone follows the color at its own opacity.
+    secondaryColor: cssColor(options.secondaryColor),
+    secondaryOpacity:
+      secondaryOpacity >= 0 && secondaryOpacity <= 1
+        ? secondaryOpacity
+        : undefined,
   };
 }
 
@@ -90,6 +97,17 @@ function argbHex(color) {
   return `0xFF${full.toUpperCase()}`;
 }
 
+function swiftColor(color) {
+  const channels = argbHex(color ?? "")
+    ?.slice(4)
+    .match(/../g)
+    .map((hex) => Number((parseInt(hex, 16) / 255).toFixed(3)));
+  return (
+    channels &&
+    `Color(red: ${channels[0]}, green: ${channels[1]}, blue: ${channels[2]})`
+  );
+}
+
 function changedProps(options) {
   const resolved = resolveOptions(options);
   const props = [];
@@ -100,6 +118,9 @@ function changedProps(options) {
   if (resolved.strokeWidth !== iconDefaults.strokeWidth)
     props.push(["strokeWidth", resolved.strokeWidth]);
   if (resolved.absoluteStrokeWidth) props.push(["absoluteStrokeWidth", true]);
+  if (optionsStyle(options).layered)
+    for (const name of ["secondaryColor", "secondaryOpacity"])
+      if (resolved[name] !== undefined) props.push([name, resolved[name]]);
   return props;
 }
 
@@ -111,9 +132,9 @@ export function propsSource(frameworkId, options) {
   if (frameworkId === "flutter") {
     return props
       .map(([name, value]) =>
-        name === "color"
+        name.toLowerCase().endsWith("color")
           ? argbHex(value)
-            ? `, color: Color(${argbHex(value)})`
+            ? `, ${name}: Color(${argbHex(value)})`
             : ""
           : `, ${name}: ${value}`,
       )
@@ -129,26 +150,39 @@ export function propsSource(frameworkId, options) {
     ) {
       source += `.withStrokeWidth(${strokeWidth}f${absoluteStrokeWidth ? `, absoluteSize = ${size}.dp` : ""})`;
     }
+    const mainColor = argbHex(named.color ?? "");
+    const secondColor = argbHex(named.secondaryColor ?? "");
+    if (secondColor || named.secondaryOpacity !== undefined) {
+      // Icon tints every layer alike, so two colors are painted into the vector.
+      const args = [
+        secondColor && `color = Color(${secondColor})`,
+        named.secondaryOpacity !== undefined &&
+          `opacity = ${named.secondaryOpacity}f`,
+        secondColor &&
+          `mainColor = ${mainColor ? `Color(${mainColor})` : "LocalContentColor.current"}`,
+      ];
+      source += `.withSecondTone(${args.filter(Boolean).join(", ")})`;
+    }
     source += ",\n    contentDescription = null";
     if (named.size !== undefined)
       source += `,\n    modifier = Modifier.size(${named.size}.dp)`;
-    if (named.color !== undefined && argbHex(named.color))
-      source += `,\n    tint = Color(${argbHex(named.color)})`;
+    if (secondColor) source += ",\n    tint = Color.Unspecified";
+    else if (mainColor) source += `,\n    tint = Color(${mainColor})`;
     return source;
   }
   if (frameworkId === "swift") {
-    const { color, ...named } = Object.fromEntries(props);
-    const args = Object.entries(named).map(
-      ([name, value]) => `, ${name}: ${value}`,
-    );
-    const channels = argbHex(color ?? "")
-      ?.slice(4)
-      .match(/../g)
-      .map((hex) => Number((parseInt(hex, 16) / 255).toFixed(3)));
-    if (!args.length && !channels) return "";
-    const style = channels
-      ? `\n    .foregroundStyle(Color(red: ${channels[0]}, green: ${channels[1]}, blue: ${channels[2]}))`
-      : "";
+    const { color, secondaryColor, ...named } = Object.fromEntries(props);
+    const { secondaryOpacity, ...strokes } = named;
+    const main = swiftColor(color);
+    const second = swiftColor(secondaryColor);
+    // Swift takes labeled arguments in their declared order.
+    const args = Object.entries({
+      ...strokes,
+      ...(second ? { secondaryColor: second } : {}),
+      ...(secondaryOpacity === undefined ? {} : { secondaryOpacity }),
+    }).map(([name, value]) => `, ${name}: ${value}`);
+    if (!args.length && !main) return "";
+    const style = main ? `\n    .foregroundStyle(${main})` : "";
     return `${args.join("")})${style}`;
   }
   if (frameworkId === "lit") {
@@ -207,7 +241,7 @@ export function componentSource(
     case "compose":
       return `import com.praveenjuge.vadivam.*\nimport ${composePackage(style)}.${componentName}\n\nIcon(\n    imageVector = ${iconsOwner(style)}.${componentName}${props.trimStart()},\n)`;
     case "swift": {
-      const scope = style.stroked ? "" : `.${style.entryDirectory}`;
+      const scope = style.entryDirectory && `.${style.entryDirectory}`;
       // propsSource closes the call, because the color is a modifier after it.
       return `import SwiftUI\nimport Vadivam\n\nVadivamIcon(${scope}.${camelIconName(componentName)}${props.trimStart() || ")"}`;
     }
@@ -226,9 +260,22 @@ export function componentSnippet(frameworkId, componentName, options = {}) {
 }
 
 export function customizeSvg(svg, options = {}) {
-  const { size, color } = resolveOptions(options);
+  const { size, color, secondaryColor, secondaryOpacity } =
+    resolveOptions(options);
   const style = optionsStyle(options);
-  const painted = resizeSvg(svg, size).replace(
+  const toned = style.layered
+    ? svg.replace(/<path\b[^>]* opacity="[^>]*>/, (tone) => {
+        const paint = tone.includes(' fill="') ? "fill" : "stroke";
+        return tone
+          .replace(/ fill="[^"]*"/, "")
+          .replace(
+            / opacity="([^"]*)"/,
+            (_match, opacity) =>
+              ` ${paint}="${secondaryColor ?? color}" opacity="${secondaryOpacity ?? opacity}"`,
+          );
+      })
+    : svg;
+  const painted = resizeSvg(toned, size).replace(
     new RegExp(` ${paintAttribute(style)}="[^"]*"`),
     ` ${paintAttribute(style)}="${color}"`,
   );
@@ -377,6 +424,7 @@ export const copyFormats = Object.freeze(
     {
       id: "font",
       label: "Icon font",
+      styles: styleIds.filter((id) => styles[id].font),
       install: "core",
       render: (icon, options) => fontSnippet(icon.name, options.style),
     },

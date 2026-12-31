@@ -1,6 +1,6 @@
 # vadivam-preact
 
-Tree-shakeable 24px outline and solid SVG icons for Preact.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for Preact.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Preact docs](https://vadivam.praveenjuge.com/docs/preact) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-preact) · [GitHub](https://github.com/praveenjuge/vadivam)
 

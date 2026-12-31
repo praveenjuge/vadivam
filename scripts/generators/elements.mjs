@@ -20,6 +20,7 @@ export async function buildElements(dist, iconsByStyle) {
         `    createElement: ${style.id}CreateElement,`,
         `    paint: "${paintAttribute(style)}",`,
         `    stroked: ${style.stroked},`,
+        ...(style.layered ? ["    layered: true,"] : []),
         `    imports: {`,
         dynamicEntries(iconsByStyle[style.id], {
           prefix: `${folder}icons/`,
@@ -45,14 +46,14 @@ ${mergeClassesSource()}
 const loading = new Map();
 function loadIcon(name, style) {
   if (!Object.prototype.hasOwnProperty.call(style.imports, name)) return Promise.resolve(null);
-  const key = style.paint + ":" + name;
-  let request = loading.get(key);
+  const load = style.imports[name];
+  let request = loading.get(load);
   if (!request) {
-    request = style.imports[name]().then((module) => module.default, () => {
-      loading.delete(key);
+    request = load().then((module) => module.default, () => {
+      loading.delete(load);
       return null;
     });
-    loading.set(key, request);
+    loading.set(load, request);
   }
   return request;
 }
@@ -68,7 +69,7 @@ function cssLength(value) {
 const HTMLElementBase = globalThis.HTMLElement ?? class {};
 
 export class VadivamIconElement extends HTMLElementBase {
-  static observedAttributes = ["name", "variant", "size", "color", "stroke-width", "absolute-stroke-width", "label"];
+  static observedAttributes = ["name", "variant", "size", "color", "stroke-width", "absolute-stroke-width", "secondary-color", "secondary-opacity", "label"];
   #request = 0;
   #style;
 
@@ -102,12 +103,16 @@ export class VadivamIconElement extends HTMLElementBase {
     const absolute = style.stroked && this.hasAttribute("absolute-stroke-width") && this.getAttribute("absolute-stroke-width") !== "false";
     const label = this.getAttribute("label");
     const paint = sanitizePaint(this.getAttribute("color") ?? undefined);
+    const tone = style.layered
+      ? Object.fromEntries(["secondary-color", "secondary-opacity"].flatMap((attribute) => this.hasAttribute(attribute) ? [[attribute, this.getAttribute(attribute)]] : []))
+      : {};
     // A solid icon is filled, so it takes no stroke settings.
     const svg = style.createElement(iconNode ?? [], {
       part: "svg",
       class: mergeClasses("vadivam", name && \`vadivam-\${name}\`),
       [style.paint]: paint,
       ...(style.stroked ? { "stroke-width": numericStroke } : {}),
+      ...tone,
       ...(label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" }),
     });
     // The rendered size can come from em or % sizes and outside CSS, so an

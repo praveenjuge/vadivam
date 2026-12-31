@@ -45,6 +45,53 @@ void main() {
     expect(VadivamIcons.activity.filled, isFalse);
   });
 
+  test('every icon has a duotone twin with the same lines', () {
+    expect(VadivamDuotoneIcons.all.keys.toSet(), VadivamIcons.all.keys.toSet());
+    for (final MapEntry(key: name, value: icon)
+        in VadivamDuotoneIcons.all.entries) {
+      expect(icon.name, name);
+      expect(icon.filled, isFalse, reason: name);
+      final tone = icon.tone;
+      if (tone == null) continue;
+      expect(tone.opacity, tone.filled ? 0.25 : 0.4, reason: name);
+      final bounds = tone.path.getBounds();
+      expect(bounds.longestSide, greaterThan(0), reason: name);
+    }
+    expect(VadivamDuotoneIcons.house.tone!.filled, isTrue);
+    expect(VadivamDuotoneIcons.minus.tone, isNull);
+    expect(VadivamIcons.house.tone, isNull);
+  });
+
+  testWidgets('paints the second tone under the lines', (tester) async {
+    RenderCustomPaint painted() => tester.renderObject(find.descendant(
+        of: find.byType(VadivamIcon), matching: find.byType(CustomPaint)));
+    await tester.pumpWidget(_app(const VadivamIcon(
+      VadivamDuotoneIcons.house,
+      color: Color(0xFF000080),
+    )));
+    expect(
+        painted(),
+        paints
+          ..path(
+              color: const Color(0xFF000080).withValues(alpha: 0.25),
+              style: PaintingStyle.fill)
+          ..path(color: const Color(0xFF000080), style: PaintingStyle.stroke));
+
+    await tester.pumpWidget(_app(const VadivamIconTheme(
+      secondaryColor: Color(0xFFFFDE21),
+      secondaryOpacity: 1,
+      child: VadivamIcon(
+        VadivamDuotoneIcons.house,
+        color: Color(0xFF000080),
+      ),
+    )));
+    expect(
+        painted(),
+        paints
+          ..path(color: const Color(0xFFFFDE21))
+          ..path(color: const Color(0xFF000080)));
+  });
+
   testWidgets('paints a solid icon at the theme size', (tester) async {
     await tester.pumpWidget(_app(const IconTheme(
       data: IconThemeData(size: 32, color: Color(0xFF000080)),

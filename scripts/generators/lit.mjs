@@ -1,4 +1,5 @@
 import path from "node:path";
+import { isSecondTone } from "../icon-styles.mjs";
 import {
   buildStyles,
   defaultSize,
@@ -18,10 +19,11 @@ import {
   prepareDist,
   rootAttributeMarkup,
   scaledStrokeWidthSource,
-  strokePropTypes,
+  stylePropTypes,
   svgElementTypeSource,
   write,
   writeExports,
+  withSecondToneSource,
   writeRuntimePolicy,
 } from "./shared.mjs";
 
@@ -61,13 +63,30 @@ function escapeAttribute(value) {
 
 function iconMarkup(icon) {
   return icon.iconNode
-    .map(([tag, attrs]) => {
-      const attributes = Object.entries(attrs)
-        .map(([name, value]) => `${name}="${escapeAttribute(value)}"`)
-        .join(" ");
-      return `<${tag} ${attributes}></${tag}>`;
+    .map((node) => {
+      const [tag, attrs] = node;
+      const attributes = Object.entries(attrs).map(
+        ([name, value]) => `${name}="${escapeAttribute(value)}"`,
+      );
+      if (isSecondTone(node)) {
+        const paint = attrs.fill === undefined ? "stroke" : "fill";
+        return `<${tag} ${[
+          ...attributes.filter(
+            (attribute) => !/^(?:opacity|fill)=/.test(attribute),
+          ),
+          `${paint}=\${tone.color}`,
+          `opacity=\${tone.opacity ?? "${attrs.opacity}"}`,
+        ].join(" ")}></${tag}>`;
+      }
+      return `<${tag} ${attributes.join(" ")}></${tag}>`;
     })
     .join("");
+}
+
+/** The second tone takes props, so an icon that has one is a function of them. */
+function iconContent(icon) {
+  const template = `svg\`${iconMarkup(icon)}\``;
+  return icon.iconNode.some(isSecondTone) ? `(tone) => ${template}` : template;
 }
 
 export async function build({ iconsByStyle, directory }) {
@@ -79,8 +98,8 @@ export async function build({ iconsByStyle, directory }) {
 
 async function buildLitEntry(dist, icons, style) {
   const shared = style.shared;
-  const strokeProps = style.stroked
-    ? `strokeWidth = ${defaultStrokeWidth}, absoluteStrokeWidth = false, `
+  const styleProps = style.stroked
+    ? `strokeWidth = ${defaultStrokeWidth}, absoluteStrokeWidth = false, ${style.layered ? "secondaryColor = color, secondaryOpacity, " : ""}`
     : "";
   const bindings = [
     ["width", "size"],
@@ -98,7 +117,7 @@ async function buildLitEntry(dist, icons, style) {
   await write(
     dist,
     "types.d.ts",
-    `import type { TemplateResult } from "lit";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps { size?: string | number; color?: string;${strokePropTypes(style)} class?: string; label?: string; }\nexport type VadivamIcon = (props?: VadivamProps) => TemplateResult;\nexport type IconName = ${iconNameType(icons)};\n`,
+    `import type { TemplateResult } from "lit";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps { size?: string | number; color?: string;${stylePropTypes(style)} class?: string; label?: string; }\nexport type VadivamIcon = (props?: VadivamProps) => TemplateResult;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
   await write(
     dist,
@@ -117,8 +136,8 @@ ${mergeClassesSource()}
 ${style.stroked ? `${scaledStrokeWidthSource()}\n` : ""}
 // Renders built-in icon content as given: it is a static template generated
 // with the package. Icon passes caller nodes only after sanitizing them.
-export function renderIcon(name, content, { size = ${defaultSize}, color, ${strokeProps}class: className, label } = {}) {
-  return html\`<svg ${root} class=\${mergeClasses("vadivam", name && "vadivam-" + name, className)} role=\${label ? "img" : nothing} aria-label=\${label || nothing} aria-hidden=\${label ? nothing : "true"}>\${label ? titleMarkup(label) : nothing}\${content}</svg>\`;
+export function renderIcon(name, content, { size = ${defaultSize}, color, ${styleProps}class: className, label } = {}) {
+  return html\`<svg ${root} class=\${mergeClasses("vadivam", name && "vadivam-" + name, className)} role=\${label ? "img" : nothing} aria-label=\${label || nothing} aria-hidden=\${label ? nothing : "true"}>\${label ? titleMarkup(label) : nothing}\${${style.layered ? 'typeof content === "function" ? content({ color: sanitizePaint(secondaryColor), opacity: secondaryOpacity }) : content' : "content"}}</svg>\`;
 }
 `,
   );
@@ -128,7 +147,7 @@ export function renderIcon(name, content, { size = ${defaultSize}, color, ${stro
     `import { svg } from "lit";
 import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 import { renderIcon } from "./IconBase.js";
-import { sanitizeIconNode } from "${shared}runtimePolicy.js";
+import { sanitizeIconNode${style.layered ? ", sanitizePaint" : ""} } from "${shared}runtimePolicy.js";
 
 function escapeAttribute(value) {
   return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -137,8 +156,8 @@ function escapeAttribute(value) {
 // Custom icon nodes may come from runtime data. The sanitizer keeps only SVG
 // geometry tags and safe attributes, and every value is escaped before Lit
 // parses the markup.
-export function Icon({ iconNode, name, ...props } = {}) {
-  const markup = sanitizeIconNode(iconNode).map(([tag, attrs]) => \`<\${tag} \${Object.entries(attrs).filter(([attr]) => attr !== "key").map(([attr, value]) => \`\${attr}="\${escapeAttribute(value)}"\`).join(" ")}></\${tag}>\`).join("");
+${style.layered ? `${withSecondToneSource()}\n` : ""}export function Icon({ iconNode, name, ...props } = {}) {
+  const markup = ${style.layered ? "withSecondTone(sanitizeIconNode(iconNode), props.secondaryColor ?? props.color, props.secondaryOpacity)" : "sanitizeIconNode(iconNode)"}.map(([tag, attrs]) => \`<\${tag} \${Object.entries(attrs).filter(([attr]) => attr !== "key").map(([attr, value]) => \`\${attr}="\${escapeAttribute(value)}"\`).join(" ")}></\${tag}>\`).join("");
   return renderIcon(name, svg\`\${unsafeSVG(markup)}\`, props);
 }
 export default Icon;
@@ -163,7 +182,7 @@ export default Icon;
     await write(
       dist,
       `icons/${icon.name}.js`,
-      `import { svg } from "lit";\nimport { renderIcon } from "../IconBase.js";\nconst content = svg\`${iconMarkup(icon)}\`;\nexport default function ${icon.componentName}(props) { return renderIcon("${icon.name}", content, props); }\n`,
+      `import { svg } from "lit";\nimport { renderIcon } from "../IconBase.js";\nconst content = ${iconContent(icon)};\nexport default function ${icon.componentName}(props) { return renderIcon("${icon.name}", content, props); }\n`,
     );
     await write(
       dist,

@@ -2,6 +2,7 @@ import path from "node:path";
 import { compile } from "svelte/compiler";
 import {
   buildStyles,
+  contextPropTypes,
   defaultAttributesSource,
   dynamicEntries,
   dynamicTypes,
@@ -19,10 +20,11 @@ import {
   paintBindings,
   prepareDist,
   scaledStrokeWidthSource,
-  strokePropTypes,
+  stylePropTypes,
   svgElementTypeSource,
   write,
   writeExports,
+  withSecondToneSource,
   writeRuntimePolicy,
   writeTrustedIconNodes,
 } from "./shared.mjs";
@@ -76,17 +78,17 @@ export async function build({ iconsByStyle, directory }) {
   await write(
     dist,
     "context.d.ts",
-    `import type { VadivamProps } from "./types.js";\nexport declare const VADIVAM_CONTEXT: unique symbol;\nexport declare function setVadivamProps(props: Partial<VadivamProps>): Partial<VadivamProps>;\nexport declare function getVadivamContext(): Partial<VadivamProps>;\n`,
+    `import type { VadivamProps } from "./types.js";\nexport interface SecondToneProps ${contextPropTypes}\nexport declare const VADIVAM_CONTEXT: unique symbol;\nexport declare function setVadivamProps(props: Partial<VadivamProps> & SecondToneProps): Partial<VadivamProps> & SecondToneProps;\nexport declare function getVadivamContext(): Partial<VadivamProps> & SecondToneProps;\n`,
   );
   await writeSvelte(
     dist,
     "VadivamProvider.svelte",
-    `<script lang="ts">\n  import { setVadivamProps } from "./context.js";\n  import type { Snippet } from "svelte";\n  import type { VadivamProps } from "./types.js";\n  let { children, size, color, strokeWidth, absoluteStrokeWidth, class: className }: Partial<VadivamProps> & { children: Snippet } = $props();\n  setVadivamProps({\n    get size() { return size; },\n    get color() { return color; },\n    get strokeWidth() { return strokeWidth; },\n    get absoluteStrokeWidth() { return absoluteStrokeWidth; },\n    get class() { return className; }\n  });\n</script>\n{@render children()}\n`,
+    `<script lang="ts">\n  import { setVadivamProps } from "./context.js";\n  import type { SecondToneProps } from "./context.js";\n  import type { Snippet } from "svelte";\n  import type { VadivamProps } from "./types.js";\n  let { children, size, color, strokeWidth, absoluteStrokeWidth, secondaryColor, secondaryOpacity, class: className }: Partial<VadivamProps> & SecondToneProps & { children: Snippet } = $props();\n  setVadivamProps({\n    get size() { return size; },\n    get color() { return color; },\n    get strokeWidth() { return strokeWidth; },\n    get absoluteStrokeWidth() { return absoluteStrokeWidth; },\n    get secondaryColor() { return secondaryColor; },\n    get secondaryOpacity() { return secondaryOpacity; },\n    get class() { return className; }\n  });\n</script>\n{@render children()}\n`,
   );
   await write(
     dist,
     "VadivamProvider.svelte.d.ts",
-    `import type { Component, Snippet } from "svelte";\nimport type { VadivamProps } from "./types.js";\ndeclare const VadivamProvider: Component<Partial<VadivamProps> & { children: Snippet }>;\nexport default VadivamProvider;\n`,
+    `import type { Component, Snippet } from "svelte";\nimport type { SecondToneProps } from "./context.js";\nimport type { VadivamProps } from "./types.js";\ndeclare const VadivamProvider: Component<Partial<VadivamProps> & SecondToneProps & { children: Snippet }>;\nexport default VadivamProvider;\n`,
   );
   await buildStyles(dist, iconsByStyle, buildSvelteEntry);
 }
@@ -105,6 +107,7 @@ async function buildSvelteEntry(dist, icons, style) {
     mergeClassesSource,
     isLabelledSource,
     ...(style.stroked ? [scaledStrokeWidthSource] : []),
+    ...(style.layered ? [withSecondToneSource] : []),
   ]
     .map((source) => `  ${source({ typeScript: true })}\n`)
     .join("");
@@ -112,7 +115,7 @@ async function buildSvelteEntry(dist, icons, style) {
   await write(
     dist,
     "types.d.ts",
-    `import type { Component, Snippet } from "svelte";\nimport type { SVGAttributes } from "svelte/elements";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? "SVGAttributes<SVGSVGElement>" : 'Omit<SVGAttributes<SVGSVGElement>, "stroke-width">'} { name?: string; size?: string | number; color?: string;${strokePropTypes(style)} title?: string; iconNode?: IconNode; children?: Snippet; }\nexport interface IconDefinition { name: string; iconNode: IconNode; }\nexport type VadivamIcon = Component<VadivamProps>;\nexport type IconName = ${iconNameType(icons)};\n`,
+    `import type { Component, Snippet } from "svelte";\nimport type { SVGAttributes } from "svelte/elements";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? "SVGAttributes<SVGSVGElement>" : 'Omit<SVGAttributes<SVGSVGElement>, "stroke-width">'} { name?: string; size?: string | number; color?: string;${stylePropTypes(style)} title?: string; iconNode?: IconNode; children?: Snippet; }\nexport interface IconDefinition { name: string; iconNode: IconNode; }\nexport type VadivamIcon = Component<VadivamProps>;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
   await write(
     dist,
@@ -122,7 +125,7 @@ async function buildSvelteEntry(dist, icons, style) {
   await writeSvelte(
     dist,
     "Icon.svelte",
-    `<script module lang="ts">\n${helpers}</script>\n<script lang="ts">\n  import defaultAttributes from "./defaultAttributes.js";\n  import { sanitizeIconNode, sanitizePaint, sanitizeRootAttributes } from "${shared}runtimePolicy.js";\n  import { trustedIconNodes } from "./trustedIconNodes.js";\n  import { getVadivamContext } from "${shared}context.js";\n  import type { VadivamProps } from "./types.js";\n  const context = getVadivamContext();\n  let { name, color, size, strokeWidth, absoluteStrokeWidth, title, iconNode = [], children, class: className = "", ...rest }: VadivamProps = $props();\n  const resolvedSize = $derived(size ?? context.size ?? ${defaultSize});\n  const mergedClass = $derived(mergeClasses("vadivam", name && \`vadivam-\${name}\`, context.class, className));\n  const safeRest = $derived(sanitizeRootAttributes(rest, true));\n  const safeIconNode = $derived(trustedIconNodes.has(iconNode) ? iconNode : sanitizeIconNode(iconNode));\n  const labelled = $derived(isLabelled(title, Object.keys(safeRest)));\n</script>\n\n<svg {...defaultAttributes} {...safeRest} width={resolvedSize} height={resolvedSize} ${paint} class={mergedClass} {...(!labelled ? { "aria-hidden": "true" } : {})} {...(title ? { role: "img" } : {})}>\n  {#if title}<title>{title}</title>{/if}\n  {#each safeIconNode as [tag, attrs]}<svelte:element this={tag} {...attrs} />{/each}\n  {@render children?.()}\n</svg>\n`,
+    `<script module lang="ts">\n${style.layered ? `  import { sanitizePaint } from "${shared}runtimePolicy.js";\n  import type { IconNode } from "./types.js";\n` : ""}${helpers}</script>\n<script lang="ts">\n  import defaultAttributes from "./defaultAttributes.js";\n  import { sanitizeIconNode, ${style.layered ? "" : "sanitizePaint, "}sanitizeRootAttributes } from "${shared}runtimePolicy.js";\n  import { trustedIconNodes } from "./trustedIconNodes.js";\n  import { getVadivamContext } from "${shared}context.js";\n  import type { VadivamProps } from "./types.js";\n  const context = getVadivamContext();\n  let { name, color, size, strokeWidth, absoluteStrokeWidth, ${style.layered ? "secondaryColor, secondaryOpacity, " : ""}title, iconNode = [], children, class: className = "", ...rest }: VadivamProps = $props();\n  const resolvedSize = $derived(size ?? context.size ?? ${defaultSize});\n  const mergedClass = $derived(mergeClasses("vadivam", name && \`vadivam-\${name}\`, context.class, className));\n  const safeRest = $derived(sanitizeRootAttributes(rest, true));\n  const safeIconNode = $derived(trustedIconNodes.has(iconNode) ? iconNode : sanitizeIconNode(iconNode));\n${style.layered ? "  const tonedIconNode = $derived(withSecondTone(safeIconNode, secondaryColor ?? context.secondaryColor ?? color ?? context.color, secondaryOpacity ?? context.secondaryOpacity));\n" : ""}  const labelled = $derived(isLabelled(title, Object.keys(safeRest)));\n</script>\n\n<svg {...defaultAttributes} {...safeRest} width={resolvedSize} height={resolvedSize} ${paint} class={mergedClass} {...(!labelled ? { "aria-hidden": "true" } : {})} {...(title ? { role: "img" } : {})}>\n  {#if title}<title>{title}</title>{/if}\n  {#each ${style.layered ? "tonedIconNode" : "safeIconNode"} as [tag, attrs]}<svelte:element this={tag} {...attrs} />{/each}\n  {@render children?.()}\n</svg>\n`,
   );
   await write(
     dist,

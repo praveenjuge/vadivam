@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { Activity, VadivamProvider, createVadivamIcon } from "vadivam-preact";
 import AArrowDown from "vadivam-preact/a-arrow-down";
+import { House } from "vadivam-preact/duotone";
 import DynamicIcon from "vadivam-preact/dynamic";
 
 const FactoryIcon = createVadivamIcon("factory", [
@@ -39,6 +40,7 @@ render(
     />
     <AArrowDown id="direct" />
     <DynamicIcon id="dynamic" name="airplay" />
+    <House id="duotone" secondaryColor="gold" secondaryOpacity={1} />
     <FactoryIcon id="factory" />
     <SecurityIcon id="security" {...unsafeRootProps} />
   </VadivamProvider>,

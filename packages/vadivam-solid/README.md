@@ -1,6 +1,6 @@
 # vadivam-solid
 
-Tree-shakeable 24px outline and solid SVG icons for Solid.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for Solid.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Solid docs](https://vadivam.praveenjuge.com/docs/solid) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-solid) · [GitHub](https://github.com/praveenjuge/vadivam)
 

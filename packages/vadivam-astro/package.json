@@ -1,7 +1,7 @@
 {
   "name": "vadivam-astro",
   "version": "0.0.97",
-  "description": "Pixel-perfect 24px outline and solid icon components for Astro with tree-shakeable imports.",
+  "description": "Pixel-perfect 24px outline, solid, and duotone icon components for Astro with tree-shakeable imports.",
   "license": "MIT",
   "author": "Praveen Juge",
   "repository": {
@@ -78,6 +78,26 @@
     "./solid/icons/*": {
       "types": "./dist/solid/icons/*.astro.d.ts",
       "import": "./dist/solid/icons/*.astro"
+    },
+    "./duotone": {
+      "types": "./dist/duotone/index.d.ts",
+      "import": "./dist/duotone/index.js"
+    },
+    "./duotone/dynamic": {
+      "types": "./dist/duotone/DynamicIcon.astro.d.ts",
+      "import": "./dist/duotone/DynamicIcon.astro"
+    },
+    "./duotone/dynamicIconImports": {
+      "types": "./dist/duotone/dynamicIconImports.d.ts",
+      "import": "./dist/duotone/dynamicIconImports.js"
+    },
+    "./duotone/icons": {
+      "types": "./dist/duotone/icons/index.d.ts",
+      "import": "./dist/duotone/icons/index.js"
+    },
+    "./duotone/icons/*": {
+      "types": "./dist/duotone/icons/*.astro.d.ts",
+      "import": "./dist/duotone/icons/*.astro"
     },
     "./package.json": "./package.json"
   },

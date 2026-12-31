@@ -1,6 +1,6 @@
 # vadivam-react-native
 
-Tree-shakeable 24px outline and solid icons for React Native and Expo, powered by react-native-svg.
+Tree-shakeable 24px outline, solid, and duotone icons for React Native and Expo, powered by react-native-svg.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [React Native docs](https://vadivam.praveenjuge.com/docs/react-native) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-react-native) · [GitHub](https://github.com/praveenjuge/vadivam)
 

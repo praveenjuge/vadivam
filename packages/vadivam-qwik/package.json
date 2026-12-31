@@ -1,7 +1,7 @@
 {
   "name": "vadivam-qwik",
   "version": "0.0.97",
-  "description": "Pixel-perfect 24px outline and solid icon components for Qwik with tree-shakeable imports.",
+  "description": "Pixel-perfect 24px outline, solid, and duotone icon components for Qwik with tree-shakeable imports.",
   "license": "MIT",
   "author": "Praveen Juge",
   "repository": {
@@ -68,6 +68,21 @@
       "types": "./dist/solid/icons/*.d.ts",
       "import": "./dist/solid/icons/*.js",
       "default": "./dist/solid/icons/*.js"
+    },
+    "./duotone": {
+      "types": "./dist/duotone/index.d.ts",
+      "import": "./dist/duotone/index.js",
+      "default": "./dist/duotone/index.js"
+    },
+    "./duotone/icons": {
+      "types": "./dist/duotone/icons/index.d.ts",
+      "import": "./dist/duotone/icons/index.js",
+      "default": "./dist/duotone/icons/index.js"
+    },
+    "./duotone/icons/*": {
+      "types": "./dist/duotone/icons/*.d.ts",
+      "import": "./dist/duotone/icons/*.js",
+      "default": "./dist/duotone/icons/*.js"
     },
     "./package.json": "./package.json"
   },

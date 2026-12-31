@@ -1,6 +1,6 @@
 # vadivam-svelte
 
-Tree-shakeable 24px outline and solid SVG icons for Svelte.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for Svelte.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Svelte docs](https://vadivam.praveenjuge.com/docs/svelte) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-svelte) · [GitHub](https://github.com/praveenjuge/vadivam)
 

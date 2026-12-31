@@ -16,10 +16,11 @@ import {
   paintBindings,
   prepareDist,
   scaledStrokeWidthSource,
-  strokePropTypes,
+  stylePropTypes,
   svgElementTypeSource,
   write,
   writeExports,
+  withSecondToneSource,
   writeRuntimePolicy,
 } from "./shared.mjs";
 
@@ -52,8 +53,8 @@ export async function build({ iconsByStyle, directory }) {
 
 async function buildQwikEntry(dist, icons, style) {
   const shared = style.shared;
-  const strokeProps = style.stroked
-    ? `strokeWidth = ${defaultStrokeWidth}, absoluteStrokeWidth = false, `
+  const styleProps = style.stroked
+    ? `strokeWidth = ${defaultStrokeWidth}, absoluteStrokeWidth = false, ${style.layered ? "secondaryColor = color, secondaryOpacity, " : ""}`
     : "strokeWidth: _strokeWidth, absoluteStrokeWidth: _absoluteStrokeWidth, ";
   const paint = objectEntries(
     paintBindings(style, {
@@ -67,7 +68,7 @@ async function buildQwikEntry(dist, icons, style) {
   await write(
     dist,
     "types.d.ts",
-    `import type { FunctionComponent, PropsOf, PublicProps } from "@qwik.dev/core";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends Omit<PropsOf<"svg">, "color" | "size"${style.stroked ? "" : ' | "stroke-width"'}> { size?: string | number; color?: string;${strokePropTypes(style)} title?: string; }\nexport type VadivamIcon = FunctionComponent<PublicProps<VadivamProps>>;\nexport type IconName = ${iconNameType(icons)};\n`,
+    `import type { FunctionComponent, PropsOf, PublicProps } from "@qwik.dev/core";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends Omit<PropsOf<"svg">, "color" | "size"${style.stroked ? "" : ' | "stroke-width"'}> { size?: string | number; color?: string;${stylePropTypes(style)} title?: string; }\nexport type VadivamIcon = FunctionComponent<PublicProps<VadivamProps>>;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
   await write(
     dist,
@@ -92,10 +93,10 @@ function rootAttributes(rest) {
   return { ...sanitizeRootAttributes(attrs), ...events };
 }
 ${isLabelledSource()}
-${style.stroked ? `${scaledStrokeWidthSource()}\n` : ""}
+${style.stroked ? `${scaledStrokeWidthSource()}\n` : ""}${style.layered ? `${withSecondToneSource()}\n` : ""}
 // Renders nodes as given: built-in icons pass nodes checked when the package is
 // built, and Icon passes caller nodes after sanitizing them.
-export function IconBase({ color, size = ${defaultSize}, ${strokeProps}children, iconNode = [], name, title, class: className, ref, ...rest }) {
+export function IconBase({ color, size = ${defaultSize}, ${styleProps}children, iconNode = [], name, title, class: className, ref, ...rest }) {
   const safeRest = rootAttributes(rest);
   const labelled = isLabelled(title, Object.keys(safeRest));
   return jsx("svg", {
@@ -111,7 +112,7 @@ export function IconBase({ color, size = ${defaultSize}, ${strokeProps}children,
     ...(!labelled ? { "aria-hidden": "true" } : {}),
     ...(title ? { role: "img" } : {}),
     ...safeRest,
-    children: [title ? jsx("title", { children: title }) : null, ...iconNode.map(([tag, attrs]) => jsx(tag, attrs)), children],
+    children: [title ? jsx("title", { children: title }) : null, ...${style.layered ? "withSecondTone(iconNode, secondaryColor, secondaryOpacity)" : "iconNode"}.map(([tag, attrs]) => jsx(tag, attrs)), children],
   });
 }
 `,

@@ -1,6 +1,6 @@
 # vadivam-astro
 
-Tree-shakeable 24px outline and solid SVG icons for Astro.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for Astro.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Astro docs](https://vadivam.praveenjuge.com/docs/astro) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-astro) · [GitHub](https://github.com/praveenjuge/vadivam)
 

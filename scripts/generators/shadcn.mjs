@@ -1,6 +1,6 @@
 import path from "node:path";
 import { $ } from "bun";
-import { styleOf, styles } from "../icon-styles.mjs";
+import { isSecondTone, styleOf, styles } from "../icon-styles.mjs";
 import { siteUrl } from "../packages.mjs";
 import { shadcnItemUrl } from "../snippets.mjs";
 import {
@@ -11,6 +11,7 @@ import {
   paintBindings,
   rootAttributeMarkup,
   scaledStrokeWidthSource,
+  styleLabel,
 } from "./shared.mjs";
 
 export const baseItemName = "vadivam-icon";
@@ -37,12 +38,12 @@ function baseComponentSource(style) {
   ]
     .map((source) => `${source({ typeScript: true })}\n`)
     .join("");
-  return `import type * as React from "react";
+  return `import ${style.layered ? "" : "type "}* as React from "react";
 
 export type VadivamIconProps = ${style.stroked ? `React.ComponentProps<"svg">` : `Omit<React.ComponentProps<"svg">, "strokeWidth">`} & {
   size?: number | string;
   color?: string;
-${style.stroked ? "  strokeWidth?: number | string;\n  absoluteStrokeWidth?: boolean;\n" : ""}  title?: string;
+${style.stroked ? "  strokeWidth?: number | string;\n  absoluteStrokeWidth?: boolean;\n" : ""}${style.layered ? "  secondaryColor?: string;\n  secondaryOpacity?: number | string;\n" : ""}  title?: string;
 };
 
 ${helpers}
@@ -50,11 +51,11 @@ export function VadivamIcon({
   name,
   size = ${defaultSize},
   color = "currentColor",
-${style.stroked ? `  strokeWidth = ${defaultStrokeWidth},\n  absoluteStrokeWidth = false,\n` : ""}  title,
+${style.stroked ? `  strokeWidth = ${defaultStrokeWidth},\n  absoluteStrokeWidth = false,\n` : ""}${style.layered ? "  secondaryColor = color,\n  secondaryOpacity,\n  tone,\n" : ""}  title,
   className,
   children,
   ...props
-}: VadivamIconProps & { name: string }) {
+}: VadivamIconProps & { name: string${style.layered ? "; tone?: React.ReactElement<React.SVGProps<SVGPathElement>>" : ""} }) {
   // Props passed as undefined, like aria-label={maybeLabel} with no label, don't label the icon.
   const labelled = isLabelled(title, Object.entries(props).flatMap(([key, value]) => (value == null ? [] : [key])));
   return (
@@ -66,7 +67,7 @@ ${style.stroked ? `  strokeWidth = ${defaultStrokeWidth},\n  absoluteStrokeWidth
       {...props}
     >
       {title ? <title>{title}</title> : null}
-      {children}
+${style.layered ? `      {tone && React.cloneElement(tone, { [tone.props.fill ? "fill" : "stroke"]: secondaryColor, opacity: secondaryOpacity ?? tone.props.opacity })}\n` : ""}      {children}
     </svg>
   );
 }
@@ -90,14 +91,16 @@ function jsxElement([tag, attrs]) {
 
 function iconComponentSource(icon) {
   const { componentName, name } = icon;
+  const tone = icon.iconNode.find(isSecondTone);
   const children = icon.iconNode
+    .filter((node) => node !== tone)
     .map((node) => `      ${jsxElement(node)}`)
     .join("\n");
   return `import { VadivamIcon, type VadivamIconProps } from "./${baseItemName}";
 
 export function ${componentName}(props: VadivamIconProps) {
   return (
-    <VadivamIcon name="${name}" {...props}>
+    <VadivamIcon name="${name}"${tone ? ` tone={${jsxElement(tone)}}` : ""} {...props}>
 ${children}
     </VadivamIcon>
   );
@@ -125,7 +128,7 @@ function baseItem(style) {
     type: "registry:component",
     title: "VadivamIcon",
     description: style.stroked
-      ? "Shared base component for Vadivam icons: size, color, strokeWidth, absoluteStrokeWidth, and title props on a 24px outline SVG."
+      ? `Shared base component for ${styleLabel(style)}Vadivam icons: size, color, strokeWidth, absoluteStrokeWidth, ${style.layered ? "secondaryColor, secondaryOpacity, " : ""}and title props on a 24px ${style.id} SVG.`
       : `Shared base component for ${style.id} Vadivam icons: size, color, and title props on a 24px filled SVG.`,
     author,
     docs: `Props and usage: ${siteUrl}/docs/shadcn`,

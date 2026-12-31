@@ -3,6 +3,7 @@ import { pascalCase, svgElementTypes } from "../icon-styles.mjs";
 import {
   buildStyles,
   camelCase,
+  contextPropTypes,
   defaultAttributesSource,
   defaultSize,
   defaultStrokeWidth,
@@ -18,7 +19,9 @@ import {
   paintBindings,
   prepareDist,
   scaledStrokeWidthSource,
+  secondTonePropTypes,
   svgElementTypeSource,
+  withSecondToneSource,
   write,
   writeExports,
 } from "./shared.mjs";
@@ -63,12 +66,12 @@ export async function build({ iconsByStyle, directory }) {
   await write(
     dist,
     "context.js",
-    `import React from "react";\nconst VadivamContext = React.createContext({});\nexport function VadivamProvider({ children, size, color, strokeWidth, absoluteStrokeWidth }) {\n  const value = React.useMemo(() => ({ size, color, strokeWidth, absoluteStrokeWidth }), [size, color, strokeWidth, absoluteStrokeWidth]);\n  return React.createElement(VadivamContext.Provider, { value }, children);\n}\nexport function useVadivamContext() { return React.useContext(VadivamContext); }\n`,
+    `import React from "react";\nconst VadivamContext = React.createContext({});\nexport function VadivamProvider({ children, size, color, strokeWidth, absoluteStrokeWidth, secondaryColor, secondaryOpacity }) {\n  const value = React.useMemo(() => ({ size, color, strokeWidth, absoluteStrokeWidth, secondaryColor, secondaryOpacity }), [size, color, strokeWidth, absoluteStrokeWidth, secondaryColor, secondaryOpacity]);\n  return React.createElement(VadivamContext.Provider, { value }, children);\n}\nexport function useVadivamContext() { return React.useContext(VadivamContext); }\n`,
   );
   await write(
     dist,
     "context.d.ts",
-    `import type * as React from "react";\nimport type { VadivamProps } from "./types.js";\nexport interface VadivamProviderProps extends Pick<VadivamProps, "size" | "color" | "strokeWidth" | "absoluteStrokeWidth"> { children: React.ReactNode; }\nexport declare function VadivamProvider(props: VadivamProviderProps): React.ReactElement;\nexport declare function useVadivamContext(): Partial<VadivamProps>;\n`,
+    `import type * as React from "react";\nimport type { VadivamProps } from "./types.js";\ninterface SecondToneProps ${contextPropTypes}\nexport interface VadivamProviderProps extends Pick<VadivamProps, "size" | "color" | "strokeWidth" | "absoluteStrokeWidth">, SecondToneProps { children: React.ReactNode; }\nexport declare function VadivamProvider(props: VadivamProviderProps): React.ReactElement;\nexport declare function useVadivamContext(): Partial<VadivamProps> & SecondToneProps;\n`,
   );
   await buildStyles(dist, iconsByStyle, buildReactNativeEntry);
 }
@@ -92,7 +95,7 @@ async function buildReactNativeEntry(dist, icons, style) {
   await write(
     dist,
     "types.d.ts",
-    `import type * as React from "react";\nimport type { Svg, SvgProps } from "react-native-svg";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string>][];\nexport interface VadivamProps extends ${style.stroked ? "SvgProps" : 'Omit<SvgProps, "strokeWidth">'} { size?: string | number;${style.stroked ? " absoluteStrokeWidth?: boolean;" : ""} title?: string; "data-testid"?: string; }\nexport type VadivamIcon = React.ForwardRefExoticComponent<VadivamProps & React.RefAttributes<Svg>>;\nexport type IconName = ${iconNameType(icons)};\n`,
+    `import type * as React from "react";\nimport type { Svg, SvgProps } from "react-native-svg";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string>][];\nexport interface VadivamProps extends ${style.stroked ? "SvgProps" : 'Omit<SvgProps, "strokeWidth">'} { size?: string | number;${style.stroked ? " absoluteStrokeWidth?: boolean;" : ""}${secondTonePropTypes(style)} title?: string; "data-testid"?: string; }\nexport type VadivamIcon = React.ForwardRefExoticComponent<VadivamProps & React.RefAttributes<Svg>>;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
   await write(
     dist,
@@ -102,7 +105,7 @@ async function buildReactNativeEntry(dist, icons, style) {
   await write(
     dist,
     "Icon.js",
-    `import React, { forwardRef } from "react";\nimport * as NativeSvg from "react-native-svg";\nimport defaultAttributes, { childDefaultAttributes } from "./defaultAttributes.js";\nimport { useVadivamContext } from "${shared}context.js";\nconst primitives = ${primitives};\n${style.stroked ? `${scaledStrokeWidthSource()}\n` : ""}function renderNode([tag, attrs], customAttrs) { return React.createElement(primitives[tag], { ...childDefaultAttributes, ...customAttrs, ...attrs }); }\nexport const Icon = forwardRef(({ color, size, strokeWidth, absoluteStrokeWidth, children, iconNode, title, className, testID, ...rest }, ref) => {\n  const context = useVadivamContext() ?? {};\n  const resolvedSize = size ?? context.size ?? ${defaultSize};\n  const customAttrs = { ${paint}, ...rest };\n  return React.createElement(NativeSvg.Svg, { ref, ...defaultAttributes, width: resolvedSize, height: resolvedSize, testID, "data-testid": testID, className, ...customAttrs, ...(title ? { accessible: rest.accessible ?? true, accessibilityRole: rest.accessibilityRole ?? "image", accessibilityLabel: rest.accessibilityLabel ?? title } : null) }, ...iconNode.map((node) => renderNode(node, customAttrs)), ...React.Children.toArray(children));\n});\nIcon.displayName = "Icon";\nexport default Icon;\n`,
+    `import React, { forwardRef } from "react";\nimport * as NativeSvg from "react-native-svg";\nimport defaultAttributes, { childDefaultAttributes } from "./defaultAttributes.js";\nimport { useVadivamContext } from "${shared}context.js";\nconst primitives = ${primitives};\n${style.stroked ? `${scaledStrokeWidthSource()}\n` : ""}${style.layered ? `${withSecondToneSource({ paint: "" })}\n` : ""}function renderNode([tag, attrs], customAttrs) { return React.createElement(primitives[tag], { ...childDefaultAttributes, ...customAttrs, ...attrs }); }\nexport const Icon = forwardRef(({ color, size, strokeWidth, absoluteStrokeWidth, ${style.layered ? "secondaryColor, secondaryOpacity, " : ""}children, iconNode, title, className, testID, ...rest }, ref) => {\n  const context = useVadivamContext() ?? {};\n  const resolvedSize = size ?? context.size ?? ${defaultSize};\n  const customAttrs = { ${paint}, ...rest };\n  return React.createElement(NativeSvg.Svg, { ref, ...defaultAttributes, width: resolvedSize, height: resolvedSize, testID, "data-testid": testID, className, ...customAttrs, ...(title ? { accessible: rest.accessible ?? true, accessibilityRole: rest.accessibilityRole ?? "image", accessibilityLabel: rest.accessibilityLabel ?? title } : null) }, ...${style.layered ? "withSecondTone(iconNode, secondaryColor ?? context.secondaryColor ?? color ?? context.color, secondaryOpacity ?? context.secondaryOpacity)" : "iconNode"}.map((node) => renderNode(node, customAttrs)), ...React.Children.toArray(children));\n});\nIcon.displayName = "Icon";\nexport default Icon;\n`,
   );
   await write(
     dist,

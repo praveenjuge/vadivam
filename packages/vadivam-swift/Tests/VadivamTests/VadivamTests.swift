@@ -7,7 +7,7 @@ final class VadivamTests: XCTestCase {
     func testEveryIconDrawsInsideTheViewBox() {
         XCTAssertGreaterThan(VadivamIconData.all.count, 1000)
         let canvas = CGRect(x: 0.5, y: 0.5, width: 23, height: 23)
-        for icon in VadivamIconData.all + VadivamIconData.solid.all {
+        for icon in VadivamIconData.all + VadivamIconData.solid.all + VadivamIconData.duotone.all {
             let bounds = icon.cgPath.boundingBoxOfPath
             XCTAssertGreaterThan(max(bounds.width, bounds.height), 0, icon.name)
             XCTAssertTrue(canvas.contains(bounds), "\(icon.name) \(icon.style): \(bounds)")
@@ -21,9 +21,26 @@ final class VadivamTests: XCTestCase {
         XCTAssertTrue(VadivamIconData.solid.all.allSatisfy { $0.style == .solid })
     }
 
+    func testEveryIconHasADuotoneTwin() {
+        XCTAssertEqual(
+            VadivamIconData.all.map(\.name), VadivamIconData.duotone.all.map(\.name))
+        let canvas = CGRect(x: 0.5, y: 0.5, width: 23, height: 23)
+        for icon in VadivamIconData.duotone.all {
+            XCTAssertEqual(icon.style, .duotone)
+            if let tone = icon.secondTonePath {
+                XCTAssertTrue(canvas.contains(tone.boundingBoxOfPath), icon.name)
+            }
+        }
+        XCTAssertEqual(VadivamIconData.duotone.house.tone?.opacity, 0.25)
+        XCTAssertNil(VadivamIconData.duotone.minus.secondTonePath)
+        XCTAssertNil(VadivamIconData.house.secondTonePath)
+    }
+
     func testLooksUpIconsByName() {
         XCTAssertEqual(VadivamIconData(named: "arrow-right"), .arrowRight)
         XCTAssertEqual(VadivamIconData(named: "arrow-right", style: .solid), .solid.arrowRight)
+        XCTAssertEqual(
+            VadivamIconData(named: "arrow-right", style: .duotone), .duotone.arrowRight)
         XCTAssertNil(VadivamIconData(named: "not-an-icon"))
     }
 
@@ -84,6 +101,16 @@ final class VadivamTests: XCTestCase {
         let pixels = try alpha(.vadivam(icon))
         XCTAssertEqual(pixels[4][4], 1, accuracy: 0.01)
         XCTAssertEqual(pixels[12][12], 0, accuracy: 0.01)
+    }
+
+    func testDuotoneImagesDrawASofterSecondTone() throws {
+        let icon = VadivamIconData(
+            "box", .duotone, "M4 4L20 4", toneFill: "M4 4L20 4L20 20L4 20Z")
+        let pixels = try alpha(.vadivam(icon))
+        XCTAssertEqual(pixels[12][12], 0.25, accuracy: 0.02)
+        XCTAssertEqual(pixels[4][12], 1, accuracy: 0.02)
+        let strong = try alpha(.vadivam(icon, secondaryOpacity: 0.5))
+        XCTAssertEqual(strong[12][12], 0.5, accuracy: 0.02)
     }
 
     @MainActor

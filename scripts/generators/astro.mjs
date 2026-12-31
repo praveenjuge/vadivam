@@ -19,9 +19,11 @@ import {
   paintBindings,
   prepareDist,
   scaledStrokeWidthSource,
+  secondTonePropTypes,
   svgElementTypeSource,
   write,
   writeExports,
+  withSecondToneSource,
   writeRuntimePolicy,
   writeTrustedIconNodes,
 } from "./shared.mjs";
@@ -73,6 +75,7 @@ async function buildAstroEntry(dist, icons, style) {
     mergeClassesSource,
     isLabelledSource,
     ...(style.stroked ? [scaledStrokeWidthSource] : []),
+    ...(style.layered ? [withSecondToneSource] : []),
   ]
     .map((source) => `${source({ typeScript: true })}\n`)
     .join("");
@@ -80,7 +83,7 @@ async function buildAstroEntry(dist, icons, style) {
   await write(
     dist,
     "types.d.ts",
-    `import type { HTMLAttributes } from "astro/types";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? 'HTMLAttributes<"svg">' : 'Omit<HTMLAttributes<"svg">, "stroke-width">'} { name?: string; size?: string | number; color?: string;${style.stroked ? ' strokeWidth?: string | number; "stroke-width"?: string | number; absoluteStrokeWidth?: boolean;' : ""} title?: string; iconNode?: IconNode; }\nexport interface IconDefinition { name: string; iconNode: IconNode; }\nexport type VadivamIcon = (_props: VadivamProps) => unknown;\nexport type IconName = ${iconNameType(icons)};\n`,
+    `import type { HTMLAttributes } from "astro/types";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends ${style.stroked ? 'HTMLAttributes<"svg">' : 'Omit<HTMLAttributes<"svg">, "stroke-width">'} { name?: string; size?: string | number; color?: string;${style.stroked ? ' strokeWidth?: string | number; "stroke-width"?: string | number; absoluteStrokeWidth?: boolean;' : ""}${secondTonePropTypes(style)} title?: string; iconNode?: IconNode; }\nexport interface IconDefinition { name: string; iconNode: IconNode; }\nexport type VadivamIcon = (_props: VadivamProps) => unknown;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
   await write(
     dist,
@@ -100,7 +103,7 @@ async function buildAstroEntry(dist, icons, style) {
   await write(
     dist,
     "Icon.astro",
-    `---\nimport defaultAttributes from "./defaultAttributes.js";\nimport { sanitizeIconNode, sanitizePaint, sanitizeRootAttributes } from "${shared}runtimePolicy.js";\nimport { trustedIconNodes } from "./trustedIconNodes.js";\nimport type { VadivamProps } from "./types.js";\nconst { name, size = ${defaultSize}, color = "currentColor", strokeWidth, "stroke-width": kebabStrokeWidth, absoluteStrokeWidth = false, title, iconNode = [], class: className, ...rest } = Astro.props as VadivamProps${style.stroked ? "" : ' & { strokeWidth?: unknown; "stroke-width"?: unknown; absoluteStrokeWidth?: unknown }'};\n${helpers}const safeRest = sanitizeRootAttributes(rest);\nconst safeIconNode = trustedIconNodes.has(iconNode) ? iconNode : sanitizeIconNode(iconNode);\nconst labelled = isLabelled(title, Object.keys(safeRest));\nconst mergedClass = mergeClasses("vadivam", name && \`vadivam-\${name}\`, className);\nconst svgAttributes = { ...defaultAttributes, width: size, height: size, ${paint}, class: mergedClass, ...(!labelled ? { "aria-hidden": "true" } : {}), ...(title ? { role: "img" } : {}), ...safeRest };\n---\n<svg {...svgAttributes}>\n  {title && <title>{title}</title>}\n  {safeIconNode.map(([Tag, attrs]) => <Tag {...attrs} />)}\n  <slot />\n</svg>\n`,
+    `---\nimport defaultAttributes from "./defaultAttributes.js";\nimport { sanitizeIconNode, sanitizePaint, sanitizeRootAttributes } from "${shared}runtimePolicy.js";\nimport { trustedIconNodes } from "./trustedIconNodes.js";\nimport type { ${style.layered ? "IconNode, " : ""}VadivamProps } from "./types.js";\nconst { name, size = ${defaultSize}, color = "currentColor", strokeWidth, "stroke-width": kebabStrokeWidth, absoluteStrokeWidth = false, ${style.layered ? "secondaryColor = color, secondaryOpacity, " : ""}title, iconNode = [], class: className, ...rest } = Astro.props as VadivamProps${style.stroked ? "" : ' & { strokeWidth?: unknown; "stroke-width"?: unknown; absoluteStrokeWidth?: unknown }'};\n${helpers}const safeRest = sanitizeRootAttributes(rest);\nconst safeIconNode = ${style.layered ? "withSecondTone(trustedIconNodes.has(iconNode) ? iconNode : sanitizeIconNode(iconNode), secondaryColor, secondaryOpacity)" : "trustedIconNodes.has(iconNode) ? iconNode : sanitizeIconNode(iconNode)"};\nconst labelled = isLabelled(title, Object.keys(safeRest));\nconst mergedClass = mergeClasses("vadivam", name && \`vadivam-\${name}\`, className);\nconst svgAttributes = { ...defaultAttributes, width: size, height: size, ${paint}, class: mergedClass, ...(!labelled ? { "aria-hidden": "true" } : {}), ...(title ? { role: "img" } : {}), ...safeRest };\n---\n<svg {...svgAttributes}>\n  {title && <title>{title}</title>}\n  {safeIconNode.map(([Tag, attrs]) => <Tag {...attrs} />)}\n  <slot />\n</svg>\n`,
   );
   await write(
     dist,

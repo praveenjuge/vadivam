@@ -287,7 +287,7 @@ async function verifyBrowser(browser, app, cwd) {
       return;
     }
     await page.waitForFunction(() =>
-      ["static", "direct", "dynamic", "factory", "security"].every(
+      ["static", "direct", "dynamic", "duotone", "factory", "security"].every(
         (id) => document.querySelector(`#${id}`)?.children.length,
       ),
     );
@@ -314,6 +314,14 @@ async function verifyBrowser(browser, app, cwd) {
         staticIcon: read("static"),
         direct: read("direct"),
         dynamic: read("dynamic"),
+        duotone: Array.from(
+          document.querySelectorAll("#duotone path"),
+          (path) => [
+            getComputedStyle(path).fill,
+            getComputedStyle(path).stroke,
+            path.getAttribute("opacity"),
+          ],
+        ),
         factory: read("factory"),
         security: read("security"),
         securityUnsafe: document.querySelectorAll(
@@ -366,6 +374,16 @@ async function verifyBrowser(browser, app, cwd) {
     ) {
       throw new Error(
         `${app.name}: direct, dynamic, or factory icon did not render`,
+      );
+    }
+    const [tone, ...lines] = result.duotone;
+    if (
+      tone?.join() !== "rgb(255, 215, 0),none,1" ||
+      lines.length === 0 ||
+      lines.some((line) => line.join() !== "none,rgb(0, 0, 128),")
+    ) {
+      throw new Error(
+        `${app.name}: wrong duotone paint ${JSON.stringify(result.duotone)}`,
       );
     }
     if (

@@ -261,15 +261,15 @@ export async function buildStaticAssets(
     style = styles.outline,
   },
 ) {
-  const registry = await readFontCodepoints(registryPath);
-  validateFontCodepoints(icons, registry);
-
-  const { font } = style;
   await buildStrings(icons, path.join(outputDirectory, "strings"));
   await Bun.write(
     path.join(outputDirectory, "sprite.svg"),
     spriteSource(icons, style),
   );
+  const { font } = style;
+  if (!font) return;
+  const registry = await readFontCodepoints(registryPath);
+  validateFontCodepoints(icons, registry);
   await Promise.all([
     Bun.write(
       path.join(fontDirectory, `${font.fontName}.css`),

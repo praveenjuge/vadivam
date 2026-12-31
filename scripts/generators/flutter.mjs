@@ -3,7 +3,7 @@ import { $ } from "bun";
 import { styles } from "../icon-styles.mjs";
 import { camelIconName, iconsOwner } from "../package-names.mjs";
 import { repositoryUrl, siteUrl, targetsById } from "../packages.mjs";
-import { iconSubpaths, round, write } from "./shared.mjs";
+import { iconLayers, iconSubpaths, round, write } from "./shared.mjs";
 
 // Decoded by VadivamPathOp in packages/vadivam-flutter/lib/src/vadivam_icon.dart.
 const ops = { move: 0, line: 1, cubic: 2, quad: 3, arc: 4, close: 5 };
@@ -61,16 +61,25 @@ export async function build({ iconsByStyle, directory: packageDirectory }) {
   }
 }
 
+const descriptions = {
+  outline: "Every Vadivam icon",
+  solid: "The solid twin of every Vadivam icon, filled instead of stroked",
+  duotone:
+    "The duotone twin of every Vadivam icon, an outline over a softer second tone",
+};
+
 function iconsClass(icons, style) {
   const className = iconsOwner(style);
-  const description = style.stroked
-    ? "Every Vadivam icon"
-    : `The ${style.id} twin of every Vadivam icon, filled instead of stroked`;
-  const flag = style.stroked ? "" : ", filled: true";
-  const fields = icons.map(
-    (icon) =>
-      `  /// ![${icon.name}](${siteUrl}/${style.sourceDirectory}/${icon.name}.svg) [${icon.name}](${siteUrl}/icons/${icon.name})\n  static const ${camelIconName(icon.componentName)} = VadivamIconData('${icon.name}', [${commands(icon)}]${flag});`,
-  );
+  const description = descriptions[style.id];
+  const fields = icons.map((icon) => {
+    const { main, tone } = iconLayers(icon);
+    const options = tone
+      ? `, tone: VadivamIconTone([${commands(tone.icon)}], opacity: ${tone.opacity}${tone.filled ? ", filled: true" : ""})`
+      : style.stroked
+        ? ""
+        : ", filled: true";
+    return `  /// ![${icon.name}](${siteUrl}/${style.sourceDirectory}/${icon.name}.svg) [${icon.name}](${siteUrl}/icons/${icon.name})\n  static const ${camelIconName(icon.componentName)} = VadivamIconData('${icon.name}', [${commands(main)}]${options});`;
+  });
   const entries = icons.map(
     (icon) => `    '${icon.name}': ${camelIconName(icon.componentName)},`,
   );

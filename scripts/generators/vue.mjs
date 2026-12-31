@@ -1,6 +1,7 @@
 import path from "node:path";
 import {
   buildStyles,
+  contextPropTypes,
   defaultAttributesSource,
   dynamicDeclarations,
   dynamicEntries,
@@ -21,10 +22,11 @@ import {
   paintBindings,
   prepareDist,
   scaledStrokeWidthSource,
-  strokePropTypes,
+  stylePropTypes,
   svgElementTypeSource,
   write,
   writeExports,
+  withSecondToneSource,
   writeRuntimePolicy,
 } from "./shared.mjs";
 
@@ -70,12 +72,12 @@ export async function build({ iconsByStyle, directory }) {
   await write(
     dist,
     "context.js",
-    `import { defineComponent, h, inject, provide } from "vue";\nexport const VADIVAM_CONTEXT = Symbol("vadivam-icons");\nexport function provideVadivam(props) { provide(VADIVAM_CONTEXT, props); return props; }\nexport function useVadivamContext() { return inject(VADIVAM_CONTEXT, {}); }\nexport const VadivamProvider = defineComponent({ name: "VadivamProvider", inheritAttrs: false, props: { size: [String, Number], color: String, strokeWidth: [String, Number], absoluteStrokeWidth: Boolean, class: String }, setup(props, { slots }) { provideVadivam(props); return () => slots.default?.() ?? null; } });\n`,
+    `import { defineComponent, h, inject, provide } from "vue";\nexport const VADIVAM_CONTEXT = Symbol("vadivam-icons");\nexport function provideVadivam(props) { provide(VADIVAM_CONTEXT, props); return props; }\nexport function useVadivamContext() { return inject(VADIVAM_CONTEXT, {}); }\nexport const VadivamProvider = defineComponent({ name: "VadivamProvider", inheritAttrs: false, props: { size: [String, Number], color: String, strokeWidth: [String, Number], absoluteStrokeWidth: Boolean, secondaryColor: String, secondaryOpacity: [String, Number], class: String }, setup(props, { slots }) { provideVadivam(props); return () => slots.default?.() ?? null; } });\n`,
   );
   await write(
     dist,
     "context.d.ts",
-    `import type { DefineComponent } from "vue";\nimport type { VadivamProps } from "./types.js";\nexport declare const VADIVAM_CONTEXT: unique symbol;\nexport declare function provideVadivam(props: Partial<VadivamProps>): Partial<VadivamProps>;\nexport declare function useVadivamContext(): Partial<VadivamProps>;\nexport declare const VadivamProvider: DefineComponent<Pick<VadivamProps, "size" | "color" | "strokeWidth" | "absoluteStrokeWidth" | "class">>;\n`,
+    `import type { DefineComponent } from "vue";\nimport type { VadivamProps } from "./types.js";\ninterface SecondToneProps ${contextPropTypes}\nexport declare const VADIVAM_CONTEXT: unique symbol;\nexport declare function provideVadivam(props: Partial<VadivamProps> & SecondToneProps): Partial<VadivamProps> & SecondToneProps;\nexport declare function useVadivamContext(): Partial<VadivamProps> & SecondToneProps;\nexport declare const VadivamProvider: DefineComponent<Pick<VadivamProps, "size" | "color" | "strokeWidth" | "absoluteStrokeWidth" | "class"> & SecondToneProps>;\n`,
   );
   await buildStyles(dist, iconsByStyle, buildVueEntry);
 }
@@ -94,7 +96,7 @@ async function buildVueEntry(dist, icons, style) {
   await write(
     dist,
     "types.d.ts",
-    `import type { FunctionalComponent, SVGAttributes } from "vue";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends Partial<${style.stroked ? "SVGAttributes" : 'Omit<SVGAttributes, "stroke-width">'}> { name?: string; size?: string | number; color?: string;${strokePropTypes(style)} title?: string; iconNode?: IconNode; }\nexport type VadivamIcon = FunctionalComponent<VadivamProps>;\nexport type IconName = ${iconNameType(icons)};\n`,
+    `import type { FunctionalComponent, SVGAttributes } from "vue";\nexport type SVGElementType = ${svgElementTypeSource};\nexport type IconNode = readonly [tag: SVGElementType, attrs: Record<string, string | number | boolean>][];\nexport interface VadivamProps extends Partial<${style.stroked ? "SVGAttributes" : 'Omit<SVGAttributes, "stroke-width">'}> { name?: string; size?: string | number; color?: string;${stylePropTypes(style)} title?: string; iconNode?: IconNode; }\nexport type VadivamIcon = FunctionalComponent<VadivamProps>;\nexport type IconName = ${iconNameType(icons)};\n`,
   );
   await write(
     dist,
@@ -104,7 +106,7 @@ async function buildVueEntry(dist, icons, style) {
   await write(
     dist,
     "IconBase.js",
-    `import { h } from "vue";\nimport defaultAttributes from "./defaultAttributes.js";\nimport { sanitizePaint, sanitizeRootAttributes } from "${shared}runtimePolicy.js";\nimport { useVadivamContext } from "${shared}context.js";\n${mergeClassesSource()}\n${isLabelledSource()}\n${style.stroked ? `${scaledStrokeWidthSource()}\n` : ""}// Renders nodes as given: built-in icons pass nodes checked when the package is\n// built, and Icon passes caller nodes after sanitizing them.\nexport function IconBase(props, { attrs, slots }) { const context = useVadivamContext(); const size = props.size ?? context.size ?? ${defaultSize}; const safeAttrs = sanitizeRootAttributes(attrs, true); const labelled = isLabelled(props.title, Object.keys(safeAttrs)); return h("svg", { ...defaultAttributes, ...safeAttrs, width: size, height: size, ${paint}, class: mergeClasses("vadivam", props.name && "vadivam-" + props.name, context.class, safeAttrs.class), ...(!labelled ? { "aria-hidden": "true" } : {}), ...(props.title ? { role: "img" } : {}) }, [props.title ? h("title", props.title) : null, ...(props.iconNode ?? []).map(([tag, nodeAttrs]) => h(tag, nodeAttrs)), ...(slots.default?.() ?? [])]); }\nIconBase.props = { name: null, iconNode: null, size: null, color: null, strokeWidth: null, absoluteStrokeWidth: { type: Boolean, default: undefined }, title: null };\nIconBase.inheritAttrs = false;\n`,
+    `import { h } from "vue";\nimport defaultAttributes from "./defaultAttributes.js";\nimport { sanitizePaint, sanitizeRootAttributes } from "${shared}runtimePolicy.js";\nimport { useVadivamContext } from "${shared}context.js";\n${mergeClassesSource()}\n${isLabelledSource()}\n${style.stroked ? `${scaledStrokeWidthSource()}\n` : ""}${style.layered ? `${withSecondToneSource()}\n` : ""}// Renders nodes as given: built-in icons pass nodes checked when the package is\n// built, and Icon passes caller nodes after sanitizing them.\nexport function IconBase(props, { attrs, slots }) { const context = useVadivamContext(); const size = props.size ?? context.size ?? ${defaultSize}; const safeAttrs = sanitizeRootAttributes(attrs, true); const labelled = isLabelled(props.title, Object.keys(safeAttrs)); return h("svg", { ...defaultAttributes, ...safeAttrs, width: size, height: size, ${paint}, class: mergeClasses("vadivam", props.name && "vadivam-" + props.name, context.class, safeAttrs.class), ...(!labelled ? { "aria-hidden": "true" } : {}), ...(props.title ? { role: "img" } : {}) }, [props.title ? h("title", props.title) : null, ...${style.layered ? "withSecondTone(props.iconNode ?? [], props.secondaryColor ?? context.secondaryColor ?? props.color ?? context.color, props.secondaryOpacity ?? context.secondaryOpacity)" : "(props.iconNode ?? [])"}.map(([tag, nodeAttrs]) => h(tag, nodeAttrs)), ...(slots.default?.() ?? [])]); }\nIconBase.props = { name: null, iconNode: null, size: null, color: null, strokeWidth: null, absoluteStrokeWidth: { type: Boolean, default: undefined }, ${style.layered ? "secondaryColor: null, secondaryOpacity: null, " : ""}title: null };\nIconBase.inheritAttrs = false;\n`,
   );
   await write(
     dist,

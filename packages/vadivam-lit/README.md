@@ -1,6 +1,6 @@
 # vadivam-lit
 
-Tree-shakeable 24px outline and solid SVG icons for Lit.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for Lit.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Lit docs](https://vadivam.praveenjuge.com/docs/lit) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-lit) · [GitHub](https://github.com/praveenjuge/vadivam)
 

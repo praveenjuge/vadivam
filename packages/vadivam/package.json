@@ -1,7 +1,7 @@
 {
   "name": "vadivam",
   "version": "0.0.97",
-  "description": "Pixel-perfect 24px outline and solid SVG icons with tree-shakeable ESM imports and metadata.",
+  "description": "Pixel-perfect 24px outline, solid, and duotone SVG icons with tree-shakeable ESM imports and metadata.",
   "license": "MIT",
   "author": "Praveen Juge",
   "repository": {
@@ -89,6 +89,23 @@
     "./solid/sprite.svg": "./dist/solid/sprite.svg",
     "./font/vadivam-solid.css": "./dist/font/vadivam-solid.css",
     "./font/vadivam-solid.woff2": "./dist/font/vadivam-solid.woff2",
+    "./duotone": {
+      "types": "./dist/duotone/index.d.ts",
+      "import": "./dist/duotone/index.js",
+      "default": "./dist/duotone/index.js"
+    },
+    "./duotone/icons/*.svg": "./dist/duotone/icons/*.svg",
+    "./duotone/icons/*": {
+      "types": "./dist/duotone/icons/*.d.ts",
+      "import": "./dist/duotone/icons/*.js",
+      "default": "./dist/duotone/icons/*.js"
+    },
+    "./duotone/strings/*": {
+      "types": "./dist/duotone/strings/*.d.ts",
+      "import": "./dist/duotone/strings/*.js",
+      "default": "./dist/duotone/strings/*.js"
+    },
+    "./duotone/sprite.svg": "./dist/duotone/sprite.svg",
     "./package.json": "./package.json"
   },
   "publishConfig": {

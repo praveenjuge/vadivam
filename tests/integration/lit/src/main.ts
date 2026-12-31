@@ -1,6 +1,7 @@
 import { html, render } from "lit";
 import { Activity, createVadivamIcon } from "vadivam-lit";
 import AArrowDown from "vadivam-lit/a-arrow-down";
+import { House } from "vadivam-lit/duotone";
 import { DynamicIcon } from "vadivam-lit/dynamic";
 
 const FactoryIcon = createVadivamIcon("factory", [
@@ -22,6 +23,9 @@ render(
     >
     <span id="direct">${AArrowDown()}</span>
     <span id="dynamic">${DynamicIcon({ name: "airplay" })}</span>
+    <span id="duotone"
+      >${House({ color: "navy", secondaryColor: "gold", secondaryOpacity: 1 })}</span
+    >
     <span id="factory">${FactoryIcon()}</span>
     <span id="security"
       >${SecurityIcon({ color: "url(https://example.com/paint.svg#x)" })}</span

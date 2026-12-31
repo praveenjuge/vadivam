@@ -1,6 +1,8 @@
 package com.praveenjuge.vadivam
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.PathNode
@@ -8,6 +10,10 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.dp
 import com.praveenjuge.vadivam.icons.Activity
 import com.praveenjuge.vadivam.icons.byName
+import com.praveenjuge.vadivam.icons.duotone.House as DuotoneHouse
+import com.praveenjuge.vadivam.icons.duotone.Minus as DuotoneMinus
+import com.praveenjuge.vadivam.icons.duotone.byName as duotoneByName
+import com.praveenjuge.vadivam.icons.duotone.names as duotoneNames
 import com.praveenjuge.vadivam.icons.names
 import com.praveenjuge.vadivam.icons.solid.Activity as SolidActivity
 import com.praveenjuge.vadivam.icons.solid.byName as solidByName
@@ -66,5 +72,38 @@ class VadivamIconsTest {
             assertTrue(name, path.pathData.first() is PathNode.MoveTo)
         }
         assertSame(VadivamSolidIcons.SolidActivity, VadivamSolidIcons.solidByName("activity"))
+    }
+
+    @Test
+    fun everyIconHasADuotoneTwin() {
+        assertEquals(VadivamIcons.names, VadivamDuotoneIcons.duotoneNames)
+        for (name in VadivamDuotoneIcons.duotoneNames) {
+            val paths = VadivamDuotoneIcons.duotoneByName(name)!!.root.map { it as VectorPath }
+            assertTrue(name, paths.size in 1..2)
+            assertEquals(name, 1f, paths.last().strokeAlpha)
+            assertEquals(name, 2f, paths.last().strokeLineWidth)
+            if (paths.size == 1) continue
+            val tone = paths.first()
+            if (tone.fill == null) assertEquals(name, 0.4f, tone.strokeAlpha) else assertEquals(name, 0.25f, tone.fillAlpha)
+        }
+        assertEquals(1, VadivamDuotoneIcons.DuotoneMinus.root.count())
+    }
+
+    @Test
+    fun withSecondToneChangesOnlyTheSecondTone() {
+        val original = VadivamDuotoneIcons.DuotoneHouse.root.map { it as VectorPath }
+        val (tone, lines) = VadivamDuotoneIcons.DuotoneHouse
+            .withStrokeWidth(1.5f)
+            .withSecondTone(Color.Yellow, opacity = 1f)
+            .root.map { it as VectorPath }
+        assertEquals(SolidColor(Color.Yellow), tone.fill)
+        assertEquals(1f, tone.fillAlpha)
+        assertNull(tone.stroke)
+        assertEquals(original[1].stroke, lines.stroke)
+        assertEquals(1.5f, lines.strokeLineWidth)
+        val (_, painted) = VadivamDuotoneIcons.DuotoneHouse
+            .withSecondTone(mainColor = Color.Blue)
+            .root.map { it as VectorPath }
+        assertEquals(SolidColor(Color.Blue), painted.stroke)
     }
 }

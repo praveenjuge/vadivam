@@ -22,7 +22,9 @@ import {
   isLabelledSource,
   mergeClassesSource,
   prepareDist,
+  styleLabel,
   svgElementTypeSource,
+  withSecondToneSource,
   writeExports,
 } from "./shared.mjs";
 import { buildStaticAssets } from "./static.mjs";
@@ -209,7 +211,7 @@ async function buildEntry(dist, icons, style, packageDist) {
     );
     await Bun.write(
       path.join(dist, "icons", `${icon.name}.d.ts`),
-      `import type { IconNode } from "../${shared === "./" ? "" : "../"}types.js";\n/** @name ${icon.name}\n * @description Vadivam ${style.stroked ? "" : "solid "}SVG icon node.\n * @see ${siteUrl}/icons/${icon.name}\n */\ndeclare const ${icon.componentName}: IconNode;\nexport default ${icon.componentName};\n`,
+      `import type { IconNode } from "../${shared === "./" ? "" : "../"}types.js";\n/** @name ${icon.name}\n * @description Vadivam ${styleLabel(style)}SVG icon node.\n * @see ${siteUrl}/icons/${icon.name}\n */\ndeclare const ${icon.componentName}: IconNode;\nexport default ${icon.componentName};\n`,
     );
   }
   await Bun.write(
@@ -218,7 +220,7 @@ async function buildEntry(dist, icons, style, packageDist) {
   );
   await Bun.write(
     path.join(dist, "createElement.js"),
-    `import defaultAttributes from "./defaultAttributes.js";\nimport { sanitizeIconNode, sanitizeRootAttributes } from "${shared}runtimePolicy.js";\n\nfunction createSvgElement(document, [tag, attrs, children]) {\n  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);\n  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));\n  for (const child of children ?? []) element.appendChild(createSvgElement(document, child));\n  return element;\n}\n\nexport function createElement(iconNode, customAttrs = {}) {\n  if (typeof document === "undefined") throw new Error("createElement() only works in a browser environment.");\n  return createSvgElement(document, ["svg", { ...defaultAttributes, ...sanitizeRootAttributes(customAttrs) }, sanitizeIconNode(iconNode)]);\n}\nexport default createElement;\n`,
+    `import defaultAttributes from "./defaultAttributes.js";\nimport { sanitizeIconNode, ${style.layered ? "sanitizePaint, " : ""}sanitizeRootAttributes } from "${shared}runtimePolicy.js";\n\n${style.layered ? `${withSecondToneSource()}\n` : ""}function createSvgElement(document, [tag, attrs, children]) {\n  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);\n  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));\n  for (const child of children ?? []) element.appendChild(createSvgElement(document, child));\n  return element;\n}\n\nexport function createElement(iconNode, customAttrs = {}) {\n  if (typeof document === "undefined") throw new Error("createElement() only works in a browser environment.");\n${style.layered ? `  const { "secondary-color": color = customAttrs.stroke, "secondary-opacity": opacity, ...attrs } = customAttrs;\n` : ""}  return createSvgElement(document, ["svg", { ...defaultAttributes, ...sanitizeRootAttributes(${style.layered ? "attrs" : "customAttrs"}) }, ${style.layered ? "withSecondTone(sanitizeIconNode(iconNode), color, opacity)" : "sanitizeIconNode(iconNode)"}]);\n}\nexport default createElement;\n`,
   );
   await Bun.write(
     path.join(dist, "createElement.d.ts"),

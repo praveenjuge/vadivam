@@ -1,6 +1,6 @@
 # vadivam-qwik
 
-Tree-shakeable 24px outline and solid SVG icons for Qwik.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for Qwik.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Qwik docs](https://vadivam.praveenjuge.com/docs/qwik) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-qwik) · [GitHub](https://github.com/praveenjuge/vadivam)
 

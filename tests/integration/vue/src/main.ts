@@ -1,6 +1,7 @@
 import { createApp, h } from "vue";
 import { Activity, VadivamProvider, createVadivamIcon } from "vadivam-vue";
 import AArrowDown from "vadivam-vue/a-arrow-down";
+import { House } from "vadivam-vue/duotone";
 import DynamicIcon from "vadivam-vue/dynamic";
 
 const FactoryIcon = createVadivamIcon("factory", [
@@ -37,6 +38,11 @@ createApp({
         }),
         h(AArrowDown, { id: "direct" }),
         h(DynamicIcon, { id: "dynamic", name: "airplay" }),
+        h(House, {
+          id: "duotone",
+          secondaryColor: "gold",
+          secondaryOpacity: 1,
+        }),
         h(FactoryIcon, { id: "factory" }),
         h(SecurityIcon, {
           id: "security",

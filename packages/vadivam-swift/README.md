@@ -1,6 +1,6 @@
 # Vadivam for SwiftUI
 
-Pixel-perfect 24px outline and solid icons for SwiftUI, UIKit, and AppKit, drawn as vectors.
+Pixel-perfect 24px outline, solid, and duotone icons for SwiftUI, UIKit, and AppKit, drawn as vectors.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [SwiftUI docs](https://vadivam.praveenjuge.com/docs/swift) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-swift) · [GitHub](https://github.com/praveenjuge/vadivam)
 

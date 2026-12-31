@@ -7,12 +7,13 @@ import {
   createVadivamIcon,
   provideVadivamConfig,
 } from "vadivam-angular";
+import { House } from "vadivam-angular/duotone";
 import { AArrowDown } from "vadivam-angular/a-arrow-down";
 
 @Component({
   selector: "app-root",
   standalone: true,
-  imports: [Activity, AArrowDown, DynamicIcon, Icon],
+  imports: [Activity, AArrowDown, DynamicIcon, House, Icon],
   template: `
     <svg
       id="static"
@@ -24,6 +25,12 @@ import { AArrowDown } from "vadivam-angular/a-arrow-down";
     ></svg>
     <svg id="direct" vadivamAArrowDown></svg>
     <svg id="dynamic" [vadivamDynamicIcon]="'airplay'"></svg>
+    <svg
+      id="duotone"
+      vadivamDuotoneHouse
+      secondaryColor="gold"
+      [secondaryOpacity]="1"
+    ></svg>
     <svg id="factory" [vadivamIcon]="factory"></svg>
     <svg
       id="security"

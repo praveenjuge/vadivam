@@ -1,6 +1,7 @@
 import { render } from "solid-js/web";
 import { Activity, VadivamProvider, createVadivamIcon } from "vadivam-solid";
 import AArrowDown from "vadivam-solid/a-arrow-down";
+import { House } from "vadivam-solid/duotone";
 import DynamicIcon from "vadivam-solid/dynamic";
 
 const FactoryIcon = createVadivamIcon("factory", [
@@ -46,6 +47,7 @@ render(
       />
       <AArrowDown id="direct" />
       <DynamicIcon id="dynamic" name="airplay" />
+      <House id="duotone" secondaryColor="gold" secondaryOpacity={1} />
       <FactoryIcon id="factory" />
       <SecurityIcon id="security" {...unsafeRootProps} />
     </VadivamProvider>

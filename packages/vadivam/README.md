@@ -1,6 +1,6 @@
 # vadivam
 
-Tree-shakeable 24px outline and solid SVG icons for JavaScript, with raw assets and metadata.
+Tree-shakeable 24px outline, solid, and duotone SVG icons for JavaScript, with raw assets and metadata.
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Core docs](https://vadivam.praveenjuge.com/docs/core) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam) · [GitHub](https://github.com/praveenjuge/vadivam)
 

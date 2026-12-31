@@ -1,7 +1,7 @@
 {
   "name": "vadivam-react-native",
   "version": "0.0.97",
-  "description": "Pixel-perfect 24px outline and solid icons for React Native and Expo, powered by react-native-svg.",
+  "description": "Pixel-perfect 24px outline, solid, and duotone icons for React Native and Expo, powered by react-native-svg.",
   "license": "MIT",
   "author": "Praveen Juge",
   "repository": {
@@ -104,6 +104,36 @@
       "react-native": "./dist/solid/icons/*.js",
       "import": "./dist/solid/icons/*.js",
       "default": "./dist/solid/icons/*.js"
+    },
+    "./duotone": {
+      "types": "./dist/duotone/index.d.ts",
+      "react-native": "./dist/duotone/index.js",
+      "import": "./dist/duotone/index.js",
+      "default": "./dist/duotone/index.js"
+    },
+    "./duotone/icons": {
+      "types": "./dist/duotone/icons/index.d.ts",
+      "react-native": "./dist/duotone/icons/index.js",
+      "import": "./dist/duotone/icons/index.js",
+      "default": "./dist/duotone/icons/index.js"
+    },
+    "./duotone/dynamic": {
+      "types": "./dist/duotone/dynamic.d.ts",
+      "react-native": "./dist/duotone/dynamic.js",
+      "import": "./dist/duotone/dynamic.js",
+      "default": "./dist/duotone/dynamic.js"
+    },
+    "./duotone/dynamicIconImports": {
+      "types": "./dist/duotone/dynamicIconImports.d.ts",
+      "react-native": "./dist/duotone/dynamicIconImports.js",
+      "import": "./dist/duotone/dynamicIconImports.js",
+      "default": "./dist/duotone/dynamicIconImports.js"
+    },
+    "./duotone/icons/*": {
+      "types": "./dist/duotone/icons/*.d.ts",
+      "react-native": "./dist/duotone/icons/*.js",
+      "import": "./dist/duotone/icons/*.js",
+      "default": "./dist/duotone/icons/*.js"
     },
     "./package.json": "./package.json"
   },

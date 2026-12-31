@@ -25,12 +25,13 @@ const platforms = new Intl.ListFormat("en", { type: "conjunction" }).format([
   ...frameworks.map((framework) => framework.title ?? framework.label),
 ]);
 
-export const instructions = `Vadivam is an open-source set of ${icons.length} pixel-perfect 24px icons (the Lucide icon names, redrawn), each in an outline and a solid style, for ${platforms}.
+export const instructions = `Vadivam is an open-source set of ${icons.length} pixel-perfect 24px icons (the Lucide icon names, redrawn), each in an outline, a solid, and a duotone style, for ${platforms}.
 - Always call search_icons first to find a real icon name; never guess names. Search matches names, tags (synonyms), and categories.
 - To pick icons for a whole screen or feature, call suggest_icons with a short description of the UI; it returns candidates for each thing it mentions.
 - Prefer importing components from the framework package (get_usage, then get_icon with format set to the framework) over pasting raw SVG. Use format "svg" only when no package fits.
 - Icon names are kebab-case (arrow-right); components are PascalCase (ArrowRight).
 - Outline is the default. Pass style "solid" to get_icon for the filled twin, such as for a selected tab or an active toggle; solid icons import from the package's /solid entry and take no stroke options.
+- Pass style "duotone" for the outline over a softer second tone, such as for feature lists and empty states. Duotone icons import from the /duotone entry. secondaryColor and secondaryOpacity change the second tone, which follows the icon's color by default.
 - Label meaningful icons (aria-label or title) and hide decorative ones (aria-hidden="true").
 Docs: ${siteUrl}/docs`;
 
@@ -84,9 +85,16 @@ export function usageFor(frameworkId) {
     example: framework
       ? componentSnippet(frameworkId, "Activity", { size: 20 })
       : `${coreExample(packageName)}\n\nconst svg = createElement(Activity, { width: 20, height: 20, "aria-label": "Activity" });`,
-    solid: framework
-      ? componentSnippet(frameworkId, "Activity", { size: 20, style: "solid" })
-      : coreExample(styleEntry(packageName, styles.solid)),
+    ...Object.fromEntries(
+      styleIds
+        .filter((id) => styles[id].entryDirectory)
+        .map((id) => [
+          id,
+          framework
+            ? componentSnippet(frameworkId, "Activity", { size: 20, style: id })
+            : coreExample(styleEntry(packageName, styles[id])),
+        ]),
+    ),
     dynamic: dynamicIconUsage(frameworkId),
     docs: `${siteUrl}${documentation}`,
   };
@@ -219,7 +227,7 @@ export function createVadivamServer() {
     {
       title: "Get icon code",
       description:
-        "Get one icon, outline or solid, as SVG, JSX, a framework component snippet, a data URI, CSS mask, Tailwind class, CDN URL, sprite, font, Iconify id, or shadcn command. Unknown names return the closest real names.",
+        "Get one icon, outline, solid, or duotone, as SVG, JSX, a framework component snippet, a data URI, CSS mask, Tailwind class, CDN URL, sprite, font, Iconify id, or shadcn command. Unknown names return the closest real names.",
       inputSchema: z.object({
         name: z
           .string()
@@ -237,7 +245,7 @@ export function createVadivamServer() {
           .enum(styleIds)
           .optional()
           .describe(
-            'Icon style (default "outline"). "solid" is the filled twin, for selected or active states; it ignores stroke options.',
+            'Icon style (default "outline"). "solid" is the filled twin, for selected or active states; it ignores stroke options. "duotone" is the outline over a softer second tone.',
           ),
         size: z
           .number()
@@ -250,13 +258,28 @@ export function createVadivamServer() {
           .positive()
           .max(24)
           .optional()
-          .describe("Stroke width (default 2). Outline only."),
+          .describe("Stroke width (default 2). Not for solid."),
         color: z
           .string()
           .max(64)
           .optional()
           .describe(
             "Stroke color, or fill color for solid (default currentColor).",
+          ),
+        secondaryColor: z
+          .string()
+          .max(64)
+          .optional()
+          .describe(
+            "Color of the second tone (defaults to color). Duotone only.",
+          ),
+        secondaryOpacity: z
+          .number()
+          .min(0)
+          .max(1)
+          .optional()
+          .describe(
+            "Opacity of the second tone (default 0.25 for a fill, 0.4 for softened lines). Duotone only.",
           ),
         absoluteStrokeWidth: z
           .boolean()
@@ -359,6 +382,7 @@ export function createVadivamServer() {
         install: z.string(),
         example: z.string(),
         solid: z.string(),
+        duotone: z.string(),
         dynamic: z.string(),
         docs: z.string(),
       }),
@@ -367,7 +391,7 @@ export function createVadivamServer() {
     async ({ framework }) => {
       const usage = usageFor(framework);
       return textResult(
-        `${usage.label} (${usage.packageName})\n\n${usage.install}\n\n${usage.example}\n\nSolid icons:\n${usage.solid}\n\nDynamic names: ${usage.dynamic}\nDocs: ${usage.docs}`,
+        `${usage.label} (${usage.packageName})\n\n${usage.install}\n\n${usage.example}\n\nSolid icons:\n${usage.solid}\n\nDuotone icons:\n${usage.duotone}\n\nDynamic names: ${usage.dynamic}\nDocs: ${usage.docs}`,
         usage,
       );
     },
