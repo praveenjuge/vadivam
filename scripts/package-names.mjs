@@ -14,7 +14,7 @@ export function iconsOwner(style) {
   return `Vadivam${pascalCase(style.entryDirectory)}Icons`;
 }
 
-export function dartIconName(componentName) {
+export function camelIconName(componentName) {
   return componentName[0].toLowerCase() + componentName.slice(1);
 }
 

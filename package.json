@@ -29,6 +29,7 @@
     "test:unit": "bun test --parallel --timeout 60000",
     "test:integration": "bun scripts/integration.mjs",
     "test:native": "(cd packages/vadivam-flutter && flutter pub get && flutter analyze && flutter test && flutter pub publish --dry-run) && (cd packages/vadivam-compose && gradle test assembleRelease --console=plain)",
+    "test:swift": "bun scripts/test-swift.mjs",
     "packages:validate": "bun scripts/packages-check.mjs",
     "release:validate": "bun scripts/versions.mjs check",
     "release:publish": "bun scripts/publish-packages.mjs"

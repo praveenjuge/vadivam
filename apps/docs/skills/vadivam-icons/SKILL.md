@@ -1,6 +1,6 @@
 ---
 name: vadivam-icons
-description: "Use Vadivam, an open-source set of pixel-perfect 24px outline and solid icons, as SVG assets, SVG strings, a sprite, an icon font, or components for web frameworks, React Native, Flutter, and Jetpack Compose. Use when a task picks an icon by meaning (search by name, tag, or category), installs or imports a vadivam package (vadivam, vadivam-react, vadivam-react-native, vadivam-vue, vadivam-svelte, vadivam-solid, vadivam-angular, vadivam-astro, vadivam-preact, vadivam-qwik, vadivam-lit, the vadivam Flutter package, com.praveenjuge:vadivam-compose), sets up the vadivam-mcp MCP server, adds an icon through the shadcn registry, sizes, colors, or labels Vadivam icons, renders an icon from a runtime name with DynamicIcon or iconNames, sets shared defaults with VadivamProvider or provideVadivamConfig, or contributes icons to Vadivam."
+description: "Use Vadivam, an open-source set of pixel-perfect 24px outline and solid icons, as SVG assets, SVG strings, a sprite, an icon font, or components for web frameworks, React Native, Flutter, Jetpack Compose, and SwiftUI. Use when a task picks an icon by meaning (search by name, tag, or category), installs or imports a vadivam package (vadivam, vadivam-react, vadivam-react-native, vadivam-vue, vadivam-svelte, vadivam-solid, vadivam-angular, vadivam-astro, vadivam-preact, vadivam-qwik, vadivam-lit, the vadivam Flutter package, com.praveenjuge:vadivam-compose, the vadivam-swift Swift package), sets up the vadivam-mcp MCP server, adds an icon through the shadcn registry, sizes, colors, or labels Vadivam icons, renders an icon from a runtime name with DynamicIcon or iconNames, sets shared defaults with VadivamProvider or provideVadivamConfig, or contributes icons to Vadivam."
 ---
 
 # Vadivam Icons
@@ -33,16 +33,19 @@ npm install vadivam-react-native react-native-svg
 flutter pub add vadivam
 
 # Jetpack Compose (build.gradle.kts): implementation("com.praveenjuge:vadivam-compose:<version>")
+
+# SwiftUI, UIKit, or AppKit (Package.swift): .package(url: "https://github.com/praveenjuge/vadivam-swift", from: "<version>")
+# and in the target's dependencies: .product(name: "Vadivam", package: "vadivam-swift")
 ```
 
-Peer ranges: React 18 or newer; React Native 0.71+ with React 18–19 and `react-native-svg` 12–15; Vue 3.5; Svelte 5.56+; Solid 1.9; Angular 22; Astro 7; Preact 10.29; Qwik 2; Lit 3; Flutter 3.29+; Android API 23+ with Compose UI 1.8+. See [Installation](https://vadivam.praveenjuge.com/docs/installation.md).
+Peer ranges: React 18 or newer; React Native 0.71+ with React 18–19 and `react-native-svg` 12–15; Vue 3.5; Svelte 5.56+; Solid 1.9; Angular 22; Astro 7; Preact 10.29; Qwik 2; Lit 3; Flutter 3.29+; Android API 23+ with Compose UI 1.8+; iOS 17+, macOS 14+, tvOS 17+, watchOS 10+, and visionOS 1+. See [Installation](https://vadivam.praveenjuge.com/docs/installation.md).
 
 ## Core concepts
 
 - **Names**: icon names are kebab case in data APIs (`activity`, `arrow-right`, `trash`) and PascalCase for component imports (`Activity`, `ArrowRight`).
 - **Visual defaults**: a `24 24` view box, no fill, `currentColor`, a stroke width of `2`, and round caps and joins. See [Usage](https://vadivam.praveenjuge.com/docs/usage.md).
-- **Shared props** (web and React Native): `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`, plus native SVG attributes. Lit takes `label` instead of `title`, and no native attributes. Label icons with `semanticLabel` in Flutter and `contentDescription` in Compose.
-- **Solid style**: every icon has a filled twin with the same name in the package's `/solid` entry, such as `import { Bell } from "vadivam-react/solid"`. It takes no stroke props. Flutter and Compose use `VadivamSolidIcons`.
+- **Shared props** (web and React Native): `size`, `color`, `strokeWidth`, `absoluteStrokeWidth`, and `title`, plus native SVG attributes. Lit takes `label` instead of `title`, and no native attributes. Label icons with `semanticLabel` in Flutter, `contentDescription` in Compose, and `label` in SwiftUI.
+- **Solid style**: every icon has a filled twin with the same name in the package's `/solid` entry, such as `import { Bell } from "vadivam-react/solid"`. It takes no stroke props. Flutter and Compose use `VadivamSolidIcons`, and SwiftUI uses `VadivamIcon(.solid.bell)`.
 - **Core icon nodes**: named exports of `vadivam` are icon-node arrays, not DOM elements or SVG strings.
 
 ## Common tasks
@@ -121,7 +124,7 @@ An icon's own props override provider values. Angular uses `provideVadivamConfig
    <DynamicIcon name="activity" size={20} fallback={null} />;
    ```
 
-React, React Native, Vue, Solid, Preact, and Lit export a named `DynamicIcon`; Svelte and Astro export it as the default; Angular uses the `vadivamDynamicIcon` directive. Qwik uses the `icons` registry, Flutter `VadivamIcons.all[name]`, Compose `VadivamIcons.byName(name)`, and plain HTML `<vadivam-icon name="…">`. See [Dynamic icons](https://vadivam.praveenjuge.com/docs/dynamic-icons.md).
+React, React Native, Vue, Solid, Preact, and Lit export a named `DynamicIcon`; Svelte and Astro export it as the default; Angular uses the `vadivamDynamicIcon` directive. Qwik uses the `icons` registry, Flutter `VadivamIcons.all[name]`, Compose `VadivamIcons.byName(name)`, SwiftUI `VadivamIconData(named: name)`, and plain HTML `<vadivam-icon name="…">`. See [Dynamic icons](https://vadivam.praveenjuge.com/docs/dynamic-icons.md).
 
 ### Use raw SVGs without a framework
 

@@ -12,7 +12,7 @@ const allo = {
 export default defineConfig({
   title: "Vadivam Icons",
   description:
-    "Browse and copy pixel-perfect, open-source 24px outline icons for the web, React Native, Flutter, and Jetpack Compose.",
+    "Browse and copy pixel-perfect, open-source 24px outline icons for the web, React Native, Flutter, Jetpack Compose, and SwiftUI.",
   analytics: [cloudflare({ token: "aab722c0300445d9b5c73b06de1a4fc6" })],
   content: {
     sources: [

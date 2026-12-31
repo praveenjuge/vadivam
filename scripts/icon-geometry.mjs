@@ -260,6 +260,36 @@ export function arcCenter(segment) {
   return { cx, cy, rx, ry, cos, sin, theta1, delta };
 }
 
+export function arcToCubics(segment) {
+  const { from, to } = segment;
+  if (segment.rx === 0 || segment.ry === 0) return [{ type: "L", from, to }];
+  const { cx, cy, rx, ry, cos, sin, theta1, delta } = arcCenter(segment);
+  const count = Math.max(1, Math.ceil(Math.abs(delta) / (Math.PI / 2) - 1e-6));
+  const step = delta / count;
+  const handle = (4 / 3) * Math.tan(step / 4);
+  const place = (x, y) => [
+    cx + cos * rx * x - sin * ry * y,
+    cy + sin * rx * x + cos * ry * y,
+  ];
+  return Array.from({ length: count }, (_, index) => {
+    const start = theta1 + step * index;
+    const end = start + step;
+    const [x1, y1, x2, y2] = [
+      Math.cos(start),
+      Math.sin(start),
+      Math.cos(end),
+      Math.sin(end),
+    ];
+    return {
+      type: "C",
+      from: index === 0 ? from : place(x1, y1),
+      c1: place(x1 - handle * y1, y1 + handle * x1),
+      c2: place(x2 + handle * y2, y2 - handle * x2),
+      to: index === count - 1 ? to : place(x2, y2),
+    };
+  });
+}
+
 export function segmentLength(segment) {
   return polylineLength(sampleSegment(segment, 24));
 }

@@ -2,7 +2,7 @@
 
 <!-- vadivam-icon-count:start -->
 
-Vadivam is a free, open-source library of 2215 pixel-perfect 24px SVG icons, each in an outline and a solid style, with packages for web frameworks, React Native, Flutter, Jetpack Compose, and plain HTML.
+Vadivam is a free, open-source library of 2215 pixel-perfect 24px SVG icons, each in an outline and a solid style, with packages for web frameworks, React Native, Flutter, Jetpack Compose, SwiftUI, and plain HTML.
 
 <!-- vadivam-icon-count:end -->
 
@@ -31,6 +31,7 @@ Vadivam is a free, open-source library of 2215 pixel-perfect 24px SVG icons, eac
 | [`vadivam-lit`](https://www.npmjs.com/package/vadivam-lit)                                 | Lit                             |
 | [`vadivam`](https://pub.dev/packages/vadivam)                                              | Flutter (pub.dev)               |
 | [`vadivam-compose`](https://central.sonatype.com/artifact/com.praveenjuge/vadivam-compose) | Jetpack Compose (Maven Central) |
+| [`vadivam-swift`](https://github.com/praveenjuge/vadivam-swift)                            | SwiftUI, UIKit, and AppKit      |
 | [`vadivam-mcp`](https://www.npmjs.com/package/vadivam-mcp)                                 | MCP server for agents           |
 
 Using shadcn/ui? Every icon is also a [registry item](https://vadivam.praveenjuge.com/docs/shadcn): `npx shadcn@latest add https://vadivam.praveenjuge.com/r/arrow-right.json`.

@@ -49,6 +49,12 @@ describe("copy formats", () => {
     expect(componentSnippet("compose", "ArrowRight")).toContain(
       "imageVector = VadivamIcons.ArrowRight,\n    contentDescription = null,\n)",
     );
+    expect(componentSnippet("swift", "ArrowRight")).toBe(
+      "import SwiftUI\nimport Vadivam\n\nVadivamIcon(.arrowRight)",
+    );
+    expect(componentSnippet("swift", "ArrowRight", { style: "solid" })).toBe(
+      "import SwiftUI\nimport Vadivam\n\nVadivamIcon(.solid.arrowRight)",
+    );
     expect(componentSnippet("angular", "ArrowRight")).toContain(
       "<svg vadivamArrowRight></svg>",
     );
@@ -74,6 +80,12 @@ describe("copy formats", () => {
     expect(componentSnippet("compose", "ArrowRight", custom)).toContain(
       "VadivamIcons.ArrowRight.withStrokeWidth(1.5f, absoluteSize = 32.dp),\n    contentDescription = null,\n    modifier = Modifier.size(32.dp),\n    tint = Color(0xFFE11D48),\n)",
     );
+    expect(componentSnippet("swift", "ArrowRight", custom)).toEndWith(
+      "VadivamIcon(.arrowRight, size: 32, strokeWidth: 1.5, absoluteStrokeWidth: true)\n    .foregroundStyle(Color(red: 0.882, green: 0.114, blue: 0.282))",
+    );
+    expect(componentSnippet("swift", "ArrowRight", { color: "red" })).toEndWith(
+      "VadivamIcon(.arrowRight)",
+    );
   });
 
   test("install commands follow each package's registry", () => {
@@ -89,6 +101,9 @@ describe("copy formats", () => {
     );
     expect(installCommand("compose", { version: "1.2.3" })).toBe(
       'implementation("com.praveenjuge:vadivam-compose:1.2.3")',
+    );
+    expect(installCommand("swift", { version: "1.2.3" })).toBe(
+      '.package(url: "https://github.com/praveenjuge/vadivam-swift", from: "1.2.3")',
     );
   });
 

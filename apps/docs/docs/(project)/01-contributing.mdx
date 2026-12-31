@@ -69,8 +69,9 @@ While you work, run only what you need. The unit, integration, package, and nati
 | `bun run test:integration` | Framework apps, or only the ones you name, as in `bun run test:integration vue` |
 | `bun run packages:validate` | The contents of the published packages |
 | `bun run test:native` | Flutter and Compose packages |
+| `bun run test:swift` | Swift package, on a Mac with Xcode |
 
-`bun run test:native` needs the Flutter SDK, a JDK (17 or newer), Gradle 9, and the Android SDK. `bun run test` skips it, and CI runs it on every pull request.
+`bun run test:native` needs the Flutter SDK, a JDK (17 or newer), Gradle 9, and the Android SDK. `bun run test` skips both, and CI runs them on every pull request.
 
 Build the Figma plugins with `bun run figma:build`, or run `bun run --cwd apps/figma-plugin dev` to rebuild on every change.
 

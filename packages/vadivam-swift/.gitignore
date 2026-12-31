@@ -1,0 +1,4 @@
+Sources/Vadivam/Generated/
+.build/
+.swiftpm/
+Package.resolved

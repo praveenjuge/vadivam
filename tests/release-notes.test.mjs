@@ -99,7 +99,7 @@ describe("release notes", () => {
       "[vadivam-compose](https://central.sonatype.com/artifact/com.praveenjuge/vadivam-compose)",
     );
     expect(notes).toContain(
-      "for the web, React Native, Flutter, and Jetpack Compose.",
+      "for the web, React Native, Flutter, Jetpack Compose, and SwiftUI.",
     );
   });
 

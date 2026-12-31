@@ -19,6 +19,7 @@ export type IconFormat =
   | "lit"
   | "flutter"
   | "compose"
+  | "swift"
   | "data-uri"
   | "base64"
   | "css-mask"
@@ -44,7 +45,8 @@ export type UsageFramework =
   | "qwik"
   | "lit"
   | "flutter"
-  | "compose";
+  | "compose"
+  | "swift";
 
 export interface VadivamMcpIcon {
   name: string;

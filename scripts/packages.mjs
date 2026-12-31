@@ -215,6 +215,19 @@ const published = [
     versionPattern: /^VERSION_NAME=(.+)$/m,
     versionLine: (version) => `VERSION_NAME=${version}`,
   },
+  {
+    id: "swift",
+    label: "SwiftUI",
+    lang: "swift",
+    framework: true,
+    packageName: "vadivam-swift",
+    registry: "swift",
+    directory: "packages/vadivam-swift",
+    dynamicIcon: {
+      lookup:
+        "VadivamIconData(named: name) returns the icon data or nil. Calling it keeps every icon in the app.",
+    },
+  },
   npm({
     id: "mcp",
     label: "MCP server",
@@ -239,6 +252,7 @@ export const registryNames = Object.freeze({
   npm: "npm",
   pub: "pub.dev",
   maven: "Maven Central",
+  swift: "Swift Package Manager",
 });
 
 const registryPages = {
@@ -246,6 +260,7 @@ const registryPages = {
   pub: (packageName) => `https://pub.dev/packages/${packageName}`,
   maven: (packageName) =>
     `https://central.sonatype.com/artifact/${packageName.replace(":", "/")}`,
+  swift: (packageName) => `https://github.com/praveenjuge/${packageName}`,
 };
 
 export function registryUrl({ registry, packageName }) {
@@ -264,8 +279,9 @@ export const npmPackages = targets.filter(
   (target) => target.registry === "npm",
 );
 
-export const nativePackages = targets.filter(
-  (target) => target.registry !== "npm",
+// Swift packages take their version from a Git tag.
+export const versionedNativePackages = targets.filter(
+  (target) => target.versionFile,
 );
 
 export const frameworks = targets.filter((target) => target.framework);

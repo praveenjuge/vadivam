@@ -11,6 +11,7 @@ import * as reactNative from "./react-native.mjs";
 import * as react from "./react.mjs";
 import { iconAliases } from "./shared.mjs";
 import * as solid from "./solid.mjs";
+import * as swift from "./swift.mjs";
 import * as svelte from "./svelte.mjs";
 import * as core from "./vadivam.mjs";
 import * as vue from "./vue.mjs";
@@ -29,6 +30,7 @@ export const generators = Object.freeze({
   lit,
   flutter,
   compose,
+  swift,
   mcp,
 });
 

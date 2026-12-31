@@ -4,7 +4,7 @@ import {
   styles,
   svgPathData,
 } from "../../../../scripts/icon-styles.mjs";
-import { dartIconName } from "../../../../scripts/package-names.mjs";
+import { camelIconName } from "../../../../scripts/package-names.mjs";
 import {
   componentSnippet,
   copyFormats,
@@ -186,8 +186,8 @@ export function snippetHtml(
   return html
     .split(templates.component)
     .join(icon.componentName)
-    .split(templates.dartComponent)
-    .join(dartIconName(icon.componentName));
+    .split(templates.camelComponent)
+    .join(camelIconName(icon.componentName));
 }
 
 export const menuFormats = [

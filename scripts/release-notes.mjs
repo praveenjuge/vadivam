@@ -122,7 +122,7 @@ export function renderReleaseNotes(summary, totalIcons, version) {
     : "- Package metadata and release state only";
 
   const subject = version ? `Vadivam ${version} ships` : "Ships";
-  return `${subject} ${totalIcons} Vadivam icons for the web, React Native, Flutter, and Jetpack Compose.\n\n## Icons\n\n${iconSection}\n\n## Updated surfaces\n\n${surfaces}\n`;
+  return `${subject} ${totalIcons} Vadivam icons for the web, React Native, Flutter, Jetpack Compose, and SwiftUI.\n\n## Icons\n\n${iconSection}\n\n## Updated surfaces\n\n${surfaces}\n`;
 }
 
 // The docs changelog reads a title such as "Add <vadivam-icon>" as raw HTML.
