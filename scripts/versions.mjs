@@ -107,17 +107,30 @@ const versionedFiles = [
   ...readmes.map((file) => [file, readme]),
 ];
 
+// A commit trailer such as "Release-As: 0.1.0" asks for more than a patch.
+export function nextVersion(current, requested) {
+  const parse = (version) => {
+    const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+    if (!match) throw new Error(`Unsupported version "${version}".`);
+    return match.slice(1).map(Number);
+  };
+  const [major, minor, patch] = parse(current);
+  if (!requested) return `${major}.${minor}.${patch + 1}`;
+  const wanted = parse(requested);
+  const moved = wanted.findIndex(
+    (part, index) => part !== [major, minor, patch][index],
+  );
+  if (moved < 0 || wanted[moved] < [major, minor, patch][moved])
+    throw new Error(`Version ${requested} is not newer than ${current}.`);
+  return requested;
+}
+
 const repoFile = (file) => Bun.file(path.join(root, file));
 
 const commands = {
-  async bump() {
+  async bump(requested) {
     const { version } = await repoFile("package.json").json();
-    const next = version.replace(
-      /^(\d+\.\d+\.)(\d+)$/,
-      (_match, prefix, patch) => `${prefix}${Number(patch) + 1}`,
-    );
-    if (next === version)
-      throw new Error(`Unsupported version "${version}" in package.json`);
+    const next = nextVersion(version, requested);
     for (const [file, { write }] of versionedFiles) {
       const original = await repoFile(file).text();
       const updated = write(original, next);
@@ -145,9 +158,11 @@ const commands = {
   },
 };
 
-const [command, ...args] = process.argv.slice(2);
-if (!Object.hasOwn(commands, command ?? ""))
-  throw new Error(
-    `Usage: bun scripts/versions.mjs <${Object.keys(commands).join("|")}>`,
-  );
-await commands[command](...args);
+if (import.meta.main) {
+  const [command, ...args] = process.argv.slice(2);
+  if (!Object.hasOwn(commands, command ?? ""))
+    throw new Error(
+      `Usage: bun scripts/versions.mjs <${Object.keys(commands).join("|")}>`,
+    );
+  await commands[command](...args);
+}

@@ -123,6 +123,7 @@ jobs:
               base="HEAD^"
             fi
           fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           if bun scripts/release-changes.mjs "$base" HEAD; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -133,8 +134,12 @@ jobs:
       - name: Bump versions
         if: github.event_name == 'push' && steps.changes.outputs.changed == 'true'
         id: bump
+        env:
+          BASE: ${{ steps.changes.outputs.base }}
         run: |
-          version=$(bun scripts/versions.mjs bump)
+          # "Release-As: 0.1.0" in a commit picks the version; otherwise it's a patch.
+          release_as=$(git log "$BASE..HEAD" --format='%(trailers:key=Release-As,valueonly,separator=%x0A)' | sed '/^$/d' | head -n 1)
+          version=$(bun scripts/versions.mjs bump "$release_as")
           echo "version=$version" >> "$GITHUB_OUTPUT"
           git add -- $(bun scripts/versions.mjs list)
           git commit -m "chore(release): v$version"

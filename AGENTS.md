@@ -23,7 +23,7 @@
 
 ## Releases
 
-After a push to `main`, CI bumps the version, tags it, and publishes every package, but only when icons or package code changed since the last release. `scripts/release-changes.mjs` decides. Website, docs, and tooling changes never start a release. Don't publish by hand unless asked.
+After a push to `main`, CI bumps the version, tags it, and publishes every package, but only when icons or package code changed since the last release. `scripts/release-changes.mjs` decides. Website, docs, and tooling changes never start a release. A commit trailer such as `Release-As: 0.1.0` picks the version; otherwise it is the next patch. Don't publish by hand unless asked.
 
 ## Cloud environments
 
