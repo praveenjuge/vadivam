@@ -6,4 +6,4 @@ runs:
     - uses: actions/cache@v6
       with:
         path: node_modules/.cache/vadivam-font
-        key: fonts-${{ hashFiles('icons/*.svg', 'icons-solid/*.svg', 'scripts/font-codepoints.json', 'scripts/generators/static.mjs', 'bun.lock') }}
+        key: fonts-${{ hashFiles('icons/*.svg', 'icons-solid/*.svg', 'scripts/font-codepoints.json', 'scripts/generators/static.mjs', 'node_modules/svgtofont/package.json', 'node_modules/oslllo-svg-fixer/package.json') }}
