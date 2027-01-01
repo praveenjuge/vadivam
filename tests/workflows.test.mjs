@@ -32,6 +32,13 @@ describe("workflows", () => {
       const build = steps.findIndex(({ run = "" }) => drawsFonts.test(run));
       expect(restore, name).toBeGreaterThan(-1);
       expect(restore, name).toBeLessThan(build);
+      // The cache key reads the font tools' versions from node_modules.
+      const install = steps.findIndex(
+        ({ uses, run = "" }) =>
+          uses === "./.github/actions/setup" || run.includes("bun install"),
+      );
+      expect(install, name).toBeGreaterThan(-1);
+      expect(install, name).toBeLessThan(restore);
     }
   });
 
@@ -44,6 +51,19 @@ describe("workflows", () => {
         "github.event_name == 'pull_request'",
       );
     }
+  });
+
+  test("a pull request compares all of its changes, not only the last push", () => {
+    const { env } = ci.jobs.plan.steps.find(({ id }) => id === "native");
+    expect(env.BEFORE).toBe(
+      "${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}",
+    );
+  });
+
+  // That job checks out the released tag, which may be older than the action.
+  test("the scheduled Compose publish uses no local actions", () => {
+    for (const { uses = "" } of compose.jobs.publish.steps)
+      expect(uses).not.toStartWith("./");
   });
 
   test("the other registries don't wait for npm to serve the packages", () => {

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "include": ["files", "exports", "types"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreWorkspaces": ["packages/*"],
+  "ignoreIssues": {
+    "scripts/generators/static.mjs": ["exports"]
+  },
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs",
+        "tests/**/*.test.{mjs,ts}",
+        "tests/docs/worker-server.mjs"
+      ],
+      "project": ["scripts/**/*.mjs", "tests/*.mjs", "tests/docs/**/*.mjs"]
+    },
+    "apps/docs": {
+      "entry": [
+        "pages/**/*.{astro,ts}",
+        "scripts/*.mjs",
+        "components.ts",
+        "docs/**/meta.ts",
+        "worker/index.mjs"
+      ],
+      "project": ["**/*.{ts,tsx,mjs,astro}"]
+    },
+    "apps/figma-plugin": {
+      "entry": ["src/{code,ui}.ts", "scripts/*.mjs", "test/*.test.ts"]
+    },
+    "apps/vadivam-internal": {
+      "entry": ["src/{code,ui}.ts", "scripts/*.mjs", "test/*.test.ts"]
+    }
+  }
+}

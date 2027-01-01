@@ -101,13 +101,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - name: Set up the repo
+        uses: ./.github/actions/setup
 
       - name: Download release files
         uses: actions/download-artifact@v8
@@ -166,15 +161,13 @@ jobs:
             echo "published=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Setup Bun
+      - name: Set up the repo
         if: steps.existing.outputs.published != 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
+        uses: ./.github/actions/setup
 
       - name: Build icons
         if: steps.existing.outputs.published != 'true'
-        run: bun install --frozen-lockfile && bun run icons:build flutter
+        run: bun run icons:build flutter
 
       # setup-dart gets the pub.dev credentials the Flutter SDK's pub uses.
       - name: Setup Dart
@@ -213,13 +206,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
+      - name: Set up the repo
+        uses: ./.github/actions/setup
 
       - name: Build icons
-        run: bun install --frozen-lockfile && bun run icons:build swift
+        run: bun run icons:build swift
 
       - name: Publish to praveenjuge/vadivam-swift
         env:
