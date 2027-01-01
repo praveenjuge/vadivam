@@ -4,7 +4,7 @@ Pixel-perfect 24px outline, solid, and duotone icons for Flutter, drawn as vecto
 
 [Browse icons](https://vadivam.praveenjuge.com) · [Flutter docs](https://vadivam.praveenjuge.com/docs/flutter) · [Source](https://github.com/praveenjuge/vadivam/tree/main/packages/vadivam-flutter) · [GitHub](https://github.com/praveenjuge/vadivam)
 
-![Vadivam icons](https://raw.githubusercontent.com/praveenjuge/vadivam/main/apps/docs/public/og.png?v=0.0.99)
+![Vadivam icons](https://raw.githubusercontent.com/praveenjuge/vadivam/main/apps/docs/public/og.png?v=0.1.0)
 
 ```sh
 flutter pub add vadivam
