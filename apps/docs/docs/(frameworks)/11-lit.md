@@ -2,7 +2,7 @@
 title: Lit
 description: Use free, open-source Vadivam SVG icons in Lit templates, shadow roots, and Lit SSR with tree-shakeable imports.
 seo:
-  title: Lit Icons – 24px Outline SVG Templates
+  title: Lit Icons – Outline, Solid, Duotone
 related:
   - /docs/html
   - /docs/usage

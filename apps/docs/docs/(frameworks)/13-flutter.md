@@ -2,7 +2,7 @@
 title: Flutter
 description: Use free, open-source Vadivam icons in Flutter as vector widgets with adjustable size, color, and stroke width.
 seo:
-  title: Flutter Icons – 24px Outline Icon Widgets
+  title: Flutter Icons – Outline, Solid, Duotone
 related:
   - /docs/compose
   - /docs/react-native

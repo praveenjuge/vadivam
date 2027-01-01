@@ -2,7 +2,7 @@
 title: SwiftUI
 description: Use free, open-source Vadivam icons in SwiftUI, UIKit, and AppKit as vector views and template images, in outline, solid, and duotone styles.
 seo:
-  title: SwiftUI Icons – 24px Outline Icon Views
+  title: SwiftUI Icons – Outline, Solid, Duotone
 related:
   - /docs/flutter
   - /docs/react-native

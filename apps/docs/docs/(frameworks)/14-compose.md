@@ -4,7 +4,7 @@ description: Use free, open-source Vadivam icons in Jetpack Compose as ImageVect
 sidebar:
   label: Compose
 seo:
-  title: Jetpack Compose Icons – Outline ImageVectors
+  title: Jetpack Compose Icons – 24px ImageVectors
 related:
   - /docs/flutter
   - /docs/react-native

@@ -2,7 +2,7 @@
 title: Solid
 description: Use free, open-source Vadivam SVG icon components in Solid applications with shared defaults, per-icon imports, and runtime names.
 seo:
-  title: Solid Icons – 24px Outline Icon Components
+  title: Solid Icons – Outline, Solid, Duotone
 related:
   - /docs/usage
   - /docs/dynamic-icons
@@ -64,7 +64,7 @@ export function HomeTab(props: { active: boolean }) {
 }
 ```
 
-Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-solid/solid/icons/house` and `vadivam-solid/solid/dynamic` work like their outline counterparts.
+Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for every style, and `vadivam-solid/solid/icons/house` and `vadivam-solid/solid/dynamic` work like their outline counterparts.
 
 ## Duotone icons
 

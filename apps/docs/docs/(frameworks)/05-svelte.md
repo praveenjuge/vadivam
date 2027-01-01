@@ -2,7 +2,7 @@
 title: Svelte
 description: Use free, open-source Vadivam SVG icon components in Svelte 5 with shared defaults, per-icon imports, and dynamic runtime names.
 seo:
-  title: Svelte Icons – 24px Outline Icon Components
+  title: Svelte Icons – Outline, Solid, Duotone
 related:
   - /docs/usage
   - /docs/dynamic-icons
@@ -58,7 +58,7 @@ Every icon has a [solid](/docs/design-guide#solid) twin with the same name in `v
 {#if active}<HouseSolid size={20} title="Home" />{:else}<House size={20} title="Home" />{/if}
 ```
 
-Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-svelte/solid/icons/house` and `vadivam-svelte/solid/dynamic` work like their outline counterparts.
+Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for every style, and `vadivam-svelte/solid/icons/house` and `vadivam-svelte/solid/dynamic` work like their outline counterparts.
 
 ## Duotone icons
 

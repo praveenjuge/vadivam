@@ -1,7 +1,11 @@
+import { defaultStyle, isIconStyle, type IconStyle } from "./site";
+
 export interface ReleaseSummary {
   title: string;
   details: string;
   icons: string[];
+  /** The style to draw the icons in. */
+  style: IconStyle;
   logos: string[];
 }
 
@@ -53,24 +57,29 @@ export function summarizeRelease(notes: string): ReleaseSummary {
 
   const iconsUnder = (label: string) => {
     const line = notes.match(new RegExp(`^- \\*\\*${label}:\\*\\* (.+)$`, "m"));
-    return Array.from(
+    const names = Array.from(
       line?.[1]?.matchAll(/`([^`]+)`/g) ?? [],
       ([, name]) => name!,
     );
+    const [, more = 0] = line?.[1]?.match(/ and (\d+) more/) ?? [];
+    const [, style] = line?.[1]?.match(/ \((\w+) only\)$/) ?? [];
+    return { names, count: names.length + Number(more), style };
   };
   const added = iconsUnder("Added");
   const updated = iconsUnder("Updated");
   const removed = iconsUnder("Removed");
   const counts = [
-    added.length > 0 && `${plural(added.length)} added`,
-    updated.length > 0 && `${plural(updated.length)} updated`,
-    removed.length > 0 && `${plural(removed.length)} removed`,
+    added.count > 0 && `${plural(added.count)} added`,
+    updated.count > 0 &&
+      `${plural(updated.count)} updated${updated.style ? ` in ${updated.style}` : ""}`,
+    removed.count > 0 && `${plural(removed.count)} removed`,
   ].filter((part) => part !== false);
 
-  const icons = [...added, ...updated, ...removed];
+  const icons = [...added.names, ...updated.names, ...removed.names];
+  const total = added.count + updated.count + removed.count;
   const names =
-    icons.length > listed
-      ? `${icons.slice(0, listed).join(", ")} and ${icons.length - listed} more`
+    total > listed
+      ? `${icons.slice(0, listed).join(", ")} and ${total - listed} more`
       : icons.join(", ");
   const [headline, ...others] = headlines;
   const parts = [
@@ -83,6 +92,7 @@ export function summarizeRelease(notes: string): ReleaseSummary {
     title,
     details: parts.join(" "),
     icons,
+    style: isIconStyle(updated.style) ? updated.style : defaultStyle,
     logos: logoNames
       .filter(([, name]) => name.test(title))
       .map(([logo]) => logo),

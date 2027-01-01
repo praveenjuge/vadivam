@@ -10,12 +10,13 @@ import pkg from "../../../../package.json";
 import { iconLastmods } from "../../scripts/icon-lastmods.mjs";
 import ActionMenus from "../_lib/ActionMenus.astro";
 import Customizer from "../_lib/Customizer.astro";
+import Glyph from "../_lib/Glyph.astro";
 import SiteFooter from "../_lib/SiteFooter.astro";
 import VIcon from "../_lib/VIcon.astro";
 import { buildSnippetTemplates, iconTemplates, serializeForScript } from "../_lib/snippet-templates";
 import { snippetHtml, type IconRef } from "../_lib/icon-tools";
 import { packStyles } from "../_lib/packed-styles";
-import { iconStyles, packageManagers, sizePresets, styleLabels, styleSvg, type IconStyle } from "../_lib/site";
+import { iconPagePath, iconStyles, packageManagers, sizePresets, styleLabels, styleSvg, type IconStyle } from "../_lib/site";
 import { relatedIcons } from "../_lib/related-icons";
 import { lucideSvg, lucideVersion } from "../_lib/lucide";
 
@@ -144,7 +145,7 @@ const structuredData = site
   siteUrl={config.site}
   ogEnabled={config.og.enabled}
   ogImage="/og.png"
-  ogImageAlt={`${c} icon — Vadivam 24px outline icon`}
+  ogImageAlt={`${c} icon in outline, solid and duotone — Vadivam`}
   ogImageSize={{ width: 2400, height: 1260 }}
   x={config.x}
   structuredDataEnabled={false}
@@ -163,12 +164,12 @@ const structuredData = site
       </nav>
       <nav class="-me-2 flex flex-none items-center" aria-label="Previous and next icon">
         {previous && (
-          <a class={ghostButtonClass} href={`/icons/${previous.name}`} rel="prev" title={`Previous: ${previous.name}`} aria-label={`Previous icon, ${previous.name}`}>
+          <a class={ghostButtonClass} data-icon-link={previous.name} href={iconPagePath(previous.name)} rel="prev" title={`Previous: ${previous.name}`} aria-label={`Previous icon, ${previous.name}`}>
             <VIcon name="chevron-left" size={16} />
           </a>
         )}
         {next && (
-          <a class={ghostButtonClass} href={`/icons/${next.name}`} rel="next" title={`Next: ${next.name}`} aria-label={`Next icon, ${next.name}`}>
+          <a class={ghostButtonClass} data-icon-link={next.name} href={iconPagePath(next.name)} rel="next" title={`Next: ${next.name}`} aria-label={`Next icon, ${next.name}`}>
             <VIcon name="chevron-right" size={16} />
           </a>
         )}
@@ -374,8 +375,8 @@ const structuredData = site
         {related.length > 0 && (
           <div class="mt-6 grid grid-cols-3 gap-1 sm:grid-cols-6">
             {related.map((item) => (
-              <a class="related-tile" href={`/icons/${item.name}`}>
-                <span aria-hidden="true" set:html={item.svg} />
+              <a class="related-tile" href={iconPagePath(item.name)} data-icon-link={item.name}>
+                <Glyph name={item.name} flips />
                 <span class="related-name">{item.name}</span>
               </a>
             ))}
@@ -426,6 +427,7 @@ const structuredData = site
       wireMenus,
       type IconRef,
     } from "../_lib/icon-tools";
+    import { followStyle } from "../_lib/browser/paths";
     import {
       defaultStyle,
       defaultTab,
@@ -547,12 +549,14 @@ const structuredData = site
           panel.innerHTML = snippetHtml(templates, panel.dataset.snippet ?? defaultTab, icon, settings);
         }
       };
+      const drawRelated = followStyle(detail);
       const setStyle = (style: IconStyle, { updateUrl = true } = {}) => {
         icon = icons.find((drawing) => drawing.style === style) ?? outline;
         for (const button of detail.querySelectorAll<HTMLElement>("[data-style-choice]")) {
           button.setAttribute("aria-pressed", String(button.dataset.styleChoice === style));
         }
         for (const block of detail.querySelectorAll<HTMLElement>("[data-style-block]")) block.hidden = block.dataset.styleBlock !== style;
+        drawRelated(style);
         showStyleSettings(detail, icon);
         render();
         if (updateUrl) setUrlParams({ style: styleParam(style) });

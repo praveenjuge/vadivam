@@ -1,6 +1,6 @@
 # Vadivam Icons for Figma
 
-Public Figma plugin for searching and inserting the canonical Vadivam icon set as editable local components, and for swapping Lucide icons to Vadivam. What it does for designers is documented at [vadivam.praveenjuge.com/docs/figma-plugin](https://vadivam.praveenjuge.com/docs/figma-plugin); keep that page in step with behavior changes. The catalog is bundled from the repository's validated `icons/` and `icons-solid/` directories and works without network access.
+Public Figma plugin for searching and inserting the canonical Vadivam icon set as editable local components, and for swapping Lucide icons to Vadivam. What it does for designers is documented at [vadivam.praveenjuge.com/docs/figma-plugin](https://vadivam.praveenjuge.com/docs/figma-plugin); keep that page in step with behavior changes. The catalog is bundled from the repository's validated `icons/`, `icons-solid/`, and `icons-duotone/` directories and works without network access.
 
 The UI previews icons from one SVG sprite parsed with the HTML, keeps search fields precomputed, and renders matches in batches as the grid scrolls. The canvas bundle stores each icon's SVG body without the shared root element.
 

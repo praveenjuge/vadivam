@@ -2,7 +2,7 @@
 title: Preact
 description: Use free, open-source Vadivam SVG icon components in Preact with shared defaults, per-icon imports, and dynamic runtime names.
 seo:
-  title: Preact Icons – 24px Outline Icon Components
+  title: Preact Icons – Outline, Solid, Duotone
 related:
   - /docs/react
   - /docs/usage
@@ -60,7 +60,7 @@ export function HomeTab({ active }: { active: boolean }) {
 }
 ```
 
-Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-preact/solid/icons/house` and `vadivam-preact/solid/dynamic` work like their outline counterparts.
+Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for every style, and `vadivam-preact/solid/icons/house` and `vadivam-preact/solid/dynamic` work like their outline counterparts.
 
 ## Duotone icons
 

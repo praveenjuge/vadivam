@@ -88,7 +88,7 @@ const months = Object.values(Object.groupBy(releases, ({ date }) => date.toISOSt
                 <a class="featured" href={release.href}>
                   <div class="picture" style={`background:var(--pastel-${pictureTints[place % pictureTints.length]})`} aria-hidden="true">
                     {release.icons.length > 0 ? (
-                      <div>{release.icons.map((name) => <Glyph name={name} size={28} />)}</div>
+                      <div>{release.icons.map((name) => <Glyph name={name} size={28} style={release.style} />)}</div>
                     ) : (
                       <div class="logos">
                         {release.logos.map((logo) => logo === "figma" ? <FigmaLogo size={48} /> : <BrandLogo name={logo} size={release.logos.length === 1 ? 104 : 48} />)}

@@ -372,12 +372,43 @@ describe("website SEO", () => {
       const html = await readDist("docs", id, "index.html");
       const [, pageTitle] = html.match(/<title>([^<]*)<\/title>/);
       expect(pageTitle).toStartWith(`${title} Icons – `);
-      expect(pageTitle).toContain("Outline");
+      expect(pageTitle).toMatch(/Outline, Solid, Duotone|24px ImageVectors/);
       expect(pageTitle).toEndWith(" - Vadivam Icons");
       expect(html).toContain("free, open-source Vadivam");
       expect(html).toContain(`>${title}</h1>`);
     });
   }
+
+  test("no page's search or social text leaves out a style", async () => {
+    const pages = ["index.html", "icons/index.html", "icons/house/index.html"];
+    for (const file of new Bun.Glob("docs/**/index.html").scanSync(dist))
+      pages.push(file);
+    const partial = [];
+    for (const page of pages) {
+      const html = await readDist(page);
+      const texts = [
+        html.match(/<title>([^<]*)<\/title>/)?.[1],
+        ...[
+          "description",
+          "og:title",
+          "og:description",
+          "og:image:alt",
+        ].flatMap((key) => metaContent(html, key)),
+        ...jsonLdNodes(html).flatMap(({ name, description }) => [
+          name,
+          description,
+        ]),
+      ];
+      for (const text of new Set(texts.filter(Boolean))) {
+        const named = Object.keys(styles).filter((id) =>
+          new RegExp(`\\b${id}\\b`, "i").test(text),
+        );
+        if (named.includes("outline") && named.length < 3)
+          partial.push(`${page}: ${text}`);
+      }
+    }
+    expect(partial).toEqual([]);
+  });
 
   test("tracked icon counts and Cloudflare canonical policy stay aligned", async () => {
     const readme = await Bun.file(path.join(root, "README.md")).text();

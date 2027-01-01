@@ -2,7 +2,7 @@ import {
   layerAttributes,
   layerText,
 } from "../../../../../scripts/icon-styles.mjs";
-import { styleParam, type IconStyle } from "../site";
+import { iconPagePath, styleParam, type IconStyle } from "../site";
 
 export type PathsByName = Record<string, string[]>;
 
@@ -66,6 +66,23 @@ export function drawPaths(svg: Element, paths: string[]) {
       return path;
     }),
   );
+}
+
+/** Keeps the glyphs that carry every style, and the links to icon pages, in the picked style. */
+export function followStyle(root: ParentNode) {
+  const links = root.querySelectorAll<HTMLAnchorElement>("[data-icon-link]");
+  const glyphs = Array.from(
+    root.querySelectorAll<SVGElement>("svg[data-flips]"),
+    (svg) => ({ svg, outline: readPaths(svg) }),
+  );
+  return (style: IconStyle) => {
+    for (const link of links)
+      link.setAttribute("href", iconPagePath(link.dataset.iconLink!, style));
+    for (const { svg, outline } of glyphs) {
+      drawPaths(svg, carriedPaths(svg, style, outline));
+      markStyle(svg, style);
+    }
+  };
 }
 
 export function markStyle(element: HTMLElement | SVGElement, style: IconStyle) {

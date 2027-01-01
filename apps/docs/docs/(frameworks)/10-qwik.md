@@ -2,7 +2,7 @@
 title: Qwik
 description: Use free, open-source Vadivam SVG icon components in Qwik that render on the server and ship no client JavaScript.
 seo:
-  title: Qwik Icons – 24px Outline Icon Components
+  title: Qwik Icons – Outline, Solid, Duotone
 related:
   - /docs/usage
   - /docs/accessibility

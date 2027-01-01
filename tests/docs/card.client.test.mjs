@@ -5,6 +5,7 @@ import { iconsByName } from "vadivam/manifest";
 import { createCard } from "../../apps/docs/pages/_lib/browser/card.ts";
 import {
   carriedPaths,
+  followStyle,
   outlinePaths,
   readPaths,
 } from "../../apps/docs/pages/_lib/browser/paths.ts";
@@ -73,5 +74,36 @@ test("the landing page redraws every icon in the picked style", async () => {
   for (const tile of document.querySelectorAll(".icon-tiles > a")) {
     const { svg } = iconsByName[tile.getAttribute("aria-label")];
     expect(outlinePaths(tile.querySelector("svg"))).toEqual(svgLayers(svg));
+  }
+});
+
+test("an icon's page keeps the picked style in its related icons and links", async () => {
+  const html = await Bun.file(
+    path.join(fromRoot(docsPaths.client), "icons", "house", "index.html"),
+  ).text();
+  document.body.innerHTML = html.match(
+    /<main id="iconDetail"[\s\S]*<\/main>/,
+  )[0];
+  const links = [...document.querySelectorAll("[data-icon-link]")];
+  const related = links.filter((link) => link.querySelector("svg.glyph"));
+  expect(related.length).toBeGreaterThan(10);
+  expect(links.length).toBe(related.length + 2);
+  const draw = followStyle(document);
+  for (const style of ["solid", "duotone", "outline"]) {
+    draw(style);
+    for (const link of links) {
+      const name = link.dataset.iconLink;
+      expect(link.getAttribute("href")).toBe(
+        style === "outline"
+          ? `/icons/${name}`
+          : `/icons/${name}?style=${style}`,
+      );
+    }
+    for (const link of related) {
+      const icon = iconsByName[link.dataset.iconLink];
+      expect(readPaths(link.querySelector("svg"))).toEqual(
+        svgLayers(style === "outline" ? icon.svg : icon[style].svg),
+      );
+    }
   }
 });

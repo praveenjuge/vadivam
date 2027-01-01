@@ -19,6 +19,10 @@ import {
 } from "../../apps/docs/pages/_lib/tints.ts";
 import { fromRoot } from "../../apps/docs/scripts/paths.mjs";
 import {
+  renderReleaseNotes,
+  summarizeReleaseDiff,
+} from "../../scripts/release-notes.mjs";
+import {
   countByCategory,
   gridChunkSize,
   iconDataFiles,
@@ -189,6 +193,7 @@ describe("changelog summaries", () => {
       details:
         "7 icons added, 1 icon updated: a, b, c, d, e, f and 2 more. Speed up tests.",
       icons: ["a", "b", "c", "d", "e", "f", "g", "h"],
+      style: "outline",
       logos: ["html"],
     });
   });
@@ -201,11 +206,28 @@ describe("changelog summaries", () => {
       title: "1 icon removed",
       details: "1 icon removed: a.",
       icons: ["a"],
+      style: "outline",
       logos: [],
     });
     expect(summarizeRelease("No icon source changes in this release.")).toEqual(
-      { title: "Package and docs updates", details: "", icons: [], logos: [] },
+      {
+        title: "Package and docs updates",
+        details: "",
+        icons: [],
+        style: "outline",
+        logos: [],
+      },
     );
+  });
+
+  test("count and draw a release that only changed the duotones", () => {
+    const names = Object.keys(iconsByName);
+    const diff = names.map((name) => `M\ticons-duotone/${name}.svg`).join("\n");
+    const notes = renderReleaseNotes(summarizeReleaseDiff(diff), names.length);
+    const summary = summarizeRelease(notes);
+    expect(summary.title).toBe(`${names.length} icons updated in duotone`);
+    expect(summary.details).toEndWith(` and ${names.length - 6} more.`);
+    expect(summary.style).toBe("duotone");
   });
 
   test("show the logos of the packages and tools a release is about", () => {

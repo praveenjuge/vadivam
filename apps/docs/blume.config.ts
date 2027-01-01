@@ -50,7 +50,7 @@ const codeTheme = {
 export default defineConfig({
   title: "Vadivam Icons",
   description:
-    "Browse and copy pixel-perfect, open-source 24px outline icons for the web, React Native, Flutter, Jetpack Compose, and SwiftUI.",
+    "Browse and copy pixel-perfect, open-source 24px icons in outline, solid and duotone for the web, React Native, Flutter, Jetpack Compose, and SwiftUI.",
   analytics: [cloudflare({ token: "aab722c0300445d9b5c73b06de1a4fc6" })],
   content: {
     sources: [
@@ -117,7 +117,7 @@ export default defineConfig({
   seo: {
     og: {
       titles: {
-        "/": "Vadivam — 24px Outline Icons",
+        "/": "Vadivam — 24px Outline, Solid and Duotone Icons",
       },
     },
     x: { creator: "@praveenjuge", handle: "@praveenjuge" },

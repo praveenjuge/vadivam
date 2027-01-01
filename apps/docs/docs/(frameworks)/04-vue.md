@@ -2,7 +2,7 @@
 title: Vue
 description: Use free, open-source Vadivam SVG icon components in Vue 3 with shared defaults, per-icon imports, and runtime icon names.
 seo:
-  title: Vue Icons – 24px Outline Icon Components
+  title: Vue Icons – Outline, Solid, Duotone
 related:
   - /docs/usage
   - /docs/dynamic-icons
@@ -64,7 +64,7 @@ defineProps<{ active: boolean }>();
 </template>
 ```
 
-Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-vue/solid/icons/house` and `vadivam-vue/solid/dynamic` work like their outline counterparts.
+Solid icons fill their shapes with `color` and have no stroke props. `VadivamProvider` sets defaults for every style, and `vadivam-vue/solid/icons/house` and `vadivam-vue/solid/dynamic` work like their outline counterparts.
 
 ## Duotone icons
 

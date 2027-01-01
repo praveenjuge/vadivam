@@ -2,7 +2,7 @@
 title: Astro
 description: Use free, open-source Vadivam static SVG icon components in Astro 7 with per-icon imports, runtime names, and no client JavaScript.
 seo:
-  title: Astro Icons – 24px Outline Icon Components
+  title: Astro Icons – Outline, Solid, Duotone
 related:
   - /docs/core
   - /docs/usage

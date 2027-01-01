@@ -11,8 +11,12 @@ const packageLinks = new Map(
 const sourceDirectories = Object.values(styles).map(
   (style) => style.sourceDirectory,
 );
-const styleDirectory = (file) =>
-  sourceDirectories.find((directory) => file.startsWith(`${directory}/`));
+const styleOfFile = (file) =>
+  Object.values(styles).find((style) =>
+    file.startsWith(`${style.sourceDirectory}/`),
+  );
+// A change to a whole style would otherwise list every icon.
+const listedNames = 50;
 const releasePaths = [
   ...sourceDirectories,
   "packages",
@@ -30,17 +34,20 @@ const uniqueSorted = (values) => [...new Set(values)].sort();
 export function summarizeReleaseDiff(diff) {
   const icons = { added: [], changed: [], removed: [] };
   const twinOnly = { added: [], removed: [] };
-  const record = (kind, file) =>
-    (styleDirectory(file) !== styles.outline.sourceDirectory &&
-    kind !== "changed"
-      ? twinOnly
-      : icons)[kind].push(iconName(file));
+  const drawnStyles = new Set();
+  const record = (kind, file) => {
+    const style = styleOfFile(file);
+    drawnStyles.add(style.id);
+    (style !== styles.outline && kind !== "changed" ? twinOnly : icons)[
+      kind
+    ].push(iconName(file));
+  };
   const changedFiles = [];
   for (const line of diff.split("\n").filter(Boolean)) {
     const [status, ...files] = line.split("\t");
     changedFiles.push(...files);
     const iconFiles = files.filter(
-      (file) => styleDirectory(file) && file.endsWith(".svg"),
+      (file) => styleOfFile(file) && file.endsWith(".svg"),
     );
     if (status.startsWith("R") && iconFiles.length === 2) {
       record("removed", iconFiles[0]);
@@ -99,19 +106,29 @@ export function summarizeReleaseDiff(diff) {
       changed: uniqueSorted(icons.changed),
       removed: uniqueSorted(icons.removed),
     },
+    onlyStyle: drawnStyles.size === 1 ? [...drawnStyles][0] : null,
     surfaces: uniqueSorted(surfaces),
   };
 }
 
-const formatNames = (label, names) =>
-  names.length
-    ? `- **${label}:** ${names.map((name) => `\`${name}\``).join(", ")}`
-    : null;
+function formatNames(label, names, style) {
+  if (!names.length) return null;
+  const more = names.length - listedNames;
+  const listed = names
+    .slice(0, listedNames)
+    .map((name) => `\`${name}\``)
+    .join(", ");
+  return `- **${label}:** ${listed}${more > 0 ? ` and ${more} more` : ""}${style ? ` (${style} only)` : ""}`;
+}
 
 export function renderReleaseNotes(summary, totalIcons, version) {
   const iconLines = [
     formatNames("Added", summary.icons.added),
-    formatNames("Updated", summary.icons.changed),
+    formatNames(
+      "Updated",
+      summary.icons.changed,
+      summary.onlyStyle === styles.outline.id ? null : summary.onlyStyle,
+    ),
     formatNames("Removed", summary.icons.removed),
   ].filter(Boolean);
   const iconSection = iconLines.length

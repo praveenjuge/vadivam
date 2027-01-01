@@ -35,7 +35,7 @@ const structuredData = site
         {
           "@type": "WebPage",
           "@id": `${site}/#page`,
-          name: "Vadivam — 24px outline icons",
+          name: "Vadivam — 24px outline, solid and duotone icons",
           url: `${site}/`,
           description: config.description,
           inLanguage: "en",
@@ -77,7 +77,7 @@ const structuredData = site
   ogEnabled={config.og.enabled}
   x={config.x}
   structuredDataEnabled={false}
-  page={{ title: "Vadivam — 24px outline icons", description: config.description }}
+  page={{ title: "Vadivam — 24px outline, solid and duotone icons", description: config.description }}
 >
   {/* Crawlers that truncate the response must still reach the JSON-LD. */}
   {structuredData && <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />}

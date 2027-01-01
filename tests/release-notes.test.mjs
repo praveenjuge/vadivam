@@ -35,6 +35,21 @@ describe("release notes", () => {
     });
   });
 
+  test("keeps the notes short when a whole style changes", () => {
+    const names = Array.from({ length: 2000 }, (_, index) => `icon-${index}`);
+    const diff = (folder) =>
+      names.map((name) => `M\t${folder}/${name}.svg`).join("\n");
+    const notes = renderReleaseNotes(
+      summarizeReleaseDiff(diff("icons-duotone")),
+      2000,
+    );
+    expect(notes).toMatch(/`icon-\d+` and 1950 more \(duotone only\)\n/);
+    expect(notes.length).toBeLessThan(1500);
+    expect(
+      renderReleaseNotes(summarizeReleaseDiff(diff("icons")), 2000),
+    ).not.toContain("only)");
+  });
+
   test("summarizes icon additions, updates, removals, renames, and surfaces", () => {
     const summary = summarizeReleaseDiff(
       [

@@ -2,7 +2,7 @@
 title: Angular
 description: Use free, open-source Vadivam standalone SVG icon directives, configuration providers, and dynamic names in Angular.
 seo:
-  title: Angular Icons – 24px Outline Icon Directives
+  title: Angular Icons – Outline, Solid, Duotone
 related:
   - /docs/usage
   - /docs/dynamic-icons
@@ -85,7 +85,7 @@ The `icons` registry imports every icon, so use a static icon directive when pos
 
 ## Solid icons
 
-Every icon has a [solid](/docs/design-guide#solid) twin in the `vadivam-angular/solid` entry point. Solid directives have the same class names, and their selectors carry `Solid`, so both styles can be used in one template:
+Every icon has a [solid](/docs/design-guide#solid) twin in the `vadivam-angular/solid` entry point. Solid directives have the same class names, and their selectors carry `Solid`, so one template can use every style:
 
 ```ts
 import { Component, input } from "@angular/core";
@@ -108,7 +108,7 @@ export class HomeTab {
 }
 ```
 
-Solid icons fill their shapes with `color` and ignore `strokeWidth` and `absoluteStrokeWidth`. `provideVadivamConfig` sets defaults for both styles. The generic and dynamic directives are `svg[vadivamSolidIcon]` and `svg[vadivamSolidDynamicIcon]`.
+Solid icons fill their shapes with `color` and ignore `strokeWidth` and `absoluteStrokeWidth`. `provideVadivamConfig` sets defaults for every style. The generic and dynamic directives are `svg[vadivamSolidIcon]` and `svg[vadivamSolidDynamicIcon]`.
 
 ## Duotone icons
 

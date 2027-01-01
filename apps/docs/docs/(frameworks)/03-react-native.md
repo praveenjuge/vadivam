@@ -2,7 +2,7 @@
 title: React Native
 description: Use free, open-source Vadivam icon components with React Native and Expo through react-native-svg, including dynamic imports and accessibility.
 seo:
-  title: React Native Icons – 24px Outline Components
+  title: React Native Icons – Outline, Solid, Duotone
 related:
   - /docs/react
   - /docs/usage
@@ -70,7 +70,7 @@ export function HomeTab({ focused }: { focused: boolean }) {
 }
 ```
 
-Solid icons fill their shapes with `color` and take no stroke props. `VadivamProvider` sets defaults for both styles, and `vadivam-react-native/solid/icons/house` and `vadivam-react-native/solid/dynamic` work like their outline counterparts.
+Solid icons fill their shapes with `color` and take no stroke props. `VadivamProvider` sets defaults for every style, and `vadivam-react-native/solid/icons/house` and `vadivam-react-native/solid/dynamic` work like their outline counterparts.
 
 ## Duotone icons
 

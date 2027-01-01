@@ -1,21 +1,14 @@
 import { createCard } from "../browser/card";
 import { isPlainClick, nameOf, tileFrom } from "../browser/grid";
 import {
-  carriedPaths,
   drawPaths,
-  markStyle,
+  followStyle,
   outlinePaths,
   readPaths,
 } from "../browser/paths";
 import { copyText } from "../icon-tools";
 import { onStyleChoice, showStyle } from "../browser/style-switch";
-import {
-  defaultStyle,
-  flashLabel,
-  iconPagePath,
-  isIconStyle,
-  type IconStyle,
-} from "../site";
+import { defaultStyle, flashLabel, iconPagePath, isIconStyle } from "../site";
 import { loopKolam } from "./kolam-loop";
 
 const find = <T extends Element>(selector: string) =>
@@ -73,16 +66,7 @@ export function startLanding(signal: AbortSignal) {
   });
 
   const flip = find<HTMLElement>("#landingStyle");
-  const flippable = Array.from(
-    document.querySelectorAll<SVGElement>("#landing svg[data-flips]"),
-    (svg) => ({ svg, outline: readPaths(svg) }),
-  );
-  onStyleChoice(flip, (style: IconStyle) => {
-    for (const { svg, outline } of flippable) {
-      drawPaths(svg, carriedPaths(svg, style, outline));
-      markStyle(svg, style);
-    }
-  });
+  onStyleChoice(flip, followStyle(find("#landing")));
   // A browser can bring back the picked style with the page, but not the drawings.
   showStyle(flip, defaultStyle);
 
