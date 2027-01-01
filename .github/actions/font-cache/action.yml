@@ -1,0 +1,9 @@
+name: Restore icon fonts
+description: Reuses the icon fonts, the slowest part of icons:build, until an icon changes.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: node_modules/.cache/vadivam-font
+        key: fonts-${{ hashFiles('icons/*.svg', 'icons-solid/*.svg', 'scripts/font-codepoints.json', 'scripts/generators/static.mjs', 'bun.lock') }}

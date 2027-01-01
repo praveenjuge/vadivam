@@ -19,7 +19,7 @@ import {
   validateSvgContent,
 } from "./icon-source.mjs";
 import { root, shadcnRegistryDirectory } from "./lib/paths.mjs";
-import { npmPackages, registryUrl, targets, targetsById } from "./packages.mjs";
+import { registryUrl, targets, targetsById } from "./packages.mjs";
 import { cleanPaths, restoreSubpathMoves } from "./path-cleanup.mjs";
 import { evenOddPathData, loadPathKit } from "./skia-path.mjs";
 import {
@@ -338,8 +338,15 @@ async function checkIcons() {
   );
 }
 
-async function build() {
+// With ids, such as "flutter", builds only those packages.
+async function build(ids) {
   assertGeneratorsMatchPackages();
+  const unknown = ids.filter((id) => !targetsById[id]);
+  assert(
+    unknown.length === 0,
+    `Unknown packages: ${unknown.join(", ")}; use ${targets.map(({ id }) => id).join(", ")}`,
+  );
+  const selected = ids.length ? ids.map((id) => targetsById[id]) : targets;
   const iconsByStyle = {};
   for (const style of Object.values(styles))
     iconsByStyle[style.id] = await readIcons(style);
@@ -355,21 +362,37 @@ async function build() {
   await validateLucidePins(names);
   await assertIconNodesPassRuntimePolicy(Object.values(iconsByStyle).flat());
   await synchronizeDocCounts(names);
-  for (const target of targets) {
-    await generators[target.id].build({
-      iconsByStyle,
-      directory: path.join(root, target.directory),
-      packageApis,
-    });
-  }
+  const buildPackages = async (packages) => {
+    for (const target of packages) {
+      await generators[target.id].build({
+        iconsByStyle,
+        directory: path.join(root, target.directory),
+        packageApis,
+      });
+    }
+  };
+  // Angular compiles in its own process, so the others don't wait for it.
+  const isAngular = (target) => target === targetsById.angular;
+  await Promise.all([
+    buildPackages(selected.filter(isAngular)),
+    buildPackages(selected.filter((target) => !isAngular(target))),
+  ]);
   await Promise.all(
-    [...npmPackages, targetsById.swift].map(({ directory }) =>
-      Bun.write(
-        path.join(root, directory, "LICENSE"),
-        Bun.file(path.join(root, "LICENSE")),
+    selected
+      .filter(
+        (target) => target.registry === "npm" || target === targetsById.swift,
+      )
+      .map(({ directory }) =>
+        Bun.write(
+          path.join(root, directory, "LICENSE"),
+          Bun.file(path.join(root, "LICENSE")),
+        ),
       ),
-    ),
   );
+  if (ids.length) {
+    console.log(`Built ${ids.join(", ")} for ${names.length} icons.`);
+    return;
+  }
   await buildWebAssets(iconsByStyle);
   await buildShadcnRegistry(iconsByStyle, shadcnRegistryDirectory);
   console.log(`Built packages and web assets for ${names.length} icons.`);
@@ -392,5 +415,5 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  await command();
+  await command(process.argv.slice(3));
 }

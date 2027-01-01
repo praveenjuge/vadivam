@@ -48,7 +48,7 @@ jobs:
 
       - name: Build icons
         if: steps.budget.outputs.publish == 'true'
-        run: bun install --frozen-lockfile && bun run icons:build
+        run: bun install --frozen-lockfile && bun run icons:build compose
 
       - name: Setup Java
         if: steps.budget.outputs.publish == 'true'

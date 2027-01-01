@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import path from "node:path";
+import { $ } from "bun";
 import {
   normalizeSvg,
   updateCategoryTableMarkers,
@@ -36,6 +38,7 @@ import { cleanPaths } from "../scripts/path-cleanup.mjs";
 import { assertIconNodesPassRuntimePolicy } from "../scripts/generators/runtime-policy.mjs";
 import { solidPath } from "../scripts/solid-draft.mjs";
 import { area, loadPathKit } from "../scripts/skia-path.mjs";
+import { repoRoot } from "./helpers.mjs";
 
 const validSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/></svg>`;
 
@@ -817,4 +820,13 @@ describe("Lucide comparison", () => {
     ).json();
     expect(docs.devDependencies.lucide).toBe(lucideVersion);
   });
+});
+
+test("icons:build names the packages it can't build", async () => {
+  const { exitCode, stderr } =
+    await $`bun ${path.join(repoRoot, "scripts/icons.mjs")} build fluter`
+      .quiet()
+      .nothrow();
+  expect(exitCode).not.toBe(0);
+  expect(stderr.toString()).toContain("Unknown packages: fluter");
 });

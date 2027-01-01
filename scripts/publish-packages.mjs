@@ -67,44 +67,62 @@ const warnAndReturnFalse = (error) => {
   return false;
 };
 
+const packages = () =>
+  Promise.all(
+    npmPackages.map(async ({ packageName: name, directory }) => {
+      const cwd = path.join(root, directory);
+      const { version } = await Bun.file(path.join(cwd, "package.json")).json();
+      return { name, version, cwd, label: `${name}@${version}` };
+    }),
+  );
+
 async function publishAll() {
-  const pending = new Map();
   const failed = [];
-  for (const { packageName: name, directory } of npmPackages) {
-    const cwd = path.join(root, directory);
-    const { version } = await Bun.file(path.join(cwd, "package.json")).json();
-    const label = `${name}@${version}`;
+  for (const { name, version, cwd, label } of await packages()) {
     if (await isPublished(name, version).catch(warnAndReturnFalse)) {
       console.log(`Already published: ${label}`);
     } else if (await publishPackage(label, cwd)) {
       console.log(`Submitted: ${label}`);
-      pending.set(label, [name, version]);
     } else {
       failed.push(label);
     }
   }
-
-  const deadline = Date.now() + verifyTimeoutMinutes * 60_000;
-  while (pending.size > 0) {
-    for (const [label, entry] of pending) {
-      if (!(await isPublished(...entry).catch(warnAndReturnFalse))) continue;
-      pending.delete(label);
-      console.log(`Published: ${label}`);
-    }
-    if (pending.size === 0 || Date.now() >= deadline) break;
-    await Bun.sleep(verifyIntervalMs);
-  }
-
-  const problems = [];
   if (failed.length > 0)
-    problems.push(`npm publish failed for ${failed.join(", ")}.`);
-  if (pending.size > 0) {
-    problems.push(
-      `${[...pending.keys()].join(", ")} did not become visible on npm within ${verifyTimeoutMinutes} minutes.`,
-    );
+    throw new Error(`npm publish failed for ${failed.join(", ")}.`);
+}
+
+/** Waits until `isVisible` is true for every package, and returns the rest. */
+export async function waitUntilVisible(
+  entries,
+  {
+    isVisible = ({ name, version }) => isPublished(name, version),
+    timeoutMs = verifyTimeoutMinutes * 60_000,
+    intervalMs = verifyIntervalMs,
+  } = {},
+) {
+  let pending = entries;
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    const waiting = [];
+    for (const entry of pending) {
+      if (await isVisible(entry).catch(warnAndReturnFalse))
+        console.log(`Published: ${entry.label}`);
+      else waiting.push(entry);
+    }
+    pending = waiting;
+    if (pending.length === 0 || Date.now() >= deadline) return pending;
+    await Bun.sleep(intervalMs);
   }
-  if (problems.length > 0) throw new Error(problems.join("\n"));
+}
+
+async function confirmAll() {
+  const missing = await waitUntilVisible(await packages());
+  if (missing.length > 0)
+    throw new Error(
+      `${missing.map(({ label }) => label).join(", ")} did not become visible on npm within ${verifyTimeoutMinutes} minutes.`,
+    );
   console.log(`Confirmed ${npmPackages.length} package versions on npm.`);
 }
 
-if (import.meta.main) await publishAll();
+if (import.meta.main)
+  await (process.argv[2] === "--confirm" ? confirmAll() : publishAll());

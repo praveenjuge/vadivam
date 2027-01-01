@@ -54,11 +54,13 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: bun run release:validate "$TAG_NAME"
 
+      - name: Restore icon fonts
+        uses: ./.github/actions/font-cache
+
       - name: Build tested release artifacts
         run: bun run icons:build && bun run figma:build
 
-      - name: Publish and verify packages
-        id: npm-publish
+      - name: Publish packages
         run: bun run release:publish
 
       - name: Package Figma plugin
@@ -79,6 +81,43 @@ jobs:
           cd packages/vadivam-compose/src/main/res
           zip -qr "../../../../../vadivam-android-drawables-${TAG_NAME}.zip" drawable
 
+      - name: Upload release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: |
+            vadivam-figma-${{ github.ref_name }}.zip
+            vadivam-android-drawables-${{ github.ref_name }}.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  # npm can take twenty minutes to serve what it accepted, so only this job waits.
+  announce:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download release files
+        uses: actions/download-artifact@v8
+        with:
+          name: release-files
+
+      - name: Wait for npm to serve the packages
+        id: npm
+        run: bun run release:confirm
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -92,7 +131,7 @@ jobs:
 
       # The registry reads mcpName from the npm package, so npm must serve it first.
       - name: Publish MCP server to the MCP Registry
-        if: ${{ !cancelled() && steps.npm-publish.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: packages/vadivam-mcp
         env:
           TAG_NAME: ${{ github.ref_name }}
@@ -135,7 +174,7 @@ jobs:
 
       - name: Build icons
         if: steps.existing.outputs.published != 'true'
-        run: bun install --frozen-lockfile && bun run icons:build
+        run: bun install --frozen-lockfile && bun run icons:build flutter
 
       # setup-dart gets the pub.dev credentials the Flutter SDK's pub uses.
       - name: Setup Dart
@@ -164,9 +203,10 @@ jobs:
       tag: ${{ github.ref_name }}
     secrets: inherit
 
+  # The Swift tests pass before the tag is pushed, so this needs no Mac.
   publish-swift:
     needs: publish
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
@@ -179,11 +219,7 @@ jobs:
           bun-version-file: package.json
 
       - name: Build icons
-        run: bun install --frozen-lockfile && bun run icons:build
-
-      - name: Test Swift package
-        timeout-minutes: 20
-        run: bun run test:swift
+        run: bun install --frozen-lockfile && bun run icons:build swift
 
       - name: Publish to praveenjuge/vadivam-swift
         env:

@@ -33,7 +33,8 @@
     "test:swift": "bun scripts/test-swift.mjs",
     "packages:validate": "bun scripts/packages-check.mjs",
     "release:validate": "bun scripts/versions.mjs check",
-    "release:publish": "bun scripts/publish-packages.mjs"
+    "release:publish": "bun scripts/publish-packages.mjs",
+    "release:confirm": "bun scripts/publish-packages.mjs --confirm"
   },
   "dependencies": {
     "vadivam": "workspace:*",

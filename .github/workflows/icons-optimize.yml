@@ -17,18 +17,59 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  optimize-and-release:
+  plan:
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'pull_request' ||
       (!startsWith(github.event.head_commit.message, 'chore(icons):') &&
       !startsWith(github.event.head_commit.message, 'chore(release):'))
+    outputs:
+      matrix: ${{ steps.shards.outputs.matrix }}
+      base: ${{ steps.changes.outputs.base }}
+      release: ${{ steps.changes.outputs.release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          # A tag pushed with GITHUB_TOKEN doesn't trigger release.yml.
-          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: List integration shards
+        if: github.event_name == 'pull_request'
+        id: shards
+        run: echo "matrix=$(bun scripts/integration.mjs --matrix)" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        if: github.event_name == 'push'
+        run: bun install --frozen-lockfile
+
+      - name: Detect icon and package changes since the last release
+        if: github.event_name == 'push'
+        id: changes
+        run: |
+          base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude 'v*-*' HEAD)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          if bun scripts/release-changes.mjs "$base" HEAD; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No icons or package code changed since $base; skipping release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test-core:
+    needs: plan
+    runs-on: ubuntu-latest
+    outputs:
+      commits: ${{ steps.bundle.outputs.commits }}
+      version: ${{ steps.bump.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
           fetch-depth: 0
 
       - name: Setup Bun
@@ -44,22 +85,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          gradle-version: 9.8.2
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          cache: true
+      - name: Restore icon fonts
+        uses: ./.github/actions/font-cache
 
       - name: Install Chromium
         if: github.event_name == 'push'
@@ -112,30 +139,11 @@ jobs:
             echo "committed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Detect icon and package changes since the last release
-        if: github.event_name == 'push'
-        id: changes
-        run: |
-          base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude 'v*-*' HEAD 2>/dev/null || true)
-          if [ -z "$base" ]; then
-            base="${{ github.event.before }}"
-            if [ "$base" = "0000000000000000000000000000000000000000" ]; then
-              base="HEAD^"
-            fi
-          fi
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          if bun scripts/release-changes.mjs "$base" HEAD; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No icons or package code changed since $base; skipping release."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Bump versions
-        if: github.event_name == 'push' && steps.changes.outputs.changed == 'true'
+        if: github.event_name == 'push' && needs.plan.outputs.release == 'true'
         id: bump
         env:
-          BASE: ${{ steps.changes.outputs.base }}
+          BASE: ${{ needs.plan.outputs.base }}
         run: |
           # "Release-As: 0.1.0" in a commit picks the version; otherwise it's a patch.
           release_as=$(git log "$BASE..HEAD" --format='%(trailers:key=Release-As,valueonly,separator=%x0A)' | sed '/^$/d' | head -n 1)
@@ -159,42 +167,30 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run test
 
-      - name: Test Flutter and Compose packages
-        timeout-minutes: 15
-        run: bun run test:native
-
       - name: Check generated inputs
         if: github.event_name == 'pull_request'
         run: git diff --exit-code -- $(bun scripts/icons.mjs outputs)
 
-      - name: Push tested commits
-        if: github.event_name == 'push' && (steps.normalize.outputs.committed == 'true' || steps.changes.outputs.changed == 'true')
-        run: git push origin "HEAD:${GITHUB_REF#refs/heads/}"
-
-      - name: Record exact commit test status
-        if: github.event_name == 'push' && steps.changes.outputs.changed == 'true'
-        env:
-          # RELEASE_TOKEN may lack the commit-status scope.
-          GH_TOKEN: ${{ github.token }}
+      # The release job pushes these exact commits once every other job passes.
+      - name: Bundle tested commits
+        if: github.event_name == 'push' && (steps.normalize.outputs.committed == 'true' || needs.plan.outputs.release == 'true')
+        id: bundle
         run: |
-          tested_sha=$(git rev-parse HEAD)
-          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$tested_sha" \
-            -f state=success \
-            -f context=vadivam/full-test \
-            -f description="Full test suite passed for this release commit" \
-            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git bundle create "$RUNNER_TEMP/tested.bundle" "$GITHUB_SHA..HEAD"
+          echo "commits=true" >> "$GITHUB_OUTPUT"
 
-      - name: Push tested release tag
-        if: github.event_name == 'push' && steps.changes.outputs.changed == 'true'
-        run: |
-          git tag -a "v${{ steps.bump.outputs.version }}" -m "v${{ steps.bump.outputs.version }}"
-          git push origin "v${{ steps.bump.outputs.version }}"
+      - name: Upload tested commits
+        if: steps.bundle.outputs.commits == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tested-commits
+          path: ${{ runner.temp }}/tested.bundle
+          if-no-files-found: error
+          retention-days: 1
 
-  integration-shards:
-    if: github.event_name == 'pull_request'
+  test-native:
+    needs: plan
     runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.shards.outputs.matrix }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -204,17 +200,41 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - name: List integration shards
-        id: shards
-        run: echo "matrix=$(bun scripts/integration.mjs --matrix)" >> "$GITHUB_OUTPUT"
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: 9.8.2
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build icons
+        run: |
+          bun install --frozen-lockfile
+          bun run icons:optimize
+          bun run icons:build flutter compose
+
+      - name: Test Flutter and Compose packages
+        timeout-minutes: 15
+        run: bun run test:native
 
   integration-matrix:
-    needs: integration-shards
+    if: github.event_name == 'pull_request'
+    needs: plan
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
       max-parallel: 3
-      matrix: ${{ fromJSON(needs.integration-shards.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -243,6 +263,9 @@ jobs:
       - name: Install Chromium headless shell
         run: bunx playwright install --with-deps --only-shell chromium
 
+      - name: Restore icon fonts
+        uses: ./.github/actions/font-cache
+
       - name: Build packages
         run: bun run icons:build
 
@@ -250,8 +273,10 @@ jobs:
         timeout-minutes: 10
         run: bun scripts/integration.mjs ${{ matrix.apps }}
 
+  # Waiting for a Mac can take ten minutes, so a push without a release skips it.
   test-swift:
-    if: github.event_name == 'pull_request'
+    needs: plan
+    if: github.event_name == 'pull_request' || needs.plan.outputs.release == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -263,7 +288,10 @@ jobs:
           bun-version-file: package.json
 
       - name: Build icons
-        run: bun install --frozen-lockfile && bun run icons:build
+        run: |
+          bun install --frozen-lockfile
+          bun run icons:optimize
+          bun run icons:build swift
 
       - name: Test Swift package
         timeout-minutes: 20
@@ -279,8 +307,7 @@ jobs:
   # Branch rules require this job by name.
   pr-checks:
     if: always() && github.event_name == 'pull_request'
-    needs:
-      [optimize-and-release, integration-shards, integration-matrix, test-swift]
+    needs: [plan, test-core, test-native, integration-matrix, test-swift]
     runs-on: ubuntu-latest
     steps:
       - name: Require every pull request job to pass
@@ -293,3 +320,55 @@ jobs:
               exit 1
             fi
           done
+
+  release:
+    needs: [plan, test-core, test-native, test-swift]
+    if: |
+      !cancelled() && github.event_name == 'push' &&
+      needs.test-core.result == 'success' &&
+      needs.test-core.outputs.commits == 'true' &&
+      needs.test-native.result == 'success' &&
+      (needs.test-swift.result == 'success' || needs.plan.outputs.release != 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          # A tag pushed with GITHUB_TOKEN doesn't trigger release.yml.
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Download tested commits
+        uses: actions/download-artifact@v8
+        with:
+          name: tested-commits
+          path: ${{ runner.temp }}
+
+      - name: Push tested commits
+        run: |
+          git fetch "$RUNNER_TEMP/tested.bundle" HEAD
+          git checkout --detach FETCH_HEAD
+          git push origin "HEAD:${GITHUB_REF#refs/heads/}"
+
+      - name: Record exact commit test status
+        if: needs.plan.outputs.release == 'true'
+        env:
+          # RELEASE_TOKEN may lack the commit-status scope.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested_sha=$(git rev-parse HEAD)
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$tested_sha" \
+            -f state=success \
+            -f context=vadivam/full-test \
+            -f description="Full test suite passed for this release commit" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Push tested release tag
+        if: needs.plan.outputs.release == 'true'
+        env:
+          VERSION: ${{ needs.test-core.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "v$VERSION"
+          git push origin "v$VERSION"

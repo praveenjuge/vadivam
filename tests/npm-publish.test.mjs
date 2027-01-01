@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { publishPackage } from "../scripts/publish-packages.mjs";
+import {
+  publishPackage,
+  waitUntilVisible,
+} from "../scripts/publish-packages.mjs";
 
 const published = { exitCode: 0, stdout: "", stderr: "" };
 const conflict = {
@@ -65,5 +68,35 @@ describe("npm publishing", () => {
     ).toBe(false);
     expect(attempts).toBe(3);
     expect(log.mock.calls[2][0]).toContain("not found");
+  });
+});
+
+describe("waiting for npm", () => {
+  let log;
+  beforeEach(() => (log = spyOn(console, "log").mockImplementation(() => {})));
+  afterEach(() => log.mockRestore());
+
+  const entries = [{ label: "a@1.0.0" }, { label: "b@1.0.0" }];
+
+  test("asks again only for the packages npm doesn't serve yet", async () => {
+    const asked = [];
+    const missing = await waitUntilVisible(entries, {
+      isVisible: async ({ label }) => {
+        asked.push(label);
+        return label === "a@1.0.0" || asked.length > 3;
+      },
+      intervalMs: 0,
+    });
+    expect(missing).toEqual([]);
+    expect(asked).toEqual(["a@1.0.0", "b@1.0.0", "b@1.0.0", "b@1.0.0"]);
+  });
+
+  test("returns the packages that never appear", async () => {
+    const missing = await waitUntilVisible(entries, {
+      isVisible: async ({ label }) => label === "a@1.0.0",
+      timeoutMs: 0,
+      intervalMs: 0,
+    });
+    expect(missing.map(({ label }) => label)).toEqual(["b@1.0.0"]);
   });
 });
