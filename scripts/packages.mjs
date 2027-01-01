@@ -307,6 +307,8 @@ export const packageMetadata = {
     "icons",
     "svg",
     "outline-icons",
+    "solid-icons",
+    "duotone-icons",
     "icon-library",
     "icon-pack",
     "24px",

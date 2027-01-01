@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.praveenjuge/vadivam",
   "title": "Vadivam Icons",
-  "description": "Search 24px outline icons by name, tag, or category and get SVG or framework code.",
+  "description": "Search 24px outline, solid, and duotone icons by name, tag, or category and get SVG or code.",
   "websiteUrl": "https://vadivam.praveenjuge.com/docs/mcp",
   "repository": {
     "url": "https://github.com/praveenjuge/vadivam",

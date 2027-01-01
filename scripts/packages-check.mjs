@@ -43,6 +43,9 @@ async function validatePackage({
       `${name}: version ${manifest.version} does not match ${rootVersion}`,
     );
   }
+  for (const style of Object.keys(styles))
+    if (!packageMetadata.sharedKeywords.includes(`${style}-icons`))
+      throw new Error(`sharedKeywords is missing ${style}-icons`);
   const expectedMetadata = {
     author: packageMetadata.author,
     bugs: packageMetadata.bugs,
@@ -184,6 +187,9 @@ async function validateMcpPackage(manifest, files) {
       `${mcpServerManifest}: description must be 1-100 characters`,
     );
   }
+  for (const style of Object.keys(styles))
+    if (!server.description.includes(style))
+      throw new Error(`${mcpServerManifest}: description leaves out ${style}`);
   const versions = [
     server.version,
     ...server.packages.map((entry) => entry.version),
