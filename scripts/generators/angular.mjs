@@ -111,6 +111,13 @@ export async function build({ iconsByStyle, directory }) {
   await $`bun x ng-packagr -p ${path.join(generated, "ng-package.json")}`.cwd(
     root,
   );
+  // Source maps would be 14 MB, over 40% of the package, for generated code.
+  for (const map of new Bun.Glob("**/*.map").scanSync(dist)) {
+    await $`rm ${path.join(dist, map)}`;
+    const bundle = Bun.file(path.join(dist, map.replace(/\.map$/, "")));
+    const source = await bundle.text();
+    await bundle.write(source.replace(/\n\/\/# sourceMappingURL=.*\s*$/, "\n"));
+  }
   // ng-packagr writes package.json files that the root exports map replaces.
   await $`rm -rf ${path.join(dist, "package.json")}`;
   await $`rm -rf ${path.join(dist, ".npmignore")}`;

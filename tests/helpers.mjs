@@ -91,13 +91,17 @@ export function svgAttributes(markup) {
   return attributes;
 }
 
-export async function bundle(source, { external = [], minify = false } = {}) {
+export async function bundle(
+  source,
+  { external = [], minify = false, conditions = [] } = {},
+) {
   const entry = path.join(import.meta.dir, "bundle-entry.jsx");
   const result = await Bun.build({
     entrypoints: [entry],
     files: { [entry]: source },
     external,
     minify,
+    conditions,
     target: "browser",
     metafile: true,
   });

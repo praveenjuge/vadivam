@@ -1,14 +1,14 @@
 /** The most each npm package may take once installed, in MB, and its files. */
 export const sizeLimits = Object.freeze({
-  vadivam: { installed: 43, files: 36_000 },
+  vadivam: { installed: 36, files: 36_000 },
   "vadivam-react": { installed: 12.5, files: 14_500 },
   "vadivam-react-native": { installed: 12.5, files: 14_500 },
   "vadivam-vue": { installed: 12.5, files: 14_500 },
   "vadivam-svelte": { installed: 16, files: 29_000 },
-  "vadivam-solid": { installed: 21, files: 22_000 },
+  "vadivam-solid": { installed: 12.5, files: 14_500 },
   "vadivam-preact": { installed: 12.5, files: 14_500 },
   "vadivam-astro": { installed: 14.5, files: 14_500 },
-  "vadivam-angular": { installed: 36, files: 14_500 },
+  "vadivam-angular": { installed: 21, files: 14_500 },
   "vadivam-qwik": { installed: 12.5, files: 14_500 },
   "vadivam-lit": { installed: 12.5, files: 14_500 },
   "vadivam-mcp": { installed: 7.5, files: 20 },

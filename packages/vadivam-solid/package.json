@@ -36,6 +36,20 @@
     "README.md",
     "LICENSE"
   ],
+  "imports": {
+    "#define-icon": {
+      "solid": "./dist/source/defineIcon.jsx",
+      "default": "./dist/defineIcon.js"
+    },
+    "#solid/define-icon": {
+      "solid": "./dist/solid/source/defineIcon.jsx",
+      "default": "./dist/solid/defineIcon.js"
+    },
+    "#duotone/define-icon": {
+      "solid": "./dist/duotone/source/defineIcon.jsx",
+      "default": "./dist/duotone/defineIcon.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -51,25 +65,21 @@
     },
     "./dynamicIconImports": {
       "types": "./dist/dynamicIconImports.d.ts",
-      "solid": "./dist/source/dynamicIconImports.js",
       "import": "./dist/dynamicIconImports.js",
       "default": "./dist/dynamicIconImports.js"
     },
     "./icons": {
       "types": "./dist/icons/index.d.ts",
-      "solid": "./dist/source/icons/index.jsx",
       "import": "./dist/icons/index.js",
       "default": "./dist/icons/index.js"
     },
     "./icons/*": {
       "types": "./dist/icons/*.d.ts",
-      "solid": "./dist/source/icons/*.jsx",
       "import": "./dist/icons/*.js",
       "default": "./dist/icons/*.js"
     },
     "./*": {
       "types": "./dist/icons/*.d.ts",
-      "solid": "./dist/source/icons/*.jsx",
       "import": "./dist/icons/*.js",
       "default": "./dist/icons/*.js"
     },
@@ -87,19 +97,16 @@
     },
     "./solid/dynamicIconImports": {
       "types": "./dist/solid/dynamicIconImports.d.ts",
-      "solid": "./dist/solid/source/dynamicIconImports.js",
       "import": "./dist/solid/dynamicIconImports.js",
       "default": "./dist/solid/dynamicIconImports.js"
     },
     "./solid/icons": {
       "types": "./dist/solid/icons/index.d.ts",
-      "solid": "./dist/solid/source/icons/index.jsx",
       "import": "./dist/solid/icons/index.js",
       "default": "./dist/solid/icons/index.js"
     },
     "./solid/icons/*": {
       "types": "./dist/solid/icons/*.d.ts",
-      "solid": "./dist/solid/source/icons/*.jsx",
       "import": "./dist/solid/icons/*.js",
       "default": "./dist/solid/icons/*.js"
     },
@@ -117,19 +124,16 @@
     },
     "./duotone/dynamicIconImports": {
       "types": "./dist/duotone/dynamicIconImports.d.ts",
-      "solid": "./dist/duotone/source/dynamicIconImports.js",
       "import": "./dist/duotone/dynamicIconImports.js",
       "default": "./dist/duotone/dynamicIconImports.js"
     },
     "./duotone/icons": {
       "types": "./dist/duotone/icons/index.d.ts",
-      "solid": "./dist/duotone/source/icons/index.jsx",
       "import": "./dist/duotone/icons/index.js",
       "default": "./dist/duotone/icons/index.js"
     },
     "./duotone/icons/*": {
       "types": "./dist/duotone/icons/*.d.ts",
-      "solid": "./dist/duotone/source/icons/*.jsx",
       "import": "./dist/duotone/icons/*.js",
       "default": "./dist/duotone/icons/*.js"
     },

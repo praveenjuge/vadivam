@@ -1,6 +1,12 @@
 import path from "node:path";
 import { $ } from "bun";
-import { entryPath, pascalCase, styleIds, styles } from "../icon-styles.mjs";
+import {
+  entryPath,
+  pascalCase,
+  rootTag,
+  styleIds,
+  styles,
+} from "../icon-styles.mjs";
 import {
   iconCategories,
   lucideAliasesFor,
@@ -166,31 +172,51 @@ async function writeManifest(dist, iconsByStyle) {
   const twinStyles = Object.values(styles).filter(
     (style) => style.entryDirectory,
   );
-  const twins = Object.fromEntries(
-    twinStyles.map((style) => [
-      style.id,
-      new Map(iconsByStyle[style.id].map((icon) => [icon.name, icon])),
-    ]),
+  const nodes = (style) =>
+    Object.fromEntries(
+      iconsByStyle[style.id].map(({ name, iconNode }) => [name, iconNode]),
+    );
+  const twins = twinStyles.map((style) => [style, nodes(style)]);
+  const data = iconsByStyle.outline.map(
+    ({ name, componentName, tags, categories, iconNode }) => [
+      name,
+      componentName,
+      tags,
+      categories,
+      iconNode,
+      ...twins.map(([, byName]) => byName[name]),
+    ],
   );
-  const manifestIcons = iconsByStyle.outline.map((icon) => ({
-    ...icon,
-    ...Object.fromEntries(
-      twinStyles.map((style) => {
-        const twin = twins[style.id].get(icon.name);
-        return [
-          style.id,
-          {
-            svgPath: entryPath(style, `icons/${twin.fileName}`),
-            svg: twin.svg,
-            iconNode: twin.iconNode,
-          },
-        ];
-      }),
-    ),
-  }));
+  const svgSource = (style, node) =>
+    `svg(${JSON.stringify(rootTag(style))}, ${node})`;
+  await Bun.write(
+    path.join(dist, "names.js"),
+    `export const iconNames = ${JSON.stringify(data.map(([name]) => name))};\n`,
+  );
   await Bun.write(
     path.join(dist, "manifest.js"),
-    `export const icons = ${JSON.stringify(manifestIcons, null, 2)};\nexport const iconNames = icons.map((icon) => icon.name);\nexport const iconsByName = Object.fromEntries(icons.map((icon) => [icon.name, icon]));\nexport const categories = ${JSON.stringify(iconCategories, null, 2)};\nexport const styles = ${JSON.stringify(styleIds)};\nexport default icons;\n`,
+    `export { iconNames } from "./names.js";
+
+const data = ${JSON.stringify(data)};
+
+const svg = (root, node) =>
+  root + "\\n" + node.map(([tag, attrs]) => "<" + tag + " " + Object.entries(attrs).map(([name, value]) => name + '="' + value + '"').join(" ") + "/>").join("") + "\\n</svg>\\n";
+
+export const icons = /* @__PURE__ */ data.map(([name, componentName, tags, categories, iconNode, ${twinStyles.map(({ id }) => id).join(", ")}]) => ({
+  name,
+  componentName,
+  fileName: name + ".svg",
+  svgPath: "${styles.outline.sourceDirectory}/" + name + ".svg",
+  tags,
+  categories,
+  svg: ${svgSource(styles.outline, "iconNode")},
+  iconNode,
+${twinStyles.map((style) => `  ${style.id}: { svgPath: "${entryPath(style, "icons")}/" + name + ".svg", svg: ${svgSource(style, style.id)}, iconNode: ${style.id} },\n`).join("")}}));
+export const iconsByName = /* @__PURE__ */ (() => Object.fromEntries(icons.map((icon) => [icon.name, icon])))();
+export const categories = ${JSON.stringify(iconCategories)};
+export const styles = ${JSON.stringify(styleIds)};
+export default icons;
+`,
   );
   await Bun.write(
     path.join(dist, "manifest.d.ts"),

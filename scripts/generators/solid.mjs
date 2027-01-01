@@ -66,8 +66,8 @@ async function writeJsx(
   await write(dist, relativePath, `${result.code}\n`);
 }
 
-const indexExports = (icons, paths, location) => [
-  { icons, location },
+const indexExports = (icons, paths) => [
+  { icons },
   { from: paths.local("Icon"), values: ["Icon"] },
   { from: paths.local("createVadivamIcon"), values: ["createVadivamIcon"] },
   { from: "./icons.js", values: ["icons"] },
@@ -91,6 +91,14 @@ const indexExports = (icons, paths, location) => [
   },
   { from: paths.context, types: ["VadivamProviderProps"] },
 ];
+
+// The manifest's imports map picks the JSX or the compiled module, so both
+// builds share one file per icon.
+const defineIconImport = (style) =>
+  ["#", style.entryDirectory, "define-icon"]
+    .filter(Boolean)
+    .join("/")
+    .replace("#/", "#");
 
 export const apiExports = [
   ...exportedNames(indexExports([], modulePaths({ shared: "./" }, false))),
@@ -195,17 +203,12 @@ async function buildSolidEntry(dist, icons, style) {
     await write(
       dist,
       `icons/${icon.name}.js`,
-      `import { defineIcon } from "../defineIcon.js";\nexport const __iconNode = ${iconNode(icon)};\nexport default /* @__PURE__ */ defineIcon("${icon.name}", __iconNode);\n`,
+      `import { defineIcon } from "${defineIconImport(style)}";\nexport const __iconNode = ${iconNode(icon)};\nexport default /* @__PURE__ */ defineIcon("${icon.name}", __iconNode);\n`,
     );
     await write(
       dist,
       `icons/${icon.name}.d.ts`,
       `import type { IconNode, VadivamIcon } from "../types.js";\nexport declare const __iconNode: IconNode;\ndeclare const icon: VadivamIcon;\nexport default icon;\n`,
-    );
-    await write(
-      dist,
-      `source/icons/${icon.name}.jsx`,
-      `import { defineIcon } from "../defineIcon.jsx";\nexport const __iconNode = ${iconNode(icon)};\nexport default /* @__PURE__ */ defineIcon("${icon.name}", __iconNode);\n`,
     );
   }
   await write(
@@ -228,16 +231,12 @@ async function buildSolidEntry(dist, icons, style) {
     "icons/index.d.ts",
     `${iconExports(icons, { prefix: "./" })}\n`,
   );
-  await write(
-    dist,
-    "source/icons.js",
-    `${iconImports(icons, { extension: "jsx" })}\nexport const icons = {\n${iconRegistryEntries(icons)}\n};\nexport default icons;\n`,
-  );
-  await write(
-    dist,
-    "source/icons/index.jsx",
-    `${iconExports(icons, { prefix: "./", extension: "jsx" })}\n`,
-  );
+  for (const file of ["icons.js", "dynamicIconImports.js"])
+    await write(
+      dist,
+      `source/${file}`,
+      `export * from "../${file}";\nexport { default } from "../${file}";\n`,
+    );
   await write(
     dist,
     "dynamicIconImports.js",
@@ -247,11 +246,6 @@ async function buildSolidEntry(dist, icons, style) {
     dist,
     "dynamicIconImports.d.ts",
     `import type { IconNode, VadivamIcon } from "./types.js";\nexport interface DynamicIconModule { default: VadivamIcon; __iconNode: IconNode; }\ndeclare const dynamicIconImports: {\n${dynamicTypes(icons)}\n};\nexport declare const iconNames: readonly (keyof typeof dynamicIconImports)[];\nexport { dynamicIconImports };\nexport default dynamicIconImports;\n`,
-  );
-  await write(
-    dist,
-    "source/dynamicIconImports.js",
-    `const dynamicIconImports = {\n${dynamicEntries(icons, { extension: "jsx" })}\n};\nexport const iconNames = Object.keys(dynamicIconImports);\nexport { dynamicIconImports };\nexport default dynamicIconImports;\n`,
   );
   await writeJsx(
     dist,
@@ -277,8 +271,8 @@ async function buildSolidEntry(dist, icons, style) {
   await write(
     dist,
     "source/index.jsx",
-    exportsSource(
-      indexExports(icons, modulePaths(style, true), { extension: "jsx" }),
-    ),
+    `export * from "../icons/index.js";\n${exportsSource(
+      indexExports([], modulePaths(style, true)),
+    )}`,
   );
 }
