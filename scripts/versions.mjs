@@ -96,7 +96,7 @@ const versionLineOf = ({ versionFile, versionPattern, versionLine }) => ({
   },
 });
 
-const versionedFiles = [
+export const versionedFiles = [
   ...releaseManifests.map((file) => [file, manifest]),
   ...versionedNativePackages.map((target) => [
     target.versionFile,

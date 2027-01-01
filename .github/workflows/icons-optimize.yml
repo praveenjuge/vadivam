@@ -53,8 +53,12 @@ jobs:
         run: |
           base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude 'v*-*' HEAD)
           echo "base=$base" >> "$GITHUB_OUTPUT"
-          if bun scripts/release-changes.mjs "$base" HEAD; then
+          status=0
+          bun scripts/release-changes.mjs "$base" HEAD || status=$?
+          if [ "$status" -eq 0 ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -ne 3 ]; then
+            exit "$status"
           else
             echo "No icons or package code changed since $base; skipping release."
             echo "release=false" >> "$GITHUB_OUTPUT"

@@ -3,7 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { $ } from "bun";
-import { isReleasablePath } from "../scripts/release-changes.mjs";
+import {
+  isReleasablePath,
+  nothingToRelease,
+} from "../scripts/release-changes.mjs";
 
 const script = path.resolve(import.meta.dir, "../scripts/release-changes.mjs");
 
@@ -91,5 +94,13 @@ describe("release decision across pushes", () => {
     await commit("icons/activity.svg", "<svg></svg>");
     await commit("apps/docs/pages/index.astro", "<p>New home</p>");
     expect(await releases("released")).toBe(true);
+  });
+
+  test("a failed check doesn't look like nothing to release", async () => {
+    const exitCode = async (base) =>
+      (await $`bun ${script} ${base} HEAD`.cwd(repo).quiet().nothrow())
+        .exitCode;
+    expect(await exitCode("HEAD")).toBe(nothingToRelease);
+    expect([0, nothingToRelease]).not.toContain(await exitCode("no-such-tag"));
   });
 });

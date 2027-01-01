@@ -5,6 +5,7 @@ import { sharedModules } from "./generators/mcp.mjs";
 import { packagePath, styles } from "./icon-styles.mjs";
 import { forEachConcurrently } from "./lib/concurrency.mjs";
 import { readJson, root } from "./lib/paths.mjs";
+import { assertPackageSize } from "./package-sizes.mjs";
 import {
   mcpServerManifest,
   npmPackages,
@@ -86,6 +87,7 @@ async function validatePackage({
       `${name}: tarball version ${packResult.version} does not match ${rootVersion}`,
     );
   }
+  assertPackageSize(packResult);
   const files = packResult.files.map(({ path: file }) => file);
   if (!files.some((file) => file.startsWith("dist/"))) {
     throw new Error(`${name}: npm tarball contains no dist files`);
@@ -95,7 +97,7 @@ async function validatePackage({
   }
   await packageChecks[id]?.(manifest, files);
   console.log(
-    `Validated ${name}@${rootVersion} (${files.length} files) in ${((performance.now() - startedAt) / 1000).toFixed(2)}s.`,
+    `Validated ${name}@${rootVersion} (${files.length} files, ${(packResult.unpackedSize / 1e6).toFixed(1)} MB) in ${((performance.now() - startedAt) / 1000).toFixed(2)}s.`,
   );
 }
 

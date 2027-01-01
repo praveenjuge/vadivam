@@ -51,6 +51,9 @@ export function isReleasablePath(file) {
   return packageInputs.has(file);
 }
 
+// Differs from a crash, which must not pass for "nothing to release".
+export const nothingToRelease = 3;
+
 if (import.meta.main) {
   const [base, head] = process.argv.slice(2);
   if (!base || !head)
@@ -61,7 +64,7 @@ if (import.meta.main) {
     .filter(isReleasablePath);
   if (changed.length === 0) {
     console.log(`No icon or package changes between ${base} and ${head}.`);
-    process.exitCode = 1;
+    process.exitCode = nothingToRelease;
   } else {
     console.log(
       `Icon and package changes between ${base} and ${head}:\n${changed.join("\n")}`,

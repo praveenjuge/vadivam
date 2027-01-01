@@ -23,6 +23,17 @@ const policyBytes = (result) => result.bytesFrom(/\/runtimePolicy\.js$/);
 
 describe("framework bundles", () => {
   for (const { packageName } of bundled) {
+    test(`${packageName} adds little to an app with one icon`, async () => {
+      const { code } = await bundle(
+        `export { Bell } from "${packageName}";\n`,
+        { external, minify: true },
+      );
+      expect(code).toContain("bell");
+      expect(Buffer.byteLength(code)).toBeLessThan(6000);
+    });
+  }
+
+  for (const { packageName } of bundled) {
     test(`${packageName} named icons leave out the node sanitizer that Icon and createVadivamIcon keep`, async () => {
       const named = await bundle(
         `export { Activity, Bell, House, Search, Settings } from "${packageName}";\n`,

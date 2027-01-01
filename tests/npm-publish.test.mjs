@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { npmPackages } from "../scripts/packages.mjs";
 import {
+  publishAll,
   publishPackage,
   waitUntilVisible,
 } from "../scripts/publish-packages.mjs";
@@ -98,5 +100,58 @@ describe("waiting for npm", () => {
       intervalMs: 0,
     });
     expect(missing.map(({ label }) => label)).toEqual(["b@1.0.0"]);
+  });
+});
+
+describe("publishing every package", () => {
+  let spies;
+  const serve = (status) =>
+    spies.push(
+      spyOn(globalThis, "fetch").mockImplementation(
+        async (url) => new Response("", { status: status(url) }),
+      ),
+    );
+  beforeEach(() => {
+    spies = ["log", "warn", "error"].map((method) =>
+      spyOn(console, method).mockImplementation(() => {}),
+    );
+  });
+  afterEach(() => spies.forEach((spy) => spy.mockRestore()));
+
+  const publishing = (result = () => published) => {
+    const directories = [];
+    const publish = (cwd) => {
+      directories.push(cwd.split("/").at(-1));
+      return result(directories.at(-1));
+    };
+    return { directories, options: { publish, delayMs: 0 } };
+  };
+  const names = npmPackages.map(({ packageName }) => packageName);
+
+  test("skips the packages npm already has", async () => {
+    serve((url) => (url.includes("/vadivam-react/") ? 200 : 404));
+    const { directories, options } = publishing();
+    await publishAll(options);
+    expect(directories).toEqual(
+      names.filter((name) => name !== "vadivam-react"),
+    );
+  });
+
+  test("publishes when npm can't say whether it has a version", async () => {
+    serve(() => 500);
+    const { directories, options } = publishing();
+    await publishAll(options);
+    expect(directories).toEqual(names);
+  });
+
+  test("tries the rest after one fails, then names it", async () => {
+    serve(() => 404);
+    const { directories, options } = publishing((name) =>
+      name === "vadivam-vue" ? conflict : published,
+    );
+    await expect(publishAll(options)).rejects.toThrow(
+      /^npm publish failed for vadivam-vue@[\d.]+\.$/,
+    );
+    expect(new Set(directories)).toEqual(new Set(names));
   });
 });

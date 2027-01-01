@@ -74,19 +74,22 @@ async function recentReleases(versions, now) {
   return releases;
 }
 
-if (import.meta.main) {
-  const version = process.argv[2]?.replace(/^v/, "");
-  if (!version)
-    throw new Error("Usage: bun scripts/maven-budget.mjs <version>");
-  const now = new Date();
+export async function decide(version, now = new Date()) {
   const versions = await publishedVersions();
-  const { publish, deferred, reason } = versions.includes(version)
+  return versions.includes(version)
     ? { publish: false, reason: `${version} is already on Maven Central.` }
     : publishDecision({
         version,
         releases: await recentReleases(versions, now),
         now,
       });
+}
+
+if (import.meta.main) {
+  const version = process.argv[2]?.replace(/^v/, "");
+  if (!version)
+    throw new Error("Usage: bun scripts/maven-budget.mjs <version>");
+  const { publish, deferred, reason } = await decide(version);
   console.error(deferred ? `::warning::${reason}` : reason);
   console.log(`publish=${publish}`);
 }

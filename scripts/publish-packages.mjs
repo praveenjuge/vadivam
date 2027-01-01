@@ -76,12 +76,12 @@ const packages = () =>
     }),
   );
 
-async function publishAll() {
+export async function publishAll(publishOptions) {
   const failed = [];
   for (const { name, version, cwd, label } of await packages()) {
     if (await isPublished(name, version).catch(warnAndReturnFalse)) {
       console.log(`Already published: ${label}`);
-    } else if (await publishPackage(label, cwd)) {
+    } else if (await publishPackage(label, cwd, publishOptions)) {
       console.log(`Submitted: ${label}`);
     } else {
       failed.push(label);
