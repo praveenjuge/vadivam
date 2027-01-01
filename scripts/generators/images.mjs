@@ -1,110 +1,122 @@
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
-import { canvasSize, svgInner } from "../icon-styles.mjs";
-import { readIcons } from "../icon-source.mjs";
+import * as fontkit from "fontkit";
+import {
+  attributeString,
+  canvasSize,
+  styles,
+  svgInner,
+} from "../icon-styles.mjs";
+import { iconNames, readIcon } from "../icon-source.mjs";
 import { docsPublicDirectory, root } from "../lib/paths.mjs";
 
 export const ogPath = path.join(docsPublicDirectory, "og.png");
 
-function fnv1aHash(value) {
-  let hash = 2166136261 >>> 0;
-  for (let i = 0; i < value.length; i++) {
-    hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-  }
-  return hash >>> 0;
-}
+const width = 1200;
+const height = 630;
+const pixelRatio = 2;
+const margin = 48;
+const gap = 20;
+const columns = 4;
+const rows = 4;
+const iconSize = 52;
+const headerHeight = 104;
+const labelHeight = 92;
 
-function mulberry32(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+const ink = "#14171c";
+export const ogPanels = [
+  {
+    style: styles.outline,
+    label: "Outline",
+    background: "#ffffff",
+    color: ink,
+    icons:
+      "house heart camera rocket leaf coffee cat map-pin glasses umbrella bell palette gift tree-palm bird calendar",
+  },
+  {
+    style: styles.solid,
+    label: "Solid",
+    background: "#232a35",
+    color: "#ffffff",
+    icons:
+      "star ghost cloud headphones pizza key moon trophy flame gamepad-2 bookmark fish lightbulb plane crown mic",
+  },
+  {
+    style: styles.duotone,
+    label: "Duotone",
+    background: "#ffde21",
+    color: ink,
+    icons:
+      "sun cupcake shield package ice-cream-cone panda sofa folder droplet bot sailboat backpack duck puzzle mail cherry",
+  },
+].map((panel) => ({ ...panel, icons: panel.icons.split(" ") }));
+
+// The renderer can't read WOFF2, so text is drawn as shapes.
+async function textDrawer(file) {
+  const bytes = await Bun.file(
+    path.join(root, "apps/docs/fonts", file),
+  ).bytes();
+  const font = fontkit.create(Buffer.from(bytes));
+  return (text, { x, y, size, color, end = false }) => {
+    const { glyphs, positions, advanceWidth } = font.layout(text);
+    const scale = size / font.unitsPerEm;
+    let pen = 0;
+    const shapes = glyphs.map((glyph, index) => {
+      const shape = `<path transform="translate(${pen} 0)" d="${glyph.path.toSVG()}"/>`;
+      pen += positions[index].xAdvance;
+      return shape;
+    });
+    const left = end ? x - advanceWidth * scale : x;
+    return `<g fill="${color}" transform="translate(${left} ${y}) scale(${scale} ${-scale})">${shapes.join("")}</g>`;
   };
 }
 
-export function shuffleUnique(items, random) {
-  const shuffled = [...items];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
+async function panelSvg({ style, label, background, color, icons }, x, draw) {
+  const panelWidth = (width - margin * 2 - gap * 2) / 3;
+  const top = headerHeight + margin / 2;
+  const panelHeight = height - top - margin;
+  const inset = 36;
+  const stepX = (panelWidth - inset * 2 - iconSize) / (columns - 1);
+  const stepY = (panelHeight - inset - labelHeight - iconSize) / (rows - 1);
+  const drawings = await Promise.all(
+    icons.map((name) => readIcon(name, style)),
+  );
+  const tiles = drawings.map(({ svg }, index) => {
+    const left = x + inset + (index % columns) * stepX;
+    const y = top + inset + Math.floor(index / columns) * stepY;
+    return `<g transform="translate(${left} ${y}) scale(${iconSize / canvasSize})">${svgInner(svg)}</g>`;
+  });
+  return `<rect x="${x}" y="${top}" width="${panelWidth}" height="${panelHeight}" rx="32" fill="${background}"/>
+<g color="${color}" ${attributeString(style.paint)}>${tiles.join("")}</g>
+${draw(label, { x: x + inset, y: top + panelHeight - 32, size: 38, color })}`;
 }
 
 export async function buildOg() {
-  const icons = await readIcons();
-  if (icons.length === 0) throw new Error("buildOg: no icons available");
-
-  const width = 1200;
-  const height = 630;
-  const pixelRatio = 2;
-  const targetIconSize = 40;
-  const targetGap = 24;
-  const targetStep = targetIconSize + targetGap;
-  const angle = -22;
-
-  const innerSvgs = icons.map((icon) => svgInner(icon.svg));
-
-  const seed = fnv1aHash(icons.map((icon) => icon.name).join(","));
-  const random = mulberry32(seed);
-
-  const radians = (Math.abs(angle) * Math.PI) / 180;
-  const coverWidth =
-    Math.ceil(width * Math.cos(radians) + height * Math.sin(radians)) +
-    targetStep * 2;
-  const coverHeight =
-    Math.ceil(width * Math.sin(radians) + height * Math.cos(radians)) +
-    targetStep * 2;
-  const aspect = coverWidth / coverHeight;
-  const rows = Math.max(1, Math.ceil(Math.sqrt(icons.length / aspect)));
-  const columns = Math.ceil(icons.length / rows);
-  const stepX = coverWidth / columns;
-  const stepY = coverHeight / rows;
-  const iconSize = Math.min(stepX, stepY) * (targetIconSize / targetStep);
-  const offsetX = -coverWidth / 2;
-  const offsetY = -coverHeight / 2;
-  const scale = iconSize / canvasSize;
-  const positions = Array.from({ length: rows * columns }, (_, index) => {
-    const row = Math.floor(index / columns);
-    const col = index % columns;
-    return {
-      index,
-      x: offsetX + col * stepX,
-      y: offsetY + row * stepY,
-      distance: Math.hypot(col - (columns - 1) / 2, row - (rows - 1) / 2),
-    };
-  });
-  const skippedPositions = new Set(
-    [...positions]
-      .sort((a, b) => b.distance - a.distance || b.index - a.index)
-      .slice(0, positions.length - icons.length)
-      .map((position) => position.index),
+  const [names, logo, draw] = await Promise.all([
+    iconNames(),
+    Bun.file(path.join(docsPublicDirectory, "logo.svg")).text(),
+    textDrawer("EBGaramond-latin.woff2"),
+  ]);
+  const panelStep = (width - margin * 2 + gap) / 3;
+  const drawn = await Promise.all(
+    ogPanels.map((panel, index) =>
+      panelSvg(panel, margin + index * panelStep, draw),
+    ),
   );
-  const visiblePositions = positions.filter(
-    (position) => !skippedPositions.has(position.index),
-  );
-  const uniqueSvgs = shuffleUnique(innerSvgs, random);
-  const tiles = visiblePositions.map(
-    ({ x, y }, index) =>
-      `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)})">${uniqueSvgs[index]}</g>`,
-  );
-
-  const composite = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<rect width="${width}" height="${height}" fill="#ffffff"/>
-<g transform="translate(${width / 2} ${height / 2}) rotate(${angle})" stroke="#111111" stroke-width="1.5">${tiles.join("")}</g>
+  const image = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<rect width="${width}" height="${height}" fill="#ebeef2"/>
+<g transform="translate(${margin} 44) scale(1.5)">${svgInner(logo)}</g>
+${draw(`${names.length.toLocaleString("en-US")} open source icons`, { x: width - margin, y: 82, size: 36, color: ink, end: true })}
+${drawn.join("\n")}
 </svg>`;
 
-  const png = new Resvg(composite, {
+  const png = new Resvg(image, {
     fitTo: { mode: "width", value: width * pixelRatio },
-    background: "#ffffff",
   })
     .render()
     .asPng();
   await Bun.write(ogPath, png);
   console.log(
-    `Wrote ${path.relative(root, ogPath)} (${icons.length} unique icons, ${tiles.length} tiles, ${width * pixelRatio}x${height * pixelRatio}).`,
+    `Wrote ${path.relative(root, ogPath)} (${ogPanels.length} styles, ${width * pixelRatio}x${height * pixelRatio}).`,
   );
 }

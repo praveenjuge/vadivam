@@ -7,6 +7,7 @@ import {
 } from "../scripts/icons.mjs";
 import { targets, targetsById } from "../scripts/packages.mjs";
 import {
+  iconNames,
   lucideVersion,
   readIcons,
   styles,
@@ -16,7 +17,7 @@ import {
   validateStyleTwins,
   validateSvgContent,
 } from "../scripts/icon-source.mjs";
-import { shuffleUnique } from "../scripts/generators/images.mjs";
+import { ogPanels } from "../scripts/generators/images.mjs";
 import {
   detectCircle,
   detectRoundedRect,
@@ -674,14 +675,14 @@ describe("corner smoothing", () => {
   });
 });
 
-describe("OG icon selection", () => {
-  test("shuffles every icon without repeating any", () => {
-    const icons = ["one", "two", "three", "four"];
-    const shuffled = shuffleUnique(icons, () => 0.25);
-
-    expect(shuffled).not.toBe(icons);
-    expect(shuffled).toHaveLength(icons.length);
-    expect(new Set(shuffled)).toEqual(new Set(icons));
+describe("social image", () => {
+  test("shows every style, each with its own icons", async () => {
+    expect(ogPanels.map(({ style }) => style)).toEqual(Object.values(styles));
+    const shown = ogPanels.flatMap(({ icons }) => icons);
+    expect(shown).toHaveLength(48);
+    expect(new Set(shown).size).toBe(shown.length);
+    const names = new Set(await iconNames());
+    expect(shown.filter((name) => !names.has(name))).toEqual([]);
   });
 });
 
